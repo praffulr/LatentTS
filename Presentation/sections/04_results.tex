@@ -1,0 +1,98 @@
+% ===================================================================== 04
+% Results, as the paper reports them (we re-plot the tables). ~6 min
+\section{Results}
+
+% --------------------------------------------------------------------
+\begin{frame}{\latenttsf lowers the average MSE in 35 of 36 settings}
+  \begin{columns}[T,onlytextwidth]
+    \column{8.3cm}
+      \includegraphics[width=8.3cm]{figures/generated/gain_heatmap.pdf}
+    \column{5.9cm}
+      \vspace{0.2cm}
+      \stat{35 / 36}{dataset--backbone pairs improve (MAE: also 35 / 36). The exception: DLinear on Traffic, +5\,\%.}
+      \vspace{0.3cm}
+      \stat{$-$19\,\%}{median MSE change on Electricity (321 channels)}
+      \vspace{0.3cm}
+      \stat{$-$2\,\%}{median MSE change on ETTm1 (7 channels)}
+  \end{columns}
+  \vfill
+  \source{Our visualisation of Tab.~1 of \citet{yang2026latenttsf}: relative change of MSE averaged over $T\in\{96,\dots,720\}$.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{The horizon effect is real but modest}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.0cm}
+      \includegraphics[width=6.3cm]{figures/generated/gain_vs_horizon.pdf}
+    \column{7.3cm}
+      \begin{infobox}{7.3cm}{0pt}
+        \cardhead{Paper}
+        \cardtext{``\latenttsf's advantage generally grows with the forecasting horizon, especially at $T=720$'' (Sec.~5.2).}
+      \end{infobox}\par\vspace{0.2cm}
+      \begin{card}{7.3cm}{0pt}
+        \cardhead{What Tab.~7 shows}
+        \cardtext{Median over all 36 settings: $-5.3\,\%$ ($T{=}96$) to $-7.2\,\%$ ($T{=}720$).}
+        \cardtext{Steady growth only on ETTh1; Traffic and Electricity are flat or U-shaped.}
+        \cardtext{The biggest $T{=}720$ gains come with baseline blow-ups, e.g.\ DLinear on ETTh2: \base{0.803} $\rightarrow$ \pro{0.417}.}
+      \end{card}
+  \end{columns}
+  \vfill
+  \source{Our analysis of Tab.~7 of \citet{yang2026latenttsf}; median over the six backbones per horizon.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Ablation: moving to latent space does most of the work}
+  \begin{columns}[T,onlytextwidth]
+    \column{8.0cm}
+      \includegraphics[width=8.0cm]{figures/generated/decoupling.pdf}
+    \column{6.3cm}
+      \begin{card}{6.3cm}{0pt}
+        \cardhead{Latent space is the main driver}
+        \cardtext{(b) vs.\ baseline: $-8.8\,\%$ MSE on Electricity with $\Lpred$ alone.}
+      \end{card}\par\vspace{0.15cm}
+      \begin{card}{6.3cm}{0pt}
+        \cardhead{$\Lalign$ helps only in latent space}
+        \cardtext{Applied directly to observations (c), it is roughly neutral or harmful (ETTh2).}
+      \end{card}\par\vspace{0.15cm}
+      \begin{card}{6.3cm}{0pt}
+        \cardhead{Loss weights}
+        \cardtext{Both terms needed; broad plateau for weights $\ge 5$ (Fig.~3--4). See backup.}
+      \end{card}
+  \end{columns}
+  \vfill
+  \source{Our visualisation of Tab.~12 of \citet{yang2026latenttsf}; DLinear, MSE averaged over four horizons, relative to the DLinear baseline (d).}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{A frozen, pre-trained AutoEncoder is essential}
+  \begin{columns}[T,onlytextwidth]
+    \column{9.6cm}
+      \includegraphics[width=9.6cm]{figures/generated/ae_ablation.pdf}
+    \column{4.7cm}
+      \begin{card}{4.7cm}{0pt}
+        \cardhead{Paper}
+        \cardtext{Fine-tuning the AE with an output loss, or learning it from scratch, perturbs the latent target and hurts (Sec.~5.4).}
+      \end{card}\par\vspace{0.2cm}
+      \begin{flagcard}{4.7cm}{0pt}
+        \cardhead{Unexplained}
+        \cardtext{Every variant with $\Lperc$ is \textbf{worse than not using an AE at all}; even the best cell is $+36\,\%$ MSE (iTransformer, ETTh1). Why would an extra MSE term on $\hat{Y}$ do that?}
+      \end{flagcard}
+  \end{columns}
+  \vfill
+  \source{Our visualisation of Tab.~1, 2, 8, 9, 10 of \citet{yang2026latenttsf}; best cell of each learning-rate grid.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{More robust to corrupted inputs, richer latent geometry}
+  \centering
+  \includegraphics[width=10.6cm]{figures/generated/robustness.pdf}\par
+  \vspace{0.1cm}
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\stat{0.015}{CKA between observations and latent states (ETTh1): far from an identity map}
+    \column{0.31\textwidth}\stat{4.4$\times$}{effective rank of the latent covariance on Electricity (7.89 $\rightarrow$ 34.90)}
+    \column{0.31\textwidth}\stat{0.967}{cosine between consecutive latent states on Electricity (observations: 0.894)}
+  \end{columns}
+  \vfill
+  \source{Tab.~14 (ETTh1, MSE averaged over $T$) and Tab.~3 of \citet{yang2026latenttsf}. CKA: \citet{kornblith2019cka}; effective rank: \citet{roy2007effrank}.}
+\end{frame}

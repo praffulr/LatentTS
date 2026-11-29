@@ -1,0 +1,235 @@
+% ===================================================================== Backup
+% Shown only on demand during the discussion. Kicker reads "Appendix · ...".
+% References are the LAST backup slides (Omar: not the last slide of the talk).
+
+% ===================================================================== method
+\section{Method details}
+
+\begin{frame}{Formal definitions behind ``latent chaos''}
+  \begin{card}{4.8cm}{3.6cm}
+    \cardhead{Discontinuous trajectories}
+    \cardtext{Consecutive latent states jump although observations move smoothly:}
+    \centering $\lVert z_{t+1}-z_t\rVert \gg \lVert x_{t+1}-x_t\rVert$
+  \end{card}\hfill
+  \begin{card}{4.8cm}{3.6cm}
+    \cardhead{Unstable neighbourhoods}
+    \cardtext{Similar inputs map to distant latents: $\lVert x-x'\rVert<\epsilon$ does not imply $\lVert \E(x)-\E(x')\rVert$ small, i.e.\ a large local Lipschitz constant.}
+  \end{card}\hfill
+  \begin{card}{4.8cm}{3.6cm}
+    \cardhead{Temporal coherence (the goal)}
+    \cardtext{Small observation changes give small latent changes; large ones give \emph{structured, predictable} jumps. Regime switches are allowed.}
+  \end{card}
+  \vfill
+  \source{App.~A of \citet{yang2026latenttsf}. Note: none of the three is turned into the metric used in Fig.~1.}
+\end{frame}
+
+\begin{frame}{Derivations: what is (and is not) a bound}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{4.6cm}
+        \cardhead{$\Lpred$: Gaussian likelihood}
+        {\fontsize{8}{11}\selectfont
+        $I(\ZY;\ZYh) = H(\ZY) + \mathbb{E}[\log p(\ZY\mid\ZYh)]$\\[0.1cm]
+        $\phantom{I(\ZY;\ZYh)} \ge H(\ZY) + \mathbb{E}[\log q_\theta(\ZY\mid\ZYh)]$\\[0.15cm]
+        $q_\theta = \mathcal{N}(\ZYh,\sigma^2 I) \Rightarrow$\\[0.05cm]
+        $-\log q_\theta = \tfrac{1}{2\sigma^2}\lVert\ZY-\ZYh\rVert_F^2 + \tfrac{D}{2}\log 2\pi\sigma^2$\par}
+        \vspace{0.1cm}
+        \cardtext{Standard Barber--Agakov-style bound; fixed $\sigma$ turns it into MSE.}
+      \end{infobox}
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{4.6cm}
+        \cardhead{$\Lalign$: InfoNCE without negatives}
+        {\fontsize{8}{11}\selectfont
+        $\mathcal{L}_{\mathrm{NCE}} = -\mathbb{E}\log\dfrac{\exp s_\theta(Y,\ZYh)}{\sum_{Y'\in B}\exp s_\theta(Y',\ZYh)}$\\[0.1cm]
+        $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$\\[0.15cm]
+        used instead: $\Lalign = -\mathbb{E}\,s_\theta(Y,\ZYh)$\par}
+        \vspace{0.1cm}
+        \cardtext{Dropping the denominator removes the bound. The derivation in App.~C.2 also contains an ``$\approx$'' step that drops $\log K$.}
+      \end{infobox}
+  \end{columns}
+  \vfill
+  \source{Sec.~4 and App.~C of \citet{yang2026latenttsf}; InfoNCE: \citet{oord2018cpc}.}
+\end{frame}
+
+% ===================================================================== experiments
+\section{Experimental details}
+
+\begin{frame}{Hyperparameters: paper vs.\ released code}
+  \begingroup\fontsize{7}{9}\selectfont
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{\hspace{0.15cm}}l c c c c c c c@{\hspace{0.15cm}}}
+    \headrow \thead{Dataset} & \thead{AE $D$ / $d_{ff}$} & \thead{AE lr / batch} & \thead{Batch} & \thead{lr (paper)} & \thead{lr (code)} & \thead{Grad.\ accum.} & \thead{Window step} \\
+    ETTh1, ETTm1 & 32 / 64 & 5e-4 / 32 & 256 & 3e-4 & 3e-4 & 1 & 1 \\
+    \altrow ETTh2, ETTm2 & 64 / 128 & 5e-4 / 32 & 256 & 3e-4 & 3e-4 & 1 & 1 \\
+    Electricity & 512 / 1024 & 1e-4 / 16 & 32 & 1e-3 & 1e-3 & 1 & 60 \\
+    \altrow Traffic & 512 / 1024 & 1e-4 / 16 & 32 & 1e-3 & \con{5e-4} & \con{4} & 60 \\
+    Weather & 64 / 128 & 5e-4 / 32 & 256 & -- & 1e-3 & 1 & 1 \\
+    \altrow Exchange-rate & 128 / 256 & 5e-4 / 32 & 256 & -- & 1e-3 & 1 & 1 \\
+  \end{tabular}\endgroup
+  \vspace{0.25cm}
+
+  \cardtext{\textbf{Common:} $L=720$, $T\in\{96,192,336,720\}$, 2 encoder / 1 decoder layers, 4 heads, dropout 0.1, $\le$100 epochs, patience 5, cosine LR, seed 42, $\alpha=10$, $\beta=15$. AE: MLP, MAE loss, 24-step windows, $\le$500 epochs (patience 20).}
+  \cardtext{\con{Inconsistent:} Sec.~D.4 says the learning rate is ``selected from \{1e-2, 1e-3\}'', but Tab.~6 uses 3e-4 for ETT. The backbone's \texttt{d\_model} is set to the AE's $D$ for every backbone.}
+  \vfill
+  \source{Tab.~5--6 of \citet{yang2026latenttsf}; \texttt{run\_ae.sh}, \texttt{run\_train.sh} of \citet{latenttsf2026code} (commit 7c8ae94).}
+\end{frame}
+
+\begin{frame}{Datasets: sources and splits}
+  \begingroup\fontsize{7}{9}\selectfont
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{\hspace{0.15cm}}l r l l l l@{\hspace{0.15cm}}}
+    \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries $C$} & \thead{Step} & \thead{Content} & \thead{Split} & \thead{Original source} \\
+    ETTh1/2 & 7 & 1 h & transformer load + oil temperature, 2016--18 & 12/4/4 months & \citet{zhou2021informer} \\
+    \altrow ETTm1/2 & 7 & 15 min & same, finer sampling & 12/4/4 months & \citet{zhou2021informer} \\
+    Electricity & 321 & 1 h & client consumption (kWh), 2012--14 & 70/10/20\,\% & \citet{trindade2015electricity} \\
+    \altrow Traffic & 862 & 1 h & freeway occupancy, SF Bay Area, 2015--16 & 70/10/20\,\% & \citet{pems_traffic} \\
+    Weather & 21 & 10 min & meteorological indicators, Jena, 2020 & 70/10/20\,\% & \citet{bgc_weather} \\
+    \altrow Exchange-rate & 8 & 1 day & FX rates of 8 countries, 1990--2016 & 70/10/20\,\% & \citet{lai2018lstnet} \\
+  \end{tabular}\endgroup
+  \vspace{0.25cm}
+
+  \cardtext{All six benchmark files are the preprocessed versions popularised by \citet{wu2021autoformer}. The released \texttt{download\_datasets.py} pulls them from the Hugging Face mirror of \citet{thuml2024tslib}. Z-score normalisation uses training-split statistics.}
+  \cardtext{Tab.~4 split sizes correspond to the usual $L=96$ convention; with $L=720$ the number of windows is smaller.}
+  \vfill
+  \source{App.~D.1 of \citet{yang2026latenttsf}; split logic in \texttt{data\_provider/data\_loader.py} \citep{latenttsf2026code}.}
+\end{frame}
+
+\begin{frame}{Loss-weight sensitivity (paper Fig.~3 and 4)}
+  \begin{columns}[T,onlytextwidth]
+    \column{6.6cm}
+      \includegraphics[width=6.6cm]{figures/paper/fig3_paper.png}
+    \column{7.6cm}
+      \includegraphics[width=7.6cm]{figures/paper/fig4_paper.png}
+  \end{columns}
+  \vspace{0.2cm}
+  \cardtext{Left: MAE when sweeping one weight (perceptual, Pred, Align), averaged over the others. Right: MAE heatmaps over the Pred $\times$ Align grid; stars mark the best cell. Defaults $\alpha=10$, $\beta=15$ lie on the plateau.}
+  \vfill
+  \source{Fig.~3 and Fig.~4 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+\begin{frame}{Per-horizon results on Electricity (MSE)}
+  \begingroup\fontsize{7.3}{9.5}\selectfont
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{\hspace{0.15cm}}l cc cc cc cc@{\hspace{0.15cm}}}
+    \headrow \thead{Backbone} & \multicolumn{2}{c}{\color{white}\bfseries $T=96$} & \multicolumn{2}{c}{\color{white}\bfseries $T=192$} & \multicolumn{2}{c}{\color{white}\bfseries $T=336$} & \multicolumn{2}{c}{\color{white}\bfseries $T=720$} \\
+    & \base{Orig.} & \pro{Latent} & \base{Orig.} & \pro{Latent} & \base{Orig.} & \pro{Latent} & \base{Orig.} & \pro{Latent} \\
+    \altrow CMoS & 0.217 & 0.157 & 0.228 & 0.176 & 0.246 & 0.196 & 0.263 & 0.220 \\
+    DLinear & 0.184 & 0.157 & 0.191 & 0.168 & 0.208 & 0.185 & 0.219 & 0.218 \\
+    \altrow PatchTST & 0.330 & 0.164 & 0.214 & 0.187 & 0.370 & 0.209 & 0.644 & 0.268 \\
+    TimeBase & 0.198 & 0.169 & 0.235 & 0.196 & 0.238 & 0.208 & 0.268 & 0.241 \\
+    \altrow TimeXer & 0.197 & 0.172 & 0.215 & 0.178 & 0.220 & 0.206 & 0.337 & 0.256 \\
+    iTransformer & 0.202 & 0.153 & 0.230 & 0.173 & 0.277 & 0.202 & 0.365 & 0.250 \\
+  \end{tabular}\endgroup
+  \vspace{0.25cm}
+
+  \cardtext{Non-monotone baseline rows (PatchTST: 0.330, 0.214, 0.370, 0.644) suggest training instability in the observation-space runs.}
+  \vfill
+  \source{Tab.~7 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+\begin{frame}{Latent dimension sweep (Tab.~15)}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.4cm}
+      \begingroup\fontsize{7.5}{10}\selectfont
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabular}{@{\hspace{0.15cm}}c l c c@{\hspace{0.15cm}}}
+        \headrow \thead{$D$} & \thead{vs.\ $C=862$} & \thead{\latenttsf} & \thead{Baseline} \\
+        512 & compression & 0.786 & 0.982 \\
+        \altrow 862 & equal & 1.084 & \con{1.297} \\
+      \end{tabular}\endgroup
+    \column{6.8cm}
+      \cardtext{PatchTST on Traffic, MSE averaged over $T$. $D>862$ ran out of GPU memory.}
+      \cardtext{\con{Same baseline, two values.} The observation-space baseline does not depend on $D$, yet it is reported as 0.982 and 1.297. The headline Tab.~1 result for this pair is 0.719, not 0.786.}
+  \end{columns}
+  \vfill
+  \source{App.~K, Tab.~15 and Tab.~1 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+% ===================================================================== review
+\section{Review details}
+
+\begin{frame}{Published baselines we compare against}
+  \begingroup\fontsize{7.3}{9.5}\selectfont
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{\hspace{0.15cm}}l l c c c c l@{\hspace{0.15cm}}}
+    \headrow \thead{Backbone} & \thead{Dataset} & \thead{Published} & \thead{Lookback} & \thead{Paper: Orig.} & \thead{Paper: Latent} & \thead{Source} \\
+    iTransformer & Electricity & 0.178 & 96 & 0.268 & 0.194 & \citet{liu2024itransformer} \\
+    \altrow iTransformer & Traffic & 0.428 & 96 & 0.798 & 0.672 & \citet{liu2024itransformer} \\
+    PatchTST/64 & Electricity & 0.159 & 512 & 0.389 & 0.207 & \citet{nie2023patchtst} \\
+    \altrow PatchTST/64 & Traffic & 0.391 & 512 & 0.982 & 0.719 & \citet{nie2023patchtst} \\
+    DLinear & Electricity & 0.166 & 336 & 0.201 & 0.182 & \citet{zeng2023dlinear} \\
+    \altrow DLinear & Traffic & 0.434 & 336 & 0.525 & 0.552 & \citet{zeng2023dlinear} \\
+  \end{tabular}\endgroup
+  \vspace{0.25cm}
+
+  \cardtext{Published values: MSE averaged over $T\in\{96,192,336,720\}$ from each paper's main multivariate long-term table. The paper uses $L=720$ for all models, which is \emph{more} history than any published setting; longer lookback alone should not make these models 1.2--2.5$\times$ worse.}
+  \vfill
+  \source{Paper columns: Tab.~1 of \citet{yang2026latenttsf}. Please re-check published values against the original tables before quoting them.}
+\end{frame}
+
+\begin{frame}{Paper vs.\ released code: differences we found}
+  \begin{itemize}\setlength{\itemsep}{0.06cm}\fontsize{7.5}{9.8}\selectfont
+    \item \textbf{Window stride.} \texttt{run\_train.sh} sets \texttt{--step 60} for Electricity, Traffic, Solar, and the loaders apply it to \emph{every} split: at $T{=}96$ Electricity has 294 / 43 / 87 train / val / test windows instead of 17,597 / 2,537 / 5,165 (Traffic: 192 / 28 / 57). If the baselines were trained this way, it could explain their weakness on exactly these datasets.
+    \item \textbf{Broken entry point.} \texttt{run\_train.sh} builds \texttt{..\_MAE\_ETTh1\_ETTh1\_AE\_..} but the shipped folder is \texttt{..\_MAE\_ETTh1\_AE\_..}, so the advertised one-line reproduction stops with ``pretrained AE not found''. (Also: \texttt{torch.backends.mps.empty\_cache} does not exist; new \texttt{wandb} rejects \texttt{start\_method}.)
+    \item \textbf{Alignment loss.} Eq.~5: one cosine over the whole $D\times T$ matrix. Code: cosine per time step, then averaged (\texttt{cosine\_similarity\_loss}).
+    \item \textbf{Prediction loss.} Eq.~5: squared Frobenius norm. Code: \texttt{F.mse\_loss} (a mean), so the effective $\alpha$ differs by a factor $D\cdot T$.
+    \item \textbf{Traffic optimiser.} Paper: lr 1e-3, batch 32. Code: lr 5e-4, gradient accumulation 4.
+    \item \textbf{Missing pieces.} The t-SNE / distance / spectrum code behind Fig.~1, 5--8 is not released; AEs for Weather, Exchange-rate, Solar are shipped but never reported.
+  \end{itemize}
+  \vfill
+  \source{\citet{latenttsf2026code}, commit 7c8ae94: \texttt{run\_train.sh}, \texttt{data\_provider/data\_loader.py}, \texttt{my\_train.py}, \texttt{checkpoints/}.}
+\end{frame}
+
+% ===================================================================== add-on
+\section{Add-on details}
+
+\begin{frame}{Add-on B: the VAE objective in detail}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{0pt}
+        \cardhead{Stage 1 with a VAE \citep{kingma2014vae}}
+        {\fontsize{8}{11}\selectfont
+        $q_\phi(z_t\mid x_t) = \mathcal{N}(\mu_\phi(x_t), \mathrm{diag}\,\sigma^2_\phi(x_t))$\\[0.1cm]
+        $\mathcal{L}_{\mathrm{VAE}} = \mathbb{E}_{q}\lVert x_t - \D(z_t)\rVert_1 + \beta_{\mathrm{KL}}\,\mathrm{KL}\big(q_\phi(z_t\mid x_t)\,\Vert\,\mathcal{N}(0,I)\big)$\par}
+        \vspace{0.1cm}
+        \cardtext{$\beta_{\mathrm{KL}}$ swept in \{0.01, 0.1, 1\} \citep{higgins2017betavae}; linear KL warm-up against posterior collapse \citep{bowman2016generating}.}
+      \end{infobox}
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{0pt}
+        \cardhead{Stage 2 variants}
+        \cardtext{\textbf{V3:} targets $\mu_\phi(y_t)$, losses $\Lpred + \Lalign$ as in the paper.}
+        \cardtext{\textbf{V4:} backbone predicts $(\hat\mu_t, \log\hat\sigma^2_t)$; loss}
+        {\fontsize{8}{11}\selectfont
+        \centering $\sum_t \mathrm{KL}\big(q_\phi(z_t\mid y_t)\,\Vert\,\mathcal{N}(\hat\mu_t, \hat\sigma^2_t)\big)$\par}
+        \cardtext{Closed form for Gaussians; a likelihood-based alternative to the cosine surrogate.}
+      \end{infobox}
+  \end{columns}
+  \vfill
+  \source{Our design. Implementation plan: \texttt{Experiments/ADDON\_PLAN.md}.}
+\end{frame}
+
+\begin{frame}{Add-on: run matrix and compute budget}
+  \begingroup\fontsize{7.3}{9.5}\selectfont
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{\hspace{0.15cm}}l l l l r@{\hspace{0.15cm}}}
+    \headrow \thead{Part} & \thead{Datasets} & \thead{Backbones} & \thead{Variants $\times$ horizons $\times$ seeds} & \multicolumn{1}{r}{\color{white}\bfseries Runs} \\
+    R (reproduce) & ETTh1, Electricity & DLinear, iTransformer & 2 $\times$ 4 $\times$ 3 & 96 \\
+    \altrow A (chaos) & Weather, Exchange-rate & iTransformer, PatchTST & 2 $\times$ 1 ($T{=}96$) $\times$ 3 & 24 \\
+    B (VAE) & ETTh1, Weather & DLinear, iTransformer & 7 $\times$ 3 $\times$ 3 & 252 \\
+    \altrow C (VRNN) & ETTh1, Weather & DLinear & 3 $\times$ 3 $\times$ 3 & 54 \\
+  \end{tabular}\endgroup
+  \vspace{0.25cm}
+
+  \cardtext{Small datasets (ETTh1, Exchange-rate, Weather) run on a laptop GPU (Apple MPS) or CPU; Electricity runs belong on a CUDA machine. Priority order if time is short: R $\rightarrow$ A $\rightarrow$ B (V0, V2, V4, V5) $\rightarrow$ C.}
+  \vfill
+  \source{Our plan; see \texttt{Experiments/ADDON\_PLAN.md}.}
+\end{frame}
+
+% ===================================================================== refs
+\section{References}
+
+\begin{frame}[allowframebreaks]{References}
+  \fontsize{6}{7.5}\selectfont
+  \setlength{\bibsep}{0.1cm}
+  \bibliography{references}
+\end{frame}

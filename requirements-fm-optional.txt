@@ -1,0 +1,21 @@
+# OPTIONAL: time-series foundation-model baselines shipped in the upstream
+# repo's models/ folder (Chronos, Chronos-2, TiRex, TimesFM, Moirai, Sundial,
+# TimeMoE). Not used by the LatentTSF paper and not needed for our add-ons.
+# Install only if you want to try LatentTSF on top of a foundation model:
+#
+#   conda activate latentts_env
+#   pip install -r requirements-fm-optional.txt
+#
+# Pins copied from github.com/Muyiiiii/LatentTSF/blob/main/requirements.txt.
+# TimesFM/JAX wheels can be fragile on macOS; prefer a Linux machine for these.
+transformers==4.57.3
+chronos-forecasting==2.2.1
+tirex-ts==1.3.0
+timesfm==1.3.0
+gluonts==0.16.2
+lightning==2.6.0
+hydra-core==1.3.0
+jax==0.8.1
+jaxtyping==0.3.4
+orjson==3.11.5
+tensorboard==2.20.0

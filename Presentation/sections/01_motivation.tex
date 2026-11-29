@@ -1,0 +1,57 @@
+% ===================================================================== 01
+% Hook (Omar: open strong, say why it matters to *them*) + preview.
+% ~4 min
+\section{Motivation}
+
+% --------------------------------------------------------------------
+\begin{frame}{Accurate forecasts can hide chaotic representations}
+  \centering
+  \includegraphics[width=12.6cm]{figures/paper/fig1_paper.png}\par
+  \vspace{0.12cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}\stat{12.94}{mean distance between adjacent time steps in the raw Electricity data}
+    \column{0.31\textwidth}\stat{94.03}{same distance inside a trained iTransformer, although its test MAE is a solid 0.375}
+    \column{0.31\textwidth}\stat{9.25}{iTransformer trained with \latenttsf: ordered trajectory, test MAE 0.299}
+  \end{columns}
+  \vspace{0.1cm}
+  \source{Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of embeddings (top, colour = time index) and their spectra (bottom); Electricity, iTransformer \citep{liu2024itransformer}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Why would a good forecaster learn a disordered latent space?}
+  \begin{card}{7.25cm}{2.75cm}
+    \cardhead{System view: we only observe part of the state}
+    \cardtext{Observations are noisy, low-dimensional projections of a hidden state $s_t$:}
+    \centering $x_t = h(s_t) + \varepsilon_t$\par\raggedright
+    \cardtext{Low error on $x$ is reachable with low-order statistics (seasonality, mean reversion) without ever recovering $s_t$.}
+  \end{card}\hfill
+  \begin{card}{7.25cm}{2.75cm}
+    \cardhead{Optimisation view: point-wise losses ignore dynamics}
+    \cardtext{MSE and MAE score every future step on its own:}
+    \centering $\mathcal{L} = \frac{1}{T}\sum_{t} \lVert \hat{x}_t - x_t \rVert^2$\par\raggedright
+    \cardtext{Nothing rewards internal representations that evolve smoothly over time, so shortcut solutions are fine.}
+  \end{card}
+
+  \vspace{0.3cm}
+  \begin{infobox}{\textwidth}{0pt}
+    \cardhead{The paper's question}
+    Is there a training paradigm that steers a forecaster towards \textbf{coherent latent dynamics}, instead of only optimising accuracy in observation space?
+  \end{infobox}
+  \vspace{0.12cm}
+  \source{Sec.~1 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Three claims, and how we will check them}
+  \vspace{0.1cm}
+  \numline{C1}{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
+  \numline{C2}{\textbf{\latenttsf fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
+  \numline{C3}{\textbf{It pays off.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
+  \vspace{0.1cm}
+  \begin{infobox}{\textwidth}{0pt}
+    \cardhead{Today}
+    Method \enspace$\rightarrow$\enspace Evaluation \enspace$\rightarrow$\enspace Results \enspace$\rightarrow$\enspace Critical review, claim by claim \enspace$\rightarrow$\enspace Our add-on
+  \end{infobox}
+  \vspace{0.12cm}
+  \source{Contributions as listed in Sec.~1 of \citet{yang2026latenttsf}.}
+\end{frame}

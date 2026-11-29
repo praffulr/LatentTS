@@ -1,0 +1,60 @@
+% =====================================================================
+%  LatentTSF seminar talk  --  build with `make` (or `latexmk`) in this folder
+%  Layout: beamerthemeUniFreiburg.sty (mirrors the "Time series - Jaris" deck)
+%  Slide rules: "How to give a good presentation" (Omar C.)
+%    - hook -> preview -> details -> recap; no outline/thank-you/reference
+%      slide at the end of the main part (references live in the backup)
+%    - meaningful titles: kicker shows where we are, title states the point
+%    - every borrowed figure/number carries a source line
+%  Timing (30 min graded talk): see README.md in this folder.
+% =====================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{UniFreiburg}
+
+\usepackage[authoryear,round]{natbib}
+\bibliographystyle{plainnat}
+% Work-around: hyperref (2026) defines \hyper@natlinkbreak#1#2{} when loaded
+% the way beamer loads it, which swallows natbib's ", " and " (" separators
+% ("Liu et al.2024)"). Restore the plain, link-free behaviour.
+\makeatletter\AtBeginDocument{\def\hyper@natlinkbreak#1#2{#1}}\makeatother
+\usepackage{xspace}
+\newcommand{\latenttsf}{LatentTSF\xspace}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\Lpred}{\mathcal{L}_{\mathrm{Pred}}}
+\newcommand{\Lalign}{\mathcal{L}_{\mathrm{Align}}}
+\newcommand{\Lperc}{\mathcal{L}_{\mathrm{Perc}}}
+\newcommand{\ZY}{Z_{Y}}
+\newcommand{\ZYh}{\hat{Z}_{Y}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{From Observations to States:\\Latent Time Series Forecasting}
+\subtitle{Paper by \citet{yang2026latenttsf}, ICML 2026\\[0.08cm]
+  Seminar on Foundation Models for Structured Data \UFRsep 17.12.2026}
+\author{Mohana Venkata Sai Rama Prafful Ravuri \qquad Ali Jafari}
+\institute{Albert-Ludwigs-Universit\"at Freiburg}
+\date{}
+\setfootcentre{Albert-Ludwigs-Universit\"at Freiburg | Latent Time Series Forecasting | P.~Ravuri \& A.~Jafari}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ------------------------------------------------------------ main talk (30 min)
+\input{sections/01_motivation}
+\input{sections/02_method}
+\input{sections/03_evaluation}
+\input{sections/04_results}
+\input{sections/05_review}
+\input{sections/06_addon}
+\input{sections/07_takeaways}
+
+\bluefinalframe{Questions?}
+
+% ------------------------------------------------------------ backup / appendix
+\UFRappendixtrue
+\input{sections/appendix}
+
+\end{document}

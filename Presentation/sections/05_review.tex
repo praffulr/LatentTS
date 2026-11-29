@@ -1,0 +1,140 @@
+% ===================================================================== 05
+% Critical analysis, structured along the seminar's 13 review guidelines
+% (claims vs evidence, soundness, evaluation validity, statistics,
+%  plot/text alignment, reproducibility, attribution, edge cases). ~7 min
+\section{Critical review}
+
+% --------------------------------------------------------------------
+\begin{frame}{Strengths: a simple idea, carefully ablated}
+  \begin{card}{7.25cm}{2.45cm}
+    \cardhead{Simple, backbone-agnostic recipe}
+    \cardtext{Wrap any forecaster with a frozen encoder/decoder; one set of loss weights for 6 backbones and 6 datasets.}
+  \end{card}\hfill
+  \begin{card}{7.25cm}{2.45cm}
+    \cardhead{A useful diagnostic question}
+    \cardtext{``Low error $\neq$ good representation'' gives a concrete lens on what forecasters learn internally.}
+  \end{card}
+
+  \vspace{0.3cm}
+  \begin{card}{7.25cm}{2.45cm}
+    \cardhead{Broad ablations}
+    \cardtext{Loss weights, AE freezing and pre-training, latent vs.\ observation alignment, noise and missing data, latent size.}
+  \end{card}\hfill
+  \begin{card}{7.25cm}{2.45cm}
+    \cardhead{Open and candid}
+    \cardtext{Code and 9 pre-trained AEs released; limitations (surrogate loss, frozen AE, unstructured operator) stated in App.~L.}
+  \end{card}
+  \vfill
+  \source{Review structured along the seminar's ``Guidelines for the review component''.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 1: the observation-space baselines look under-tuned}
+  \centering
+  \includegraphics[width=11.8cm]{figures/generated/published_vs_reported.pdf}\par
+  \raggedright\vspace{0.1cm}
+  All runs use $L=720$ and one \texttt{d\_model} per dataset for every backbone (Tab.~6). Several \base{Original} scores are 1.2--2.5$\times$ the published ones, and \pro{w/~\latenttsf} still trails the published number in \textbf{all six} cases.
+  \vfill
+  \source{Published averages: iTransformer \citep[$L{=}96$]{liu2024itransformer}, PatchTST/64 \citep[$L{=}512$]{nie2023patchtst}, DLinear \citep[$L{=}336$]{zeng2023dlinear}. Different lookbacks, so indicative rather than exact. Paper numbers: Tab.~1 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{\dots and the weaker the baseline, the larger the gain}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.6cm}
+      \includegraphics[width=7.1cm]{figures/generated/gain_vs_baseline_weakness.pdf}
+    \column{6.7cm}
+      \stat{$-$0.81}{Spearman rank correlation between baseline weakness and gain, 36 settings ($p < 10^{-8}$)}
+      \vspace{0.25cm}
+      \begin{itemize}\setlength{\itemsep}{0.12cm}
+        \item The largest gains ($-47\,\%$, $-50\,\%$) occur where the baseline is 94--142\,\% worse than the best baseline on the same data.
+        \item Baseline errors jump around across horizons, e.g.\ PatchTST on Electricity: 0.214 ($T{=}192$), 0.370 ($T{=}336$), 0.644 ($T{=}720$), a typical sign of failed training.
+      \end{itemize}
+      \vspace{0.1cm}
+      \con{Open question:} does \latenttsf still help a well-tuned baseline?
+  \end{columns}
+  \vfill
+  \source{Our analysis of Tab.~1 and Tab.~7 of \citet{yang2026latenttsf}. x-axis: (baseline MSE $-$ best baseline MSE on that dataset) / best.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 2: the same configuration reports different numbers}
+  \centering
+  \includegraphics[width=11.2cm]{figures/generated/table_consistency.pdf}\par
+  \raggedright\vspace{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.04cm}
+        \item No seeds, standard deviations or significance tests.
+        \item ETTh2 spread (0.363--0.423) exceeds most ETT gains.
+      \end{itemize}
+    \column{0.49\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.04cm}
+        \item Tab.~13 says all budgets beat the baseline; 60\,\%: 0.2071 vs.\ 0.2006.
+        \item Tab.~15: two baselines for PatchTST/Traffic (0.982, 1.297).
+      \end{itemize}
+  \end{columns}
+  \vfill
+  \source{With \latenttsf, MSE averaged over four horizons, as printed in Tab.~1, 12, 13, 14, 15 of \citet{yang2026latenttsf}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 3: does the ``latent chaos'' evidence compare like with like?}
+  \begin{columns}[T,onlytextwidth]
+    \column{6.4cm}
+      \includegraphics[width=6.4cm]{figures/paper/fig5_paper.png}\par
+      \vspace{0.1cm}
+      \source{Fig.~5 of \citet{yang2026latenttsf}: Electricity, TimeBase. Note the colour bars (0--10k vs.\ 0--5k) and the identical spectra in the outer panels.}
+    \column{8.0cm}
+      \begin{itemize}\setlength{\itemsep}{0.13cm}
+        \item \textbf{Different spaces.} Standard: the backbone's internal tokens. \latenttsf: states from a frozen \emph{point-wise} encoder of the input, so part of the structure is inherited by construction.
+        \item \textbf{Fig.~5:} the \latenttsf spectrum matches the raw-data spectrum peak for peak.
+        \item \textbf{Different point sets:} colour bars reach $\approx$25k vs.\ $\approx$5k time steps (Fig.~1).
+        \item \textbf{Loose metrics:} the ``normalised'' distance is never defined; t-SNE distances are not metric \citep{wattenberg2016tsne}.
+        \item \textbf{Not reproducible yet:} analysis code is not released; the same raw Electricity data has different spectra in Fig.~1 and Fig.~5.
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 4: confounds, theory and attribution}
+  \begin{flagcard}{7.25cm}{2.6cm}
+    \cardhead{Channel mixing for free}
+    \cardtext{PatchTST and DLinear are channel-independent. The AE mixes all $C$ channels into every latent dimension, so part of the gain may simply be cross-channel information. Missing control: a linear (PCA) or random frozen encoder.}
+  \end{flagcard}\hfill
+  \begin{flagcard}{7.25cm}{2.6cm}
+    \cardhead{The MI story is motivation, not proof}
+    \cardtext{Both losses regress onto the same target $\E(Y)$; the cosine term is not a bound. Regression onto a fixed target cannot collapse anyway, so Remark~3.1 adds little.}
+  \end{flagcard}
+
+  \vspace{0.3cm}
+  \begin{flagcard}{7.25cm}{2.6cm}
+    \cardhead{Latent-state forecasting is not new}
+    \cardtext{Not discussed or compared: deep state-space models \citep{krishnan2017structured,rangapuram2018deepstate,fraccaro2017kvae}, VRNN \citep{chung2015vrnn}, latent ODEs \citep{rubanova2019latentode}, Koopman models \citep{lusch2018koopman,liu2023koopa}.}
+  \end{flagcard}\hfill
+  \begin{flagcard}{7.25cm}{2.6cm}
+    \cardhead{Reproducibility gaps}
+    \cardtext{Weather is listed (Tab.~4) but never reported. The released \texttt{run\_train.sh} points to AE paths that do not exist. Its \texttt{--step 60} leaves Electricity with 294 training and 87 test windows (stride 1: 17,597 and 5,165).}
+  \end{flagcard}
+  \vfill
+  \source{Code: \citet{latenttsf2026code}, \texttt{run\_train.sh}, \texttt{data\_loader.py}, \texttt{my\_train.py}. Koopa even ships in the authors' repository.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Verdict: claims versus evidence}
+  \begingroup\fontsize{7.5}{10}\selectfont
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{\hspace{0.15cm}}p{3.3cm} p{7.9cm} p{2.6cm}@{}}
+    \headrow \thead{Claim} & \thead{Evidence in the paper} & \thead{Our verdict} \\
+    \textbf{C1} Latent chaos exists & t-SNE plots and one undefined distance, comparing different spaces and point sets & \con{Partially supported} \\
+    \altrow \textbf{C2} General paradigm & Same recipe improves 6 diverse backbones without tuning & \pro{Supported} \\
+    \textbf{C3} Consistent gains & 35/36 average gains, but under-tuned baselines, no variance, tables disagree & \con{Partially supported} \\
+    \altrow \textbf{C3} Better representations & Higher effective rank and transition consistency, measured on AE states & \con{Partially supported} \\
+    \textbf{Robustness} & Lower MSE under noise and missing values on ETTh1, two backbones & \pro{Supported}, narrow \\
+  \end{tabular}\endgroup
+  \vfill
+  \begin{infobox}{\textwidth}{0pt}
+    \cardhead{As a reviewer: borderline accept}
+    \cardtext{A novel framing and a practical recipe. To be convincing it needs tuned baselines, several seeds, and an encoder control that separates ``latent states'' from ``channel mixing''.}
+  \end{infobox}
+\end{frame}

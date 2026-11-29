@@ -1,0 +1,34 @@
+% ===================================================================== 03
+% Evaluation setup. ~2 min
+\section{Evaluation}
+
+\begin{frame}{Six benchmarks, six backbones, one fixed recipe}
+  \begin{columns}[T,onlytextwidth]
+    \column{8.0cm}
+      \begingroup\fontsize{7.5}{10}\selectfont
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{\hspace{0.15cm}}l r l l@{\hspace{0.15cm}}}
+        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries $C$} & \thead{Step} & \thead{Train / val / test points} \\
+        ETTh1, ETTh2 & 7 & 1 h & 8,545 / 2,881 / 2,881 \\
+        \altrow ETTm1, ETTm2 & 7 & 15 min & 34,465 / 11,521 / 11,521 \\
+        Electricity & 321 & 1 h & 18,317 / 2,633 / 5,261 \\
+        \altrow Traffic & 862 & 1 h & 12,185 / 1,757 / 3,509 \\
+        \color{SubInk}Weather & \color{SubInk}21 & \color{SubInk}10 min & \color{SubInk}listed in Tab.~4, no results \\
+      \end{tabular}\endgroup\par
+      \vspace{0.15cm}
+      \source{ETT \citep{zhou2021informer}; Electricity, Traffic, Weather via \citet{wu2021autoformer}. Sizes from Tab.~4 of \citet{yang2026latenttsf}.}
+    \column{6.5cm}
+      \begin{card}{6.5cm}{0pt}
+        \cardhead{Backbones}
+        \cardtext{\textbf{Classical:} DLinear, PatchTST, iTransformer\\
+                  \textbf{Recent:} TimeXer, CMoS, TimeBase\\
+                  Each trained twice: \base{Original} (observation space) and \pro{w/ \latenttsf}.}
+      \end{card}\par\vspace{0.15cm}
+      \begin{card}{6.5cm}{0pt}
+        \cardhead{Protocol and training}
+        \cardtext{Lookback $L=720$; horizons $T\in\{96,192,336,720\}$; MSE and MAE on z-scored data, averaged over $T$. Adam, cosine schedule, $\le$100 epochs, one RTX 4090; $\alpha=10$, $\beta=15$ everywhere.}
+      \end{card}
+  \end{columns}
+  \vfill
+  \source{Sec.~5.1, App.~D of \citet{yang2026latenttsf}. Backbones: \citet{zeng2023dlinear,nie2023patchtst,liu2024itransformer,wang2024timexer,si2025cmos,huang2025timebase}.}
+\end{frame}

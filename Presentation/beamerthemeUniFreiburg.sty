@@ -1,0 +1,230 @@
+% =====================================================================
+%  beamerthemeUniFreiburg.sty
+%  Re-creates the layout of the seminar template deck
+%  ("Machine Learning for Time Series", J. Küken, Uni Freiburg):
+%    * blue title / "Questions?" slides with wordmark + seal watermark
+%    * white content slides: blue section kicker ("01 · Basics") above a
+%      bold black title, light-blue formula boxes, white rounded cards
+%    * footer: wordmark left, "University | Talk | Presenters" centre,
+%      page number right (all in UniFR blue)
+%  Readability rules from "How to give a good presentation" (Omar C.):
+%    sans-serif, strong contrast, few colours with fixed meaning,
+%    a source line under every borrowed figure.
+%
+%  Only needs: beamer, tikz, xcolor, colortbl, booktabs, helvet, natbib
+%  (all in a basic TeX Live; works with pdflatex on Linux, macOS, Overleaf).
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeUniFreiburg}[2026/11/28 UniFR seminar theme]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[scaled=0.95]{helvet}
+\RequirePackage{amsmath,amssymb,bm}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.misc}
+\RequirePackage{colortbl}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+
+\usefonttheme{professionalfonts}
+\usefonttheme[onlymath]{serif}
+\renewcommand{\familydefault}{\sfdefault}
+
+% ---------------------------------------------------------------- colours
+% One meaning per colour, used identically in slides AND plots
+% (see scripts/make_figures.py):
+%   UniBlue   brand, kicker, LatentTSF / the paper's method
+%   Accent    observation-space baselines (orange, colour-blind safe vs blue)
+%   Flag      issues we raise in the critical review (sparingly)
+\definecolor{UniBlue}{HTML}{334A9B}
+\definecolor{UniBlueMid}{HTML}{8E9BCF}
+\definecolor{BoxFill}{HTML}{EDF1F8}
+\definecolor{CardLine}{HTML}{D9DCE3}
+\definecolor{Accent}{HTML}{D2632B}
+\definecolor{Flag}{HTML}{B5173A}
+\definecolor{Ink}{HTML}{000000}
+\definecolor{SubInk}{HTML}{5F6368}
+\definecolor{RowAlt}{HTML}{EDF1F8}
+
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=UniBlue}
+\setbeamercolor{alerted text}{fg=Flag}
+\setbeamercolor{example text}{fg=UniBlue}
+\setbeamercolor{itemize item}{fg=Ink}
+\setbeamercolor{itemize subitem}{fg=SubInk}
+\setbeamercolor{enumerate item}{fg=UniBlue}
+\setbeamercolor{footline}{fg=UniBlue}
+\setbeamercolor{bibliography entry author}{fg=Ink}
+\setbeamercolor{bibliography entry title}{fg=Ink}
+\setbeamercolor{bibliography entry location}{fg=SubInk}
+\setbeamercolor{bibliography entry note}{fg=SubInk}
+
+% ---------------------------------------------------------------- geometry
+\setbeamersize{text margin left=0.58cm,text margin right=0.58cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{background canvas}[default]
+
+% ---------------------------------------------------------------- fonts
+\setbeamerfont{normal text}{size=\fontsize{8.5}{11.5}\selectfont}
+\setbeamerfont{kicker}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
+\setbeamerfont{frametitle}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
+\setbeamerfont{footline}{size=\fontsize{4.6}{5.5}\selectfont}
+\setbeamerfont{itemize/enumerate body}{size=\fontsize{8.5}{11.5}\selectfont}
+\setbeamerfont{itemize/enumerate subbody}{size=\fontsize{7.5}{10}\selectfont}
+\AtBeginDocument{\usebeamerfont{normal text}}
+
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize$\bullet$}}
+\setbeamertemplate{itemize subitem}{\raisebox{0.15ex}{\tiny$\bullet$}}
+\setlength{\leftmargini}{1.1em}
+
+% ---------------------------------------------------------------- kicker
+% Default kicker = "<2-digit section no.> · <section name>".
+% Inside the backup part it becomes "Appendix · <section name>".
+% \Kicker{...} overrides it for the next frame title only.
+\newif\ifUFRappendix
+\newcommand{\UFRsep}{\,\textperiodcentered\,}
+\makeatletter
+\gdef\UFR@kicker{}
+\newcommand{\Kicker}[1]{\gdef\UFR@kicker{#1}}
+\newcommand{\UFR@defaultkicker}{%
+  \ifUFRappendix Appendix\UFRsep\insertsectionhead
+  \else\ifnum\value{section}<10 0\fi\arabic{section}\UFRsep\insertsectionhead\fi}
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.30cm}%
+  {\usebeamerfont{kicker}\color{UniBlue}%
+   \ifx\UFR@kicker\@empty\UFR@defaultkicker\else\UFR@kicker\fi\par}%
+  \vspace*{0.05cm}%
+  {\usebeamerfont{frametitle}\color{Ink}\insertframetitle\par}%
+  \vspace*{0.05cm}%
+  \gdef\UFR@kicker{}}
+\makeatother
+\addtobeamertemplate{frametitle}{}{\vspace*{0.12cm}}
+
+% ---------------------------------------------------------------- footline
+\newcommand{\UFRfootcentre}{}
+\newcommand{\setfootcentre}[1]{\renewcommand{\UFRfootcentre}{#1}}
+\setbeamertemplate{footline}{%
+  \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+  \hspace*{0.58cm}%
+  \raisebox{-0.02cm}{\includegraphics[height=0.24cm]{figures/brand/unifr_wordmark_blue.png}}%
+  \hfill\UFRfootcentre\hspace*{1.6cm}\hfill
+  \insertframenumber\hspace*{0.58cm}%
+  \vspace*{0.30cm}}
+
+% ---------------------------------------------------------------- blue slides
+% Title slide and "Questions?" slide share one layout.
+\newcommand{\UFRbluebackdrop}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[UniBlue] (current page.south west) rectangle (current page.north east);
+    \node[anchor=center,inner sep=0] at ($(current page.center)+(4.9cm,-0.35cm)$)
+      {\includegraphics[height=10.6cm]{figures/brand/unifr_seal_line.png}};
+    \node[anchor=north west,inner sep=0] at ($(current page.north west)+(0.58cm,-0.55cm)$)
+      {\includegraphics[width=3.65cm]{figures/brand/unifr_wordmark_white.png}};
+  \end{tikzpicture}}
+
+\setbeamertemplate{title page}{%
+  \UFRbluebackdrop
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,text width=11.8cm,align=left,inner sep=0,text=white,
+          font=\fontsize{20}{24}\selectfont\bfseries]
+      at ($(current page.north west)+(0.58cm,-3.15cm)$) {\inserttitle};
+    \node[anchor=north west,text width=11.8cm,align=left,inner sep=0,text=white,
+          font=\fontsize{9}{11}\selectfont]
+      at ($(current page.north west)+(0.58cm,-4.25cm)$) {\insertsubtitle};
+    \node[anchor=south west,text width=12cm,align=left,inner sep=0,text=white,
+          font=\fontsize{7.5}{9.5}\selectfont]
+      at ($(current page.south west)+(0.58cm,0.62cm)$) {\insertauthor\\\insertinstitute};
+  \end{tikzpicture}}
+
+\newcommand{\bluefinalframe}[1]{%
+  \begin{frame}[plain]
+    \UFRbluebackdrop
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[anchor=west,inner sep=0,text=white,font=\fontsize{20}{24}\selectfont\bfseries]
+        at ($(current page.north west)+(0.58cm,-3.15cm)$) {#1};
+    \end{tikzpicture}
+  \end{frame}}
+
+% ---------------------------------------------------------------- components
+% Rounded boxes built with TikZ only (no tcolorbox needed).
+%   \begin{infobox}{<width>}{<min height or 0pt>} ... \end{infobox}   light-blue, no border
+%   \begin{card}{<width>}{<min height or 0pt>}    ... \end{card}      white, grey border
+% Content is top-aligned; give rows of cards the same height.
+\newsavebox{\UFRbox}
+\newlength{\UFRboxw}
+\newlength{\UFRboxh}
+\newcommand{\UFRpad}{0.28cm}
+\newenvironment{UFR@box}[3]{%
+  \tikzset{ufrbox/.style={#3}}%
+  \setlength{\UFRboxw}{#1}\addtolength{\UFRboxw}{-2\dimexpr\UFRpad\relax}%
+  \setlength{\UFRboxh}{#2}%
+  \begin{lrbox}{\UFRbox}%
+  \ifdim\UFRboxh>0pt
+    \addtolength{\UFRboxh}{-2\dimexpr\UFRpad\relax}%
+    \begin{minipage}[t][\UFRboxh][t]{\UFRboxw}%
+  \else
+    \begin{minipage}[t]{\UFRboxw}%
+  \fi
+  \setlength{\parskip}{0.12cm}\raggedright}
+ {\end{minipage}\end{lrbox}%
+  \begin{tikzpicture}[baseline=(b.north)]
+    \node[ufrbox,inner sep=\UFRpad,rounded corners=1.3mm,anchor=north west] (b) {\usebox{\UFRbox}};
+  \end{tikzpicture}}
+\makeatletter
+\newenvironment{infobox}[2]{\begin{UFR@box}{#1}{#2}{fill=BoxFill}}{\end{UFR@box}}
+\newenvironment{card}[2]{\begin{UFR@box}{#1}{#2}{fill=white,draw=CardLine,line width=0.4pt}}{\end{UFR@box}}
+\newenvironment{flagcard}[2]{\begin{UFR@box}{#1}{#2}{fill=white,draw=Flag!55,line width=0.5pt}}{\end{UFR@box}}
+\makeatother
+
+% Bold card heading, small grey body (Jaris: "Forecasting / History -> future")
+\newcommand{\cardhead}[1]{{\fontsize{9}{11}\selectfont\bfseries #1\par}}
+\newcommand{\cardtext}[1]{{\fontsize{7.5}{10}\selectfont #1\par}}
+\newcommand{\subtle}[1]{{\color{SubInk}#1}}
+
+% Big numbers ("120M  parameters")
+\newcommand{\stat}[2]{%
+  {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.05cm}%
+  {\fontsize{7.5}{9.5}\selectfont #2\par}}
+
+% Numbered statements (Takeaways / claims)
+% (tabular p-columns align the first baselines of number and text)
+\newcommand{\numline}[2]{%
+  \par\noindent
+  \begingroup\renewcommand{\arraystretch}{1}%
+  \begin{tabular}{@{}p{0.75cm}@{}p{\dimexpr\linewidth-0.75cm\relax}@{}}
+    {\fontsize{12}{14}\selectfont\bfseries\color{UniBlue}#1} &
+    \raggedright\fontsize{8.5}{11.5}\selectfont #2
+  \end{tabular}\endgroup\par\vspace{0.24cm}}
+
+% Labels in running text
+\newcommand{\pro}[1]{\textcolor{UniBlue}{\bfseries #1}}
+\newcommand{\con}[1]{\textcolor{Flag}{\bfseries #1}}
+\newcommand{\base}[1]{\textcolor{Accent}{\bfseries #1}}
+
+% Source / citation line under a figure (always present for borrowed content)
+\newcommand{\source}[1]{{\fontsize{6.5}{8}\selectfont\color{SubInk}#1\par}}
+
+% Tables in the template style: blue header row, light alternating rows
+\newcommand{\thead}[1]{\multicolumn{1}{l}{\color{white}\bfseries #1}}
+\newcommand{\headrow}{\rowcolor{UniBlue}}
+\newcommand{\altrow}{\rowcolor{RowAlt}}
+\arrayrulecolor{CardLine}
+
+% Placeholder for add-on results that do not exist yet (never fake numbers)
+\newcommand{\pending}[3]{%
+  \begin{tikzpicture}
+    \node[draw=UniBlueMid,dashed,line width=0.6pt,rounded corners=1.3mm,
+          minimum width=#1,minimum height=#2,align=center,text width=\dimexpr#1-0.6cm\relax,
+          font=\fontsize{7.5}{9.5}\selectfont,text=SubInk] {#3};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- bibliography
+\setbeamertemplate{bibliography item}{}
+\setbeamerfont{bibliography item}{size=\fontsize{6}{7.5}\selectfont}
+\setbeamerfont{bibliography entry author}{size=\fontsize{6}{7.5}\selectfont}
+\setbeamerfont{bibliography entry title}{size=\fontsize{6}{7.5}\selectfont}
+\setbeamerfont{bibliography entry location}{size=\fontsize{6}{7.5}\selectfont}
+\setbeamerfont{bibliography entry note}{size=\fontsize{6}{7.5}\selectfont}
+
+\endinput

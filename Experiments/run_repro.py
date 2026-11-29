@@ -1,0 +1,163 @@
+#!/usr/bin/env python
+"""Portable runner for the official LatentTSF code (Linux / macOS / CPU).
+
+Re-implements the per-dataset table of the upstream ``run_train.sh`` in Python,
+so it needs no bash>=4 and picks the device automatically (CUDA > MPS > CPU).
+
+Examples
+--------
+  # paper recipe, LatentTSF, DLinear on ETTh1, all four horizons, 3 seeds
+  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent --seeds 42 43 44
+
+  # the matching observation-space baseline ("Original" column of Tab. 1)
+  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode original --seeds 42 43 44
+
+  # smoke test: 1 epoch, one horizon
+  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent --pred-lens 96 --epochs 1
+
+  # print the command instead of running it
+  python Experiments/run_repro.py --dataset Electricity --model iTransformer --mode latent --dry-run
+
+Results are appended to Experiments/results/results.csv (one row per run).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+UPSTREAM = ROOT / "third_party" / "LatentTSF"
+RESULTS = ROOT / "results"
+
+# Per-dataset configuration, copied from upstream run_train.sh / run_ae.sh
+# (commit 7c8ae947ee1220bf4e788ace6bc2f0f122cb26c2). Keys are case-insensitive.
+CONFIG = {
+    "etth1":        dict(data="ETTh1",  root="./dataset/ETT-small/",     file="ETTh1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh1"),
+    "etth2":        dict(data="ETTh2",  root="./dataset/ETT-small/",     file="ETTh2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh2"),
+    "ettm1":        dict(data="ETTm1",  root="./dataset/ETT-small/",     file="ETTm1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm1"),
+    "ettm2":        dict(data="ETTm2",  root="./dataset/ETT-small/",     file="ETTm2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm2"),
+    "weather":      dict(data="custom", root="./dataset/weather/",       file="weather.csv",      enc_in=21,  d_model=64,  d_ff=128,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="weather"),
+    "exchange_rate":dict(data="custom", root="./dataset/exchange_rate/", file="exchange_rate.csv",enc_in=8,   d_model=128, d_ff=256,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="exchange_rate"),
+    "electricity":  dict(data="custom", root="./dataset/electricity/",   file="electricity.csv",  enc_in=321, d_model=512, d_ff=1024, batch=32,  lr=1e-3, accum=1, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="electricity"),
+    "traffic":      dict(data="custom", root="./dataset/traffic/",       file="traffic.csv",      enc_in=862, d_model=512, d_ff=1024, batch=32,  lr=5e-4, accum=4, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="traffic"),
+}
+
+
+def pick_device(requested: str) -> str:
+    """Return the value for upstream's --gpu_type flag ('cuda', 'mps' or 'cpu')."""
+    if requested != "auto":
+        return requested
+    try:
+        import torch
+    except ImportError:  # pragma: no cover
+        return "cpu"
+    if torch.cuda.is_available():
+        return "cuda"
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def ae_checkpoint(cfg: dict) -> Path:
+    # NB: upstream run_train.sh builds "..._MAE_<name>_<data>_AE_<data>_..." which does NOT
+    # match the shipped folders ("..._MAE_<name>_AE_<data>_..."); we use the shipped layout.
+    name = (f"AutoEncoder_MLP_MAE_{cfg['ae_name']}_AE_{cfg['data']}_ftM_sl24_"
+            f"dm{cfg['d_model']}_dff{cfg['d_ff']}_lradj0_{cfg['ae_des']}_0")
+    return UPSTREAM / "checkpoints" / name / "checkpoint.pth"
+
+
+def build_command(args, cfg: dict, pred_len: int, seed: int, device: str) -> list[str]:
+    step = cfg["step"] if args.step is None else args.step
+    tag = f"{args.mode}_{args.model}_{cfg['ae_name']}_pl{pred_len}_s{seed}"
+    cmd = [
+        sys.executable, "-u", str(ROOT / "upstream_entry.py"), "my_train.py",
+        "--task_name", "long_term_forecast", "--is_training", "1",
+        "--model_id", tag, "--model", args.model,
+        "--data", cfg["data"], "--root_path", cfg["root"], "--data_path", cfg["file"],
+        "--features", "M", "--use_norm", "1",
+        "--seq_len", "720", "--label_len", "0", "--pred_len", str(pred_len),
+        "--step", str(step),
+        "--enc_in", str(cfg["enc_in"]), "--dec_in", str(cfg["enc_in"]), "--c_out", str(cfg["enc_in"]),
+        "--d_model", str(cfg["d_model"]), "--d_ff", str(cfg["d_ff"]),
+        "--e_layers", "2", "--d_layers", "1", "--n_heads", "4", "--dropout", "0.1",
+        "--train_epochs", str(args.epochs), "--patience", "5",
+        "--batch_size", str(cfg["batch"]), "--accum_steps", str(cfg["accum"]),
+        "--learning_rate", str(cfg["lr"]),
+        "--use_lradj", "1", "--lradj", "cosine",
+        "--seed", str(seed), "--des", args.des, "--itr", "1",
+        "--gpu_type", device, "--num_workers", str(args.num_workers),
+        "--result_csv", str(RESULTS / "results.csv"),
+        "--result_txt", str(RESULTS / "results.txt"),
+    ]
+    if args.mode == "latent":
+        cmd += [
+            "--use_latent", "--encoder_type", "AE", "--ae_type", "MLP", "--ae_loss", "MAE",
+            "--autoencoder_path", str(ae_checkpoint(cfg)), "--load_pretrained_ae", "1",
+            "--freeze_encoder", "--freeze_decoder",
+            "--mse_weight", str(args.alpha), "--cosine_weight", str(args.beta),
+            "--perceptual_weight", str(args.perceptual), "--reconstruction_weight", "0.0",
+        ]
+    return cmd + list(args.extra)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--dataset", required=True, help=f"one of: {', '.join(CONFIG)} (case-insensitive)")
+    p.add_argument("--model", required=True, help="DLinear | PatchTST | iTransformer | TimeXer | CMoS | TimeBase | ...")
+    p.add_argument("--mode", choices=["latent", "original"], default="latent")
+    p.add_argument("--pred-lens", type=int, nargs="+", default=[96, 192, 336, 720])
+    p.add_argument("--seeds", type=int, nargs="+", default=[42])
+    p.add_argument("--epochs", type=int, default=100)
+    p.add_argument("--alpha", type=float, default=10.0, help="Pred weight (paper: 10)")
+    p.add_argument("--beta", type=float, default=15.0, help="Align weight (paper: 15)")
+    p.add_argument("--perceptual", type=float, default=0.0, help="observation-space loss weight (paper: 0)")
+    p.add_argument("--step", type=int, default=None,
+                   help="window stride for ALL splits; default = authors' value (60 for Electricity/Traffic). "
+                        "Use 1 for the standard stride-1 test protocol.")
+    p.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
+    p.add_argument("--num-workers", dest="num_workers", type=int, default=4)
+    p.add_argument("--des", default="repro")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("extra", nargs=argparse.REMAINDER, help="anything after `--` is passed to my_train.py")
+    args = p.parse_args()
+    if args.extra and args.extra[0] == "--":
+        args.extra = args.extra[1:]
+
+    key = args.dataset.lower()
+    if key not in CONFIG:
+        p.error(f"unknown dataset {args.dataset!r}; choose from {', '.join(CONFIG)}")
+    cfg = CONFIG[key]
+    if not UPSTREAM.exists():
+        p.error(f"{UPSTREAM} not found - run `bash Experiments/setup.sh` first")
+    if args.mode == "latent" and not ae_checkpoint(cfg).exists():
+        p.error(f"missing AE checkpoint {ae_checkpoint(cfg)}")
+    if not (UPSTREAM / cfg["root"] / cfg["file"]).exists() and not args.dry_run:
+        p.error(f"missing data file {UPSTREAM / cfg['root'] / cfg['file']} - run setup.sh with this dataset")
+
+    device = pick_device(args.device)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, WANDB_MODE=os.environ.get("WANDB_MODE", "offline"))
+    if device == "mps":
+        env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # ops without MPS kernels fall back to CPU
+
+    print(f"[run_repro] device={device}  upstream={UPSTREAM}")
+    failures = 0
+    for seed in args.seeds:
+        for pl in args.pred_lens:
+            cmd = build_command(args, cfg, pl, seed, device)
+            print("[run_repro]", shlex.join(cmd))
+            if args.dry_run:
+                continue
+            rc = subprocess.call(cmd, cwd=UPSTREAM, env=env)
+            if rc != 0:
+                failures += 1
+                print(f"[run_repro] FAILED (exit {rc}) for pred_len={pl}, seed={seed}", file=sys.stderr)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

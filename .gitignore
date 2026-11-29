@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------
+# Source material (paper PDF + seminar slides): third-party, not ours
+# to redistribute -> keep the whole folder out of version control.
+# ---------------------------------------------------------------
+Source/
+
+# ---------------------------------------------------------------
+# OS / editor noise
+# ---------------------------------------------------------------
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# ---------------------------------------------------------------
+# LaTeX build artefacts (Presentation/)
+# Keep the compiled PDF out too; rebuild with `make` in Presentation/.
+# ---------------------------------------------------------------
+Presentation/build/
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+
+# ---------------------------------------------------------------
+# Python / experiments
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+
+# Upstream code, datasets and run outputs (re-creatable via Experiments/setup.sh)
+Experiments/third_party/
+Experiments/dataset/
+Experiments/checkpoints/
+Experiments/results/
+Experiments/runs/
+wandb/
+*.pth
+*.ckpt

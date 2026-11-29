@@ -1,0 +1,96 @@
+% ===================================================================== 06
+% Add-on (graded). ~5 min. Results slides contain dashed placeholders
+% (\pending{..}) until experiments are done; never fill them with guesses.
+\section{Our add-on}
+
+% --------------------------------------------------------------------
+\begin{frame}{Three questions the paper leaves open}
+  \begin{card}{4.8cm}{3.9cm}
+    {\fontsize{12}{14}\selectfont\bfseries\color{UniBlue}A\par}\vspace{0.05cm}
+    \cardhead{Does latent chaos generalise?}
+    \cardtext{Re-run the Fig.~1 analysis on Weather (meteorology) and Exchange-rate (finance) with a controlled, scale-free metric.}
+    \cardtext{\subtle{Tests C1; answers Concern 3.}}
+  \end{card}\hfill
+  \begin{card}{4.8cm}{3.9cm}
+    {\fontsize{12}{14}\selectfont\bfseries\color{UniBlue}B\par}\vspace{0.05cm}
+    \cardhead{Probabilistic states: VAE vs.\ alignment}
+    \cardtext{Swap the deterministic AE for a VAE \citep{kingma2014vae}. Is $\Lalign$ still needed when targets are distributions?}
+    \cardtext{\subtle{Tests C2; answers Concern 4 (theory, confound).}}
+  \end{card}\hfill
+  \begin{card}{4.8cm}{3.9cm}
+    {\fontsize{12}{14}\selectfont\bfseries\color{UniBlue}C\par}\vspace{0.05cm}
+    \cardhead{Temporal states: VRNN}
+    \cardtext{Let the state space itself carry dynamics with a recurrent latent variable model \citep{chung2015vrnn}.}
+    \cardtext{\subtle{Tests C2; answers Concern 4 (related work).}}
+  \end{card}
+
+  \vspace{0.3cm}
+  \begin{infobox}{\textwidth}{0pt}
+    \cardtext{\textbf{Shared protocol:} official code and released AEs \citep{latenttsf2026code}; DLinear, iTransformer, PatchTST; $T\in\{96,336,720\}$; \textbf{3 seeds}; identical budget for Original and \latenttsf; report mean $\pm$ std.}
+  \end{infobox}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{A \UFRsep Does latent chaos appear beyond electricity?}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.6cm}
+      \numline{1}{Train Original and \latenttsf (iTransformer, PatchTST) on \textbf{Weather} (21 channels, 10 min) and \textbf{Exchange-rate} (8 channels, daily).}
+      \numline{2}{Embed the \textbf{same} test windows in every panel (features before the output projection).}
+      \numline{3}{Scale-free metric, comparable across spaces:\\[0.05cm]
+        $\displaystyle \bar{d} = \frac{\mathbb{E}_t\,\lVert z_{t+1}-z_t\rVert_2}{\mathbb{E}_{t,s}\,\lVert z_t - z_s\rVert_2}$}
+      \numline{4}{Controls: raw $x_t$, an untrained backbone, $\E(x_t)$ alone; t-SNE at three perplexities.}
+    \column{6.6cm}
+      \pending{6.6cm}{5.2cm}{\textbf{Results pending}\\[0.15cm]
+        $\bar{d}$ and MAE per panel\\(raw / Original / \latenttsf)\\[0.1cm]
+        t-SNE grid, Weather + Exchange-rate}
+  \end{columns}
+  \vfill
+  \source{Datasets: Weather \citep{bgc_weather} and Exchange-rate \citep{lai2018lstnet}, both in the standard split of \citet{wu2021autoformer}. The authors already ship AEs for both \citep{latenttsf2026code}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{B \UFRsep Is the alignment loss still needed with a probabilistic latent?}
+  \begingroup\fontsize{7.3}{9.5}\selectfont
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{\hspace{0.15cm}}l p{2.7cm} p{4.4cm} p{3.9cm} c@{\hspace{0.15cm}}}
+    \headrow \thead{} & \thead{Encoder} & \thead{Latent training loss} & \thead{Question} & \thead{MSE / MAE} \\
+    V0 & none (observation) & MSE on $\hat{Y}$ & baseline & \subtle{pending} \\
+    \altrow V1 & AE (paper) & $\Lpred$ & what does $\Lalign$ add? & \subtle{pending} \\
+    V2 & AE (paper) & $\Lpred + \Lalign$ & reproduce the paper & \subtle{pending} \\
+    \altrow V3 & VAE, use $\mu$ & $\Lpred + \Lalign$ & does a smoother latent help? & \subtle{pending} \\
+    V4 & VAE & $\mathrm{KL}\big(q(z\mid y)\,\Vert\,p_\theta(z\mid x)\big)$, no $\Lalign$ & principled loss instead of cosine & \subtle{pending} \\
+    \altrow V5 & PCA / random linear & $\Lpred + \Lalign$ & channel-mixing control & \subtle{pending} \\
+  \end{tabular}\endgroup
+  \vfill
+  \begin{infobox}{\textwidth}{0pt}
+    \cardtext{\textbf{Reading the outcome.} V4 $\approx$ V2 means the cosine term is replaceable by a proper likelihood. V5 $\approx$ V2 means the gain comes from channel mixing, not from non-linear ``states''.}
+  \end{infobox}
+  \vspace{0.1cm}
+  \source{VAE \citep{kingma2014vae}; $\beta$-VAE weighting \citep{higgins2017betavae}; KL annealing against posterior collapse \citep{bowman2016generating}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{C \UFRsep Giving the state space its own dynamics with a VRNN}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.4cm}
+      \begin{infobox}{7.4cm}{0pt}
+        \cardhead{VRNN \citep{chung2015vrnn}}
+        {\fontsize{8}{11}\selectfont
+        prior\quad $p(z_t\mid h_{t-1}) = \mathcal{N}(\mu_{0,t}, \mathrm{diag}\,\sigma^2_{0,t})$\\[0.08cm]
+        posterior\quad $q(z_t\mid x_t, h_{t-1}) = \mathcal{N}(\mu_{z,t}, \mathrm{diag}\,\sigma^2_{z,t})$\\[0.08cm]
+        decoder\quad $p(x_t\mid z_t, h_{t-1})$\\[0.08cm]
+        recurrence\quad $h_t = f_\theta\big(\varphi_x(x_t), \varphi_z(z_t), h_{t-1}\big)$\par}
+        \vspace{0.1cm}
+        \cardtext{Trained with the step-wise ELBO (reconstruction $-$ KL to the learned prior).}
+      \end{infobox}
+    \column{6.9cm}
+      \begin{card}{6.9cm}{0pt}
+        \cardhead{How we plug it in}
+        \cardtext{1.~Pre-train the VRNN on the training split; it replaces Stage~1.}
+        \cardtext{2.~States $=$ posterior means $\mu_{z,t}$, which now carry temporal context through $h_t$.}
+        \cardtext{3.~Stage~2 unchanged: the backbone forecasts states, the VRNN decoder maps back.}
+        \cardtext{4.~Extra baseline: roll out the VRNN prior on its own.}
+      \end{card}\par\vspace{0.15cm}
+      \pending{6.9cm}{1.5cm}{\textbf{Results pending:} MSE / MAE and $\bar{d}$ vs.\ AE (V2) and VAE (V3)}
+  \end{columns}
+\end{frame}

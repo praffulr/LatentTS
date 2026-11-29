@@ -1,0 +1,64 @@
+# Conda environment for the LatentTS seminar project
+#   create : conda env create -f environment.yml
+#   update : conda env update -f environment.yml --prune
+#   use    : conda activate latentts_env
+#
+# Scope: everything needed to (1) reproduce LatentTSF (Yang et al., ICML 2026)
+# with the official code (github.com/Muyiiiii/LatentTSF) for the six backbones
+# in the paper (DLinear, PatchTST, iTransformer, TimeXer, CMoS, TimeBase) and
+# (2) run our add-ons (latent-chaos analysis, VAE / VRNN latent spaces).
+#
+# Versions mirror the upstream requirements.txt (itself mirroring THUML
+# Time-Series-Library) where those pins exist. PyTorch is left to pip so the
+# right wheel is chosen: Apple-silicon wheels include MPS; on a Linux/CUDA
+# cluster install torch from the CUDA index instead (see Experiments/README.md).
+#
+# Foundation-model baselines (Chronos, TimesFM, TiRex, Moirai, ...) are NOT
+# needed for the paper and are kept in requirements-fm-optional.txt.
+
+name: latentts_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  # bash >= 4 is required by the upstream run_*.sh scripts (they use
+  # `declare -A`); macOS ships bash 3.2, so we pull a modern bash into the env.
+  - bash>=5
+  - pip:
+      # --- Deep learning core -------------------------------------------
+      - torch>=2.5
+      - einops==0.8.1
+      - local-attention==1.11.2        # required by reformer-pytorch
+      - reformer-pytorch==1.4.4        # imported eagerly by layers/SelfAttention_Family.py
+
+      # --- Scientific stack (upstream pins) ------------------------------
+      - numpy==2.1.2
+      - scipy==1.16.3
+      - scikit-learn==1.7.2            # StandardScaler, t-SNE, CKA helpers
+      - pandas==2.3.3
+      - PyWavelets==1.9.0              # layers/DWT_Decomposition.py
+      - sympy                          # left unpinned: must match the torch wheel
+      - statsmodels                    # ADF test / ACF in our analysis
+
+      # --- Data loading ----------------------------------------------------
+      - datasets==4.5.0                # download_datasets.py (HF: thuml/Time-Series-Library)
+      - huggingface_hub==0.36.0
+      - sktime==0.40.1                 # imported by data_provider/data_loader.py
+      - patool==4.0.3                  # imported by data_provider/m4.py
+
+      # --- Logging / utilities ---------------------------------------------
+      - tqdm==4.66.5
+      - wandb==0.19.11                 # imported unconditionally; run with WANDB_MODE=offline.
+                                       # Pinned: my_train.py calls wandb.Settings(start_method=...),
+                                       # which newer wandb releases (e.g. 0.31) reject.
+      - pyyaml
+      - python-dotenv==1.0.0
+
+      # --- Plotting & analysis (slides, add-on figures) --------------------
+      - matplotlib==3.10.8
+      - seaborn
+
+      # --- Notebooks -----------------------------------------------------
+      - jupyterlab
+      - ipykernel
