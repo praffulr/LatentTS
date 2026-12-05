@@ -41,7 +41,7 @@ def main() -> int:
     p.add_argument("--seeds", type=int, nargs="+", default=[42])
     p.add_argument("--epochs", type=int, default=100)
     p.add_argument("--step", type=int, default=None)
-    p.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"])
+    p.add_argument("--device", default="auto", choices=rr.DEVICE_CHOICES, help=rr.DEVICE_HELP)
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
     p.add_argument("--encoder", choices=["ae", "vae"], default="ae")
     p.add_argument("--vae-ckpt", dest="vae_ckpt", default=None,

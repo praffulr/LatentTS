@@ -6,13 +6,17 @@ Shims (none edits the authors' files):
   * torch.backends.mps.empty_cache -> torch.mps.empty_cache
     Upstream calls a function that does not exist in PyTorch, which crashes the
     clean-up step after testing on Apple-silicon GPUs. CUDA/CPU paths are untouched.
-  * LATENTTS_ENCODER=vae  (add-on experiment addon_vae_exp1: drop-in VAE)
+  * LATENTTS_ENCODER=vae  (add-on experiments addon_vae_exp1 / addon_vae_exp2)
     my_train.py builds its frozen encoder with my_AE.get_autoencoder(args). We replace
-    that one function so it builds Experiments/addon_vae_exp1/vae.VariationalAutoEncoder (widths
-    from the vae_config.json next to --autoencoder_path). my_train.py then loads the VAE
-    checkpoint, freezes it, and uses encode() = posterior mean and decode() exactly as
-    it uses the AE: same Stage-2 losses, same test loop, same MSE/MAE.
+    that one function so it builds the VariationalAutoEncoder from the experiment folder
+    named in the vae_config.json next to --autoencoder_path ("experiment", default
+    addon_vae_exp1). my_train.py then loads the VAE checkpoint, freezes it, and calls its
+    encode() and decode() exactly as it does for the AE: same Stage-2 losses, same test
+    loop, same MSE/MAE. exp1's encode() returns the posterior mean; exp2's returns a
+    posterior sample (variational inference).
 """
+import importlib.util
+import inspect
 import json
 import os
 import runpy
@@ -21,16 +25,26 @@ from pathlib import Path
 
 import torch
 
-if not hasattr(torch.backends.mps, "empty_cache") and hasattr(torch, "mps"):
-    torch.backends.mps.empty_cache = torch.mps.empty_cache  # type: ignore[attr-defined]
+# Only matters when --gpu_type mps; a no-op on CUDA and CPU (and on builds without an MPS backend).
+_mps_backend, _mps = getattr(torch.backends, "mps", None), getattr(torch, "mps", None)
+if _mps_backend is not None and _mps is not None and not hasattr(_mps_backend, "empty_cache"):
+    _mps_backend.empty_cache = _mps.empty_cache  # type: ignore[attr-defined]
 
-ADDON = Path(__file__).resolve().parents[1] / "addon_vae_exp1"  # drop-in VAE experiment
+EXPERIMENTS = Path(__file__).resolve().parents[1]  # Experiments/
+
+
+def _load_vae_class(experiment: str):
+    """VariationalAutoEncoder from Experiments/<experiment>/vae.py, loaded by path (every
+    experiment names its module vae.py, so a plain import would clash)."""
+    path = EXPERIMENTS / experiment / "vae.py"
+    spec = importlib.util.spec_from_file_location(f"{experiment}_vae", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.VariationalAutoEncoder
 
 
 def _register_vae() -> None:
-    sys.path.insert(0, str(ADDON))
     import my_AE  # the authors' module (resolved from the upstream folder on sys.path)
-    from vae import VariationalAutoEncoder
 
     def get_autoencoder(args):
         cfg_path = Path(args.autoencoder_path).with_name("vae_config.json")
@@ -38,9 +52,12 @@ def _register_vae() -> None:
         if (cfg["enc_in"], cfg["d_model"], cfg["d_ff"]) != (args.enc_in, args.d_model, args.d_ff):
             raise ValueError(f"VAE checkpoint widths {cfg} do not match the run's "
                              f"enc_in/d_model/d_ff = {args.enc_in}/{args.d_model}/{args.d_ff}")
-        print(f"[addon] Using drop-in VAE (latent_act={cfg['latent_act']}, beta_kl={cfg['beta_kl']}) "
-              f"from {cfg_path.parent.name}; Stage 2 uses the posterior mean")
-        return VariationalAutoEncoder(cfg["enc_in"], cfg["d_model"], cfg["d_ff"], cfg["latent_act"])
+        experiment = cfg.get("experiment", "addon_vae_exp1")
+        cls = _load_vae_class(experiment)
+        kwargs = {"latent_act": cfg["latent_act"]} if "latent_act" in inspect.signature(cls).parameters else {}
+        print(f"[addon] Using {experiment} VAE (beta_kl={cfg['beta_kl']}, encode={cfg.get('encode', 'mean')}) "
+              f"from {cfg_path.parent.name}")
+        return cls(cfg["enc_in"], cfg["d_model"], cfg["d_ff"], **kwargs)
 
     my_AE.get_autoencoder = get_autoencoder  # my_train.py's `from my_AE import get_autoencoder` picks this up
 

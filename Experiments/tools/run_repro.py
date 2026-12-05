@@ -67,19 +67,40 @@ def run_env(device: str) -> dict:
     return env
 
 
-def pick_device(requested: str) -> str:
-    """Return the value for upstream's --gpu_type flag ('cuda', 'mps' or 'cpu')."""
-    if requested != "auto":
-        return requested
+DEVICE_CHOICES = ["auto", "gpu", "cuda", "mps", "cpu"]
+DEVICE_HELP = "auto/gpu: CUDA if present, else MPS, else CPU (default). cuda/mps fall back the same way if missing"
+
+
+def available_devices() -> list[str]:
+    """Usable backends on this machine, in order of preference: CUDA, then MPS, then CPU."""
     try:
         import torch
     except ImportError:  # pragma: no cover
-        return "cpu"
+        return ["cpu"]
+    found = []
     if torch.cuda.is_available():
-        return "cuda"
-    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
-        return "mps"
-    return "cpu"
+        found.append("cuda")
+    mps = getattr(torch.backends, "mps", None)
+    if mps is not None and mps.is_available():
+        found.append("mps")
+    return found + ["cpu"]
+
+
+def pick_device(requested: str = "auto") -> str:
+    """Return the value for upstream's --gpu_type flag ('cuda', 'mps' or 'cpu').
+
+    'auto' (and 'gpu') take the first available of CUDA > MPS > CPU. An explicit 'cuda' or 'mps'
+    that this machine lacks falls back along the same chain with a warning, so one command runs
+    on a CUDA cluster, an Apple-silicon laptop or a CPU-only box. 'cpu' is always honoured.
+    """
+    available = available_devices()
+    if requested in ("auto", "gpu"):
+        return available[0]
+    if requested in available:
+        return requested
+    print(f"[device] '{requested}' is not available here; falling back to '{available[0]}' "
+          f"(order: cuda > mps > cpu)", file=sys.stderr, flush=True)
+    return available[0]
 
 
 def ae_checkpoint(cfg: dict) -> Path:
@@ -146,7 +167,7 @@ def main() -> int:
     p.add_argument("--step", type=int, default=None,
                    help="window stride for ALL splits; default = authors' value (60 for Electricity/Traffic). "
                         "Use 1 for the standard stride-1 test protocol.")
-    p.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
+    p.add_argument("--device", choices=DEVICE_CHOICES, default="auto", help=DEVICE_HELP)
     # macOS spawns DataLoader workers (re-importing torch every epoch): 0 is ~10x faster there
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
     p.add_argument("--encoder", choices=["ae", "vae"], default="ae",

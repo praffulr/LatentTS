@@ -4,7 +4,8 @@
 #
 #   bash Experiments/addon_vae_exp1/etth1_suite.sh stage1   # train the VAEs (CPU, ~minutes each)
 #   bash Experiments/addon_vae_exp1/etth1_suite.sh cpu      # DLinear, CMoS, TimeBase on CPU
-#   bash Experiments/addon_vae_exp1/etth1_suite.sh mps      # PatchTST, iTransformer, TimeXer on GPU (mps or cuda)
+#   bash Experiments/addon_vae_exp1/etth1_suite.sh gpu      # PatchTST, iTransformer, TimeXer on the best device: CUDA > MPS > CPU
+#                                                        ('mps' is an old alias of 'gpu')
 #
 # Seed pairing: VAE seed s is the frozen encoder for Stage-2 seed s.
 # Labels (--des) in Experiments/results/results.csv:
@@ -40,7 +41,7 @@ case "${1:-}" in
         OMP_NUM_THREADS=2 python "$HERE/train_vae.py" --dataset ETTh1 --beta-kl "$b" --seed "$s" --device cpu
       done
     done ;;
-  cpu|mps)
+  cpu|gpu|mps)
     if [ "$1" = cpu ]; then MODELS="DLinear CMoS TimeBase"; DEV=cpu; export OMP_NUM_THREADS=4
     else MODELS="PatchTST iTransformer TimeXer"; DEV=auto; fi
     # 1) paper recipe, seed 42 (completes the reproduction of Tab. 7)
@@ -64,5 +65,5 @@ case "${1:-}" in
       done
     fi
     echo "[suite] $1 stream finished" ;;
-  *) echo "usage: $0 stage1|cpu|mps" >&2; exit 2 ;;
+  *) echo "usage: $0 stage1|cpu|gpu" >&2; exit 2 ;;
 esac

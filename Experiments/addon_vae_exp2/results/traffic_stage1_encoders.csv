@@ -1,0 +1,4 @@
+encoder,beta_kl,seed,test_recon_l1,test_recon_mse,active_units,latent_dim,epochs_trained
+Frozen AE (shipped),,,0.23408575265528656,0.3396937283774249,416,512,
+VAE exp1 (encode = mean),0.01,42.0,0.23360009450431263,0.3682284954969489,478,512,25.0
+VAE exp2 (encode = sample),0.01,42.0,0.22434355004118123,0.32375949463986475,512,512,25.0

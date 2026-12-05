@@ -10,7 +10,7 @@ the authors' unchanged `my_train.py`:
 |---|---|
 | `vae.py` | `VariationalAutoEncoder`: same widths as the authors' MLP AE (`C -> d_ff -> D`). `encode()` returns the posterior mean, `decode()` maps back, and `.encoder` / `.decoder` exist, so their freeze logic works. |
 | `train_vae.py` | Stage 1: the authors' `run_ae.sh` recipe (24-step windows, L1, constant LR, <= 500 epochs, patience 20, seed 42, same batch/LR) plus `beta_kl * KL(q(z|x) || N(0,I))` with warm-up. Writes `checkpoint.pth`, `vae_config.json` and `stage1_metrics.json` to `Experiments/runs/checkpoints/VAE_<data>_D<D>_bkl<beta>_<act>_s<seed>/`. |
-| `etth1_suite.sh` | The full ETTh1 run plan (`stage1`, `cpu`, `mps` streams): 4 KL weights x 3 seeds of VAEs, then Stage 2 for all 6 backbones x 4 horizons. Resumable. |
+| `etth1_suite.sh` | The full ETTh1 run plan (`stage1`, `cpu`, `gpu` streams; `gpu` picks CUDA > MPS > CPU): 4 KL weights x 3 seeds of VAEs, then Stage 2 for all 6 backbones x 4 horizons. Resumable. |
 | `summarize.py` | Collects the raw outputs into `results/`. |
 | `results/` | Committed snapshot: `stage1_encoders.csv`, `stage2_mse_mae.csv`, `summary.md`. |
 | `../tools/upstream_entry.py` | With `LATENTTS_ENCODER=vae`, replaces `my_AE.get_autoencoder` so their `my_train.py` builds our VAE. No upstream file is edited. |

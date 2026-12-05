@@ -51,7 +51,7 @@ def main() -> int:
     p.add_argument("--epochs", type=int, default=500)
     p.add_argument("--patience", type=int, default=20)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"])
+    p.add_argument("--device", default="auto", choices=rr.DEVICE_CHOICES, help=rr.DEVICE_HELP)
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
     a = p.parse_args()
 
