@@ -6,5 +6,6 @@ A. Experiments for Latent Time Series Forecasting:
 B. Add-Ons:
 1. Recurrent Latent Variable Model - https://arxiv.org/abs/1506.02216
 2. Variable AutoEncoder Model
+3. Potentially also use CRPS?
 
 

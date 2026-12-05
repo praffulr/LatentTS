@@ -14,10 +14,15 @@ Source/
 *.swp
 
 # ---------------------------------------------------------------
-# LaTeX build artefacts (Presentation/)
-# Keep the compiled PDF out too; rebuild with `make` in Presentation/.
+# LaTeX outputs (Presentation/, Report/)
+# Only sources are tracked; `make` in each folder rebuilds the PDF.
 # ---------------------------------------------------------------
 Presentation/build/
+Report/build/
+Presentation/LatentTSF_slides.pdf
+Report/LatentTSF_addon_report.pdf
+# macOS-only page-crop helper (Swift source + arm64 binary), not used by any build
+Presentation/tools/
 *.aux
 *.bbl
 *.bcf
@@ -41,10 +46,9 @@ __pycache__/
 .ipynb_checkpoints/
 .env
 
-# Upstream code, datasets and run outputs (re-creatable via Experiments/setup.sh)
+# Authors' code, datasets and run outputs (re-creatable via Experiments/tools/setup.sh)
 Experiments/third_party/
-Experiments/dataset/
-Experiments/checkpoints/
+Experiments/data/
 Experiments/results/
 Experiments/runs/
 wandb/

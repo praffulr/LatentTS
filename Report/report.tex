@@ -1,0 +1,93 @@
+% One-page add-on report: LatentTSF seminar (Uni Freiburg, WS 2026/27).
+% Build: make   (pdflatex + bibtex via latexmk; Linux, macOS, Overleaf)
+% Numbers: Experiments/results/{repro_vs_paper,dataset_stats,naive_baselines}.csv
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.6cm,top=1.3cm,bottom=1.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{booktabs,array,xcolor,multirow}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+% hyperref 2026 swallows natbib separators otherwise (see Presentation/main.tex)
+\makeatletter\AtBeginDocument{\def\hyper@natlinkbreak#1#2{#1}}\makeatother
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.1em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\definecolor{UniBlue}{HTML}{334A9B}
+\definecolor{Flag}{HTML}{B5173A}
+\newcommand{\sect}[1]{\vspace{4pt}{\color{UniBlue}\bfseries\large #1}\par\vspace{1pt}}
+\newcommand{\bad}[1]{\textcolor{Flag}{\textbf{#1}}}
+\renewcommand{\arraystretch}{1.05}
+
+\begin{document}
+\pagestyle{empty}
+{\Large\bfseries Add-on report: reproducing and stress-testing LatentTSF}\par
+\vspace{1pt}
+{\small Prafful Ravuri, Ali Jafari \textperiodcentered{} Seminar on Foundation Models for Structured Data \textperiodcentered{} Supervisor: Omar Swelam \textperiodcentered{} Paper: \citet{yang2026latenttsf}}
+
+\sect{1 \quad The released code reproduces the paper's numbers}
+Official code (commit 7c8ae94), paper recipe ($L{=}720$, $\alpha{=}10$, $\beta{=}15$, seed 42), Apple M4.
+37 ETTh1 runs so far: median deviation from Tab.~7 is \textbf{0.2\,\%}.
+
+\begin{center}\small
+\begin{tabular}{l cc cc c}
+\toprule
+ETTh1, MSE avg.\ over $T$ & \multicolumn{2}{c}{Original (ours / paper)} & \multicolumn{2}{c}{LatentTSF (ours / paper)} & max $|\Delta|$ \\
+\midrule
+DLinear      & 0.428 & 0.428 & 0.409 & 0.410 & 0.5\,\% \\
+PatchTST     & 0.437 & 0.436 & 0.409 & 0.409 & 0.9\,\% \\
+iTransformer & 0.485 & 0.485 & 0.446 & 0.441 & 2.3\,\% \\
+TimeXer      & 0.496 & 0.485 & 0.437 & 0.432 & 7.3\,\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{-3pt}
+\begin{itemize}
+  \item Gains reproduce: LatentTSF wins 16 of 17 finished pairs. Exception: CMoS at $T{=}96$, where our baseline (0.369) beats the paper's (0.412) and our LatentTSF run (0.375).
+  \item Out of the box, the authors' run script cannot find its checkpoints; we used a portable runner instead.
+\end{itemize}
+
+\sect{2 \quad The largest gains come from weak baselines}
+Electricity and Traffic carry the biggest claimed gains. A training-free \emph{weekly-naive} forecast (copy the same hour last week, same split and scaling) beats most of the paper's baselines there.
+
+\begin{center}\small
+\begin{tabular}{l cc cc}
+\toprule
+MSE avg.\ over $T$ & \multicolumn{2}{c}{Electricity} & \multicolumn{2}{c}{Traffic} \\
+ & Original & LatentTSF & Original & LatentTSF \\
+\midrule
+Weekly-naive (no training) & \multicolumn{2}{c}{0.231} & \multicolumn{2}{c}{0.634} \\
+\midrule
+DLinear      & 0.201      & 0.182 & 0.525      & 0.552 \\
+CMoS         & \bad{0.239} & 0.187 & 0.559      & 0.510 \\
+TimeBase     & \bad{0.235} & 0.203 & 0.591      & 0.539 \\
+TimeXer      & \bad{0.242} & 0.203 & \bad{1.270} & \bad{0.636} \\
+iTransformer & \bad{0.268} & 0.194 & \bad{0.798} & \bad{0.672} \\
+PatchTST     & \bad{0.389} & 0.207 & \bad{0.982} & \bad{0.719} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{-3pt}
+{\footnotesize Red: worse than weekly-naive. Model rows: paper Tab.~1.}
+\begin{itemize}
+  \item Our rerun of PatchTST on Electricity ($T{=}96$) gives \textbf{0.184}, not the paper's 0.330: that baseline cell does not reproduce.
+  \item Released scripts use window stride 60 on Electricity/Traffic: 294 training windows (stride 1: 17{,}597) for models with up to 4.9M parameters.
+  \item 4 of 6 backbones are channel-independent; the frozen AE (1.7--2.8M params) is their only cross-channel input. Gains are largest where channels correlate most (0.55 vs.\ 0.31 on ETT).
+\end{itemize}
+
+\sect{3 \quad Add-on experiments (in progress)}
+\begin{itemize}
+  \item \textbf{R}: full replication of Tab.~1 (288 runs); stride-1 baselines on Electricity. \emph{Running.}
+  \item \textbf{A}: latent-chaos metric on Weather and Exchange-rate with a scale-free distance. \emph{Pending.}
+  \item \textbf{B}: VAE latent vs.\ alignment loss; PCA / random-linear encoder as channel-mixing control. \emph{Pending.}
+\end{itemize}
+
+\vspace{2pt}
+{\footnotesize
+\bibliographystyle{plainnat}
+\renewcommand{\section}[2]{}
+\setlength{\bibsep}{0pt}
+\bibliography{references}}
+\end{document}

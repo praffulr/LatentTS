@@ -2,14 +2,20 @@
 
 Reproduction of LatentTSF (Yang et al., ICML 2026) and our add-on.
 
-| File | What |
-|---|---|
-| `DATASETS.md` | Datasets, splits, window counts, per-dataset configs, known pitfalls |
-| `ADDON_PLAN.md` | Plan for Parts R (reproduce), A (latent chaos), B (VAE vs. alignment), C (VRNN) |
-| `setup.sh` | Clones the official code at the reviewed commit + downloads datasets |
-| `run_repro.py` | Portable runner for the official `my_train.py` (auto CUDA / MPS / CPU) |
-| `upstream_entry.py` | Launches upstream scripts unchanged, plus one MPS compatibility alias |
-| `third_party/`, `results/` | Created by the scripts; git-ignored |
+## What is theirs and what is ours
+
+| Path | Owner | Tracked in git | Contents |
+|---|---|---|---|
+| `third_party/LatentTSF/` | **Authors** (Yang et al., MIT licence; some files CC BY-NC, see their `NOTICE.md`) | no (cloned by `tools/setup.sh`) | Official code at commit `7c8ae94` and the 9 shipped AE checkpoints. **Read-only**: never edited, nothing is written into it. |
+| `data/` | Dataset owners (via THUML's Hugging Face mirror) | no | ETT, Electricity, Traffic, Weather, Exchange-rate CSVs |
+| `tools/` | **Ours** | yes | `setup.sh` (fetch code + data), `run_repro.py` (portable runner; re-types the authors' per-dataset settings), `sweep.py` (resumable sweeps), `upstream_entry.py` (runs their script unchanged + one PyTorch alias) |
+| `analysis/` | **Ours** | yes | Dataset statistics, parameter counts, comparison with the paper's Tab. 7 |
+| `addon/` | **Ours** (planned) | yes | Add-on code (Parts A-C: latent-chaos metric, VAE / VRNN encoders); imports the authors' modules read-only |
+| `runs/` | **Ours** (outputs) | no | Every trained checkpoint, wandb log, upstream plot and per-run log |
+| `results/` | **Ours** (outputs) | no | `results.csv` (one row per run) and the analysis tables |
+| `*.md` | **Ours** | yes | `DATASETS.md`, `ADDON_PLAN.md`, this file |
+
+Runs execute the authors' `my_train.py` with `runs/upstream_outputs/` as working directory and `--checkpoints runs/checkpoints/`, so their checkout stays exactly as cloned. `tools/setup.sh` warns if anything inside it was added or changed.
 
 ## Environment (Linux and macOS)
 
@@ -29,9 +35,9 @@ conda activate latentts_env
 ## Quick start
 
 ```bash
-bash Experiments/setup.sh ETTh1
-python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent   --pred-lens 96 --epochs 1
-python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode original --pred-lens 96 --epochs 1
+bash Experiments/tools/setup.sh ETTh1
+python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode latent   --pred-lens 96 --epochs 1
+python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode original --pred-lens 96 --epochs 1
 cat Experiments/results/results.csv
 ```
 

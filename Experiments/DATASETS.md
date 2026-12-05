@@ -30,17 +30,17 @@ than the training script expects (`solar_energy/solar_energy.csv` vs.
 
 ```bash
 conda activate latentts_env
-bash Experiments/setup.sh                    # all 8 datasets above
-bash Experiments/setup.sh ETTh1 weather      # or just a subset
+bash Experiments/tools/setup.sh                    # all 8 datasets above
+bash Experiments/tools/setup.sh ETTh1 weather      # or just a subset
 ```
 
 Files are fetched from the Hugging Face dataset repo
 `thuml/Time-Series-Library`. This is the same source the authors'
 `download_datasets.py` uses, so the bytes match the official setup. They are
-saved where the upstream loaders expect them:
+saved outside the authors' checkout, in the same sub-folders their loaders expect:
 
 ```
-Experiments/third_party/LatentTSF/dataset/
+Experiments/data/
 ├── ETT-small/{ETTh1,ETTh2,ETTm1,ETTm2}.csv
 ├── electricity/electricity.csv
 ├── traffic/traffic.csv

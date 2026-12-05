@@ -20,8 +20,8 @@ alone already make a complete add-on. B and C are what make it interesting.
 ```bash
 conda env create -f environment.yml          # Linux or macOS
 conda activate latentts_env
-bash Experiments/setup.sh                    # code at commit 7c8ae94 + datasets
-python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent --pred-lens 96 --epochs 1
+bash Experiments/tools/setup.sh                    # code at commit 7c8ae94 + datasets
+python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode latent --pred-lens 96 --epochs 1
 ```
 
 The smoke test above was run on 28.11.2026 on an Apple M4 (MPS): both
@@ -50,9 +50,9 @@ Then test whether the weak Electricity/Traffic baselines come from the
 
 ```bash
 for m in latent original; do
-  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode $m --seeds 42 43 44
+  python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode $m --seeds 42 43 44
 done
-python Experiments/run_repro.py --dataset Electricity --model iTransformer --mode original --step 1 --pred-lens 96 720 --seeds 42 43 44
+python Experiments/tools/run_repro.py --dataset Electricity --model iTransformer --mode original --step 1 --pred-lens 96 720 --seeds 42 43 44
 ```
 
 **Success criterion.** R1/R2 means within about one std (or ±0.01 MSE) of

@@ -1,5 +1,9 @@
 #!/usr/bin/env python
-"""Portable runner for the official LatentTSF code (Linux / macOS / CPU).
+"""Portable runner for the official LatentTSF code (Linux / macOS / CPU).  [OUR CODE]
+
+Separation: the authors' checkout (Experiments/third_party/LatentTSF) is only READ.
+Data comes from Experiments/data/, and every output (trained checkpoints, wandb
+logs, test plots) goes to Experiments/runs/; metrics go to Experiments/results/.
 
 Re-implements the per-dataset table of the upstream ``run_train.sh`` in Python,
 so it needs no bash>=4 and picks the device automatically (CUDA > MPS > CPU).
@@ -7,16 +11,16 @@ so it needs no bash>=4 and picks the device automatically (CUDA > MPS > CPU).
 Examples
 --------
   # paper recipe, LatentTSF, DLinear on ETTh1, all four horizons, 3 seeds
-  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent --seeds 42 43 44
+  python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode latent --seeds 42 43 44
 
   # the matching observation-space baseline ("Original" column of Tab. 1)
-  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode original --seeds 42 43 44
+  python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode original --seeds 42 43 44
 
   # smoke test: 1 epoch, one horizon
-  python Experiments/run_repro.py --dataset ETTh1 --model DLinear --mode latent --pred-lens 96 --epochs 1
+  python Experiments/tools/run_repro.py --dataset ETTh1 --model DLinear --mode latent --pred-lens 96 --epochs 1
 
   # print the command instead of running it
-  python Experiments/run_repro.py --dataset Electricity --model iTransformer --mode latent --dry-run
+  python Experiments/tools/run_repro.py --dataset Electricity --model iTransformer --mode latent --dry-run
 
 Results are appended to Experiments/results/results.csv (one row per run).
 """
@@ -29,22 +33,38 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-UPSTREAM = ROOT / "third_party" / "LatentTSF"
-RESULTS = ROOT / "results"
+ROOT = Path(__file__).resolve().parents[1]          # Experiments/
+UPSTREAM = ROOT / "third_party" / "LatentTSF"        # authors' code, read-only
+DATA = ROOT / "data"                                 # datasets (setup.sh)
+RUNS = ROOT / "runs"                                 # all run outputs
+RESULTS = ROOT / "results"                           # metrics + analysis tables
+TOOLS = ROOT / "tools"
 
 # Per-dataset configuration, copied from upstream run_train.sh / run_ae.sh
 # (commit 7c8ae947ee1220bf4e788ace6bc2f0f122cb26c2). Keys are case-insensitive.
 CONFIG = {
-    "etth1":        dict(data="ETTh1",  root="./dataset/ETT-small/",     file="ETTh1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh1"),
-    "etth2":        dict(data="ETTh2",  root="./dataset/ETT-small/",     file="ETTh2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh2"),
-    "ettm1":        dict(data="ETTm1",  root="./dataset/ETT-small/",     file="ETTm1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm1"),
-    "ettm2":        dict(data="ETTm2",  root="./dataset/ETT-small/",     file="ETTm2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm2"),
-    "weather":      dict(data="custom", root="./dataset/weather/",       file="weather.csv",      enc_in=21,  d_model=64,  d_ff=128,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="weather"),
-    "exchange_rate":dict(data="custom", root="./dataset/exchange_rate/", file="exchange_rate.csv",enc_in=8,   d_model=128, d_ff=256,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="exchange_rate"),
-    "electricity":  dict(data="custom", root="./dataset/electricity/",   file="electricity.csv",  enc_in=321, d_model=512, d_ff=1024, batch=32,  lr=1e-3, accum=1, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="electricity"),
-    "traffic":      dict(data="custom", root="./dataset/traffic/",       file="traffic.csv",      enc_in=862, d_model=512, d_ff=1024, batch=32,  lr=5e-4, accum=4, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="traffic"),
+    "etth1":        dict(data="ETTh1",  root="ETT-small/",     file="ETTh1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh1"),
+    "etth2":        dict(data="ETTh2",  root="ETT-small/",     file="ETTh2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTh2"),
+    "ettm1":        dict(data="ETTm1",  root="ETT-small/",     file="ETTm1.csv",        enc_in=7,   d_model=32,  d_ff=64,   batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm1"),
+    "ettm2":        dict(data="ETTm2",  root="ETT-small/",     file="ETTm2.csv",        enc_in=7,   d_model=64,  d_ff=128,  batch=256, lr=3e-4, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="ETTm2"),
+    "weather":      dict(data="custom", root="weather/",       file="weather.csv",      enc_in=21,  d_model=64,  d_ff=128,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="weather"),
+    "exchange_rate":dict(data="custom", root="exchange_rate/", file="exchange_rate.csv",enc_in=8,   d_model=128, d_ff=256,  batch=256, lr=1e-3, accum=1, step=1,  ae_des="Exp-sl24-lr0.0005-500-32bs", ae_name="exchange_rate"),
+    "electricity":  dict(data="custom", root="electricity/",   file="electricity.csv",  enc_in=321, d_model=512, d_ff=1024, batch=32,  lr=1e-3, accum=1, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="electricity"),
+    "traffic":      dict(data="custom", root="traffic/",       file="traffic.csv",      enc_in=862, d_model=512, d_ff=1024, batch=32,  lr=5e-4, accum=4, step=60, ae_des="Exp-lr0.0001-500-16bs",      ae_name="traffic"),
 }
+
+
+WORKDIR = RUNS / "upstream_outputs"                  # cwd of upstream scripts (their relative outputs land here)
+
+
+def run_env(device: str) -> dict:
+    """Environment for an upstream run: offline wandb logging inside runs/, MPS CPU-fallback."""
+    for d in (RUNS / "checkpoints", RUNS / "wandb", WORKDIR, RESULTS):
+        d.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, WANDB_MODE=os.environ.get("WANDB_MODE", "offline"), WANDB_DIR=str(RUNS / "wandb"))
+    if device == "mps":
+        env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # ops without MPS kernels fall back to CPU
+    return env
 
 
 def pick_device(requested: str) -> str:
@@ -74,10 +94,10 @@ def build_command(args, cfg: dict, pred_len: int, seed: int, device: str) -> lis
     step = cfg["step"] if args.step is None else args.step
     tag = f"{args.mode}_{args.model}_{cfg['ae_name']}_pl{pred_len}_s{seed}"
     cmd = [
-        sys.executable, "-u", str(ROOT / "upstream_entry.py"), "my_train.py",
+        sys.executable, "-u", str(TOOLS / "upstream_entry.py"), str(UPSTREAM / "my_train.py"),
         "--task_name", "long_term_forecast", "--is_training", "1",
         "--model_id", tag, "--model", args.model,
-        "--data", cfg["data"], "--root_path", cfg["root"], "--data_path", cfg["file"],
+        "--data", cfg["data"], "--root_path", str(DATA / cfg["root"]) + "/", "--data_path", cfg["file"],
         "--features", "M", "--use_norm", "1",
         "--seq_len", "720", "--label_len", "0", "--pred_len", str(pred_len),
         "--step", str(step),
@@ -90,6 +110,7 @@ def build_command(args, cfg: dict, pred_len: int, seed: int, device: str) -> lis
         "--use_lradj", "1", "--lradj", "cosine",
         "--seed", str(seed), "--des", args.des, "--itr", "1",
         "--gpu_type", device, "--num_workers", str(args.num_workers),
+        "--checkpoints", str(RUNS / "checkpoints") + "/",
         "--result_csv", str(RESULTS / "results.csv"),
         "--result_txt", str(RESULTS / "results.txt"),
     ]
@@ -119,7 +140,8 @@ def main() -> int:
                    help="window stride for ALL splits; default = authors' value (60 for Electricity/Traffic). "
                         "Use 1 for the standard stride-1 test protocol.")
     p.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
-    p.add_argument("--num-workers", dest="num_workers", type=int, default=4)
+    # macOS spawns DataLoader workers (re-importing torch every epoch): 0 is ~10x faster there
+    p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
     p.add_argument("--des", default="repro")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("extra", nargs=argparse.REMAINDER, help="anything after `--` is passed to my_train.py")
@@ -132,17 +154,14 @@ def main() -> int:
         p.error(f"unknown dataset {args.dataset!r}; choose from {', '.join(CONFIG)}")
     cfg = CONFIG[key]
     if not UPSTREAM.exists():
-        p.error(f"{UPSTREAM} not found - run `bash Experiments/setup.sh` first")
+        p.error(f"{UPSTREAM} not found - run `bash Experiments/tools/setup.sh` first")
     if args.mode == "latent" and not ae_checkpoint(cfg).exists():
         p.error(f"missing AE checkpoint {ae_checkpoint(cfg)}")
-    if not (UPSTREAM / cfg["root"] / cfg["file"]).exists() and not args.dry_run:
-        p.error(f"missing data file {UPSTREAM / cfg['root'] / cfg['file']} - run setup.sh with this dataset")
+    if not (DATA / cfg["root"] / cfg["file"]).exists() and not args.dry_run:
+        p.error(f"missing data file {DATA / cfg['root'] / cfg['file']} - run tools/setup.sh with this dataset")
 
     device = pick_device(args.device)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, WANDB_MODE=os.environ.get("WANDB_MODE", "offline"))
-    if device == "mps":
-        env.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # ops without MPS kernels fall back to CPU
+    env = run_env(device)
 
     print(f"[run_repro] device={device}  upstream={UPSTREAM}")
     failures = 0
@@ -152,7 +171,7 @@ def main() -> int:
             print("[run_repro]", shlex.join(cmd))
             if args.dry_run:
                 continue
-            rc = subprocess.call(cmd, cwd=UPSTREAM, env=env)
+            rc = subprocess.call(cmd, cwd=WORKDIR, env=env)
             if rc != 0:
                 failures += 1
                 print(f"[run_repro] FAILED (exit {rc}) for pred_len={pl}, seed={seed}", file=sys.stderr)
