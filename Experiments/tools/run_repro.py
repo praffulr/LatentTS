@@ -90,6 +90,13 @@ def ae_checkpoint(cfg: dict) -> Path:
     return UPSTREAM / "checkpoints" / name / "checkpoint.pth"
 
 
+def encoder_checkpoint(args, cfg: dict) -> Path:
+    """Shipped AE checkpoint, or our VAE checkpoint for --encoder vae (add-on Part B)."""
+    if getattr(args, "encoder", "ae") == "vae":
+        return Path(args.vae_ckpt).resolve()
+    return ae_checkpoint(cfg)
+
+
 def build_command(args, cfg: dict, pred_len: int, seed: int, device: str) -> list[str]:
     step = cfg["step"] if args.step is None else args.step
     tag = f"{args.mode}_{args.model}_{cfg['ae_name']}_pl{pred_len}_s{seed}"
@@ -117,7 +124,7 @@ def build_command(args, cfg: dict, pred_len: int, seed: int, device: str) -> lis
     if args.mode == "latent":
         cmd += [
             "--use_latent", "--encoder_type", "AE", "--ae_type", "MLP", "--ae_loss", "MAE",
-            "--autoencoder_path", str(ae_checkpoint(cfg)), "--load_pretrained_ae", "1",
+            "--autoencoder_path", str(encoder_checkpoint(args, cfg)), "--load_pretrained_ae", "1",
             "--freeze_encoder", "--freeze_decoder",
             "--mse_weight", str(args.alpha), "--cosine_weight", str(args.beta),
             "--perceptual_weight", str(args.perceptual), "--reconstruction_weight", "0.0",
@@ -142,7 +149,11 @@ def main() -> int:
     p.add_argument("--device", choices=["auto", "cuda", "mps", "cpu"], default="auto")
     # macOS spawns DataLoader workers (re-importing torch every epoch): 0 is ~10x faster there
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
-    p.add_argument("--des", default="repro")
+    p.add_argument("--encoder", choices=["ae", "vae"], default="ae",
+                   help="ae = authors' shipped AE (paper); vae = our drop-in VAE (needs --vae-ckpt)")
+    p.add_argument("--vae-ckpt", dest="vae_ckpt", default=None,
+                   help="checkpoint.pth written by Experiments/addon_vae_exp1/train_vae.py")
+    p.add_argument("--des", default=None, help="run label (default: repro, or vae for --encoder vae)")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("extra", nargs=argparse.REMAINDER, help="anything after `--` is passed to my_train.py")
     args = p.parse_args()
@@ -155,13 +166,23 @@ def main() -> int:
     cfg = CONFIG[key]
     if not UPSTREAM.exists():
         p.error(f"{UPSTREAM} not found - run `bash Experiments/tools/setup.sh` first")
-    if args.mode == "latent" and not ae_checkpoint(cfg).exists():
-        p.error(f"missing AE checkpoint {ae_checkpoint(cfg)}")
+    if args.encoder == "vae":
+        if args.mode != "latent":
+            p.error("--encoder vae only makes sense with --mode latent")
+        if not args.vae_ckpt or not Path(args.vae_ckpt).exists():
+            p.error("--encoder vae needs --vae-ckpt <.../checkpoint.pth> from addon_vae_exp1/train_vae.py")
+        if not Path(args.vae_ckpt).with_name("vae_config.json").exists():
+            p.error(f"no vae_config.json next to {args.vae_ckpt}")
+    if args.des is None:
+        args.des = "vae" if args.encoder == "vae" else "repro"
+    if args.mode == "latent" and not encoder_checkpoint(args, cfg).exists():
+        p.error(f"missing encoder checkpoint {encoder_checkpoint(args, cfg)}")
     if not (DATA / cfg["root"] / cfg["file"]).exists() and not args.dry_run:
         p.error(f"missing data file {DATA / cfg['root'] / cfg['file']} - run tools/setup.sh with this dataset")
 
     device = pick_device(args.device)
     env = run_env(device)
+    env["LATENTTS_ENCODER"] = args.encoder
 
     print(f"[run_repro] device={device}  upstream={UPSTREAM}")
     failures = 0

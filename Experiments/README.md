@@ -10,7 +10,7 @@ Reproduction of LatentTSF (Yang et al., ICML 2026) and our add-on.
 | `data/` | Dataset owners (via THUML's Hugging Face mirror) | no | ETT, Electricity, Traffic, Weather, Exchange-rate CSVs |
 | `tools/` | **Ours** | yes | `setup.sh` (fetch code + data), `run_repro.py` (portable runner; re-types the authors' per-dataset settings), `sweep.py` (resumable sweeps), `upstream_entry.py` (runs their script unchanged + one PyTorch alias) |
 | `analysis/` | **Ours** | yes | Dataset statistics, parameter counts, comparison with the paper's Tab. 7 |
-| `addon/` | **Ours** (planned) | yes | Add-on code (Parts A-C: latent-chaos metric, VAE / VRNN encoders); imports the authors' modules read-only |
+| `addon_vae_exp1/` | **Ours** | yes | Add-on experiment 1: drop-in VAE instead of the frozen AE (code, run suite, results snapshot; see its `README.md`). Imports the authors' modules read-only |
 | `runs/` | **Ours** (outputs) | no | Every trained checkpoint, wandb log, upstream plot and per-run log |
 | `results/` | **Ours** (outputs) | no | `results.csv` (one row per run) and the analysis tables |
 | `*.md` | **Ours** | yes | `DATASETS.md`, `ADDON_PLAN.md`, this file |

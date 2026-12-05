@@ -135,7 +135,7 @@ plus active units, to avoid posterior collapse.
 closed-form. Decode with `D(μ̂)` at test time.
 
 **Implementation.** Upstream `get_autoencoder` only loads its own AE class,
-so V3-V5 need our own Stage-2 loop. Write `Experiments/addon/latent_variants.py`
+so V3-V5 need our own Stage-2 loop. Write it as its own experiment folder (`Experiments/addon_<name>/`, like `addon_vae_exp1/`)
 that imports upstream `data_provider`, `model_dict` and `utils.metrics`
 (add the upstream folder to `sys.path`). Reuse the forecasting loop of
 `my_train.py`; only the encode/decode and loss functions change. Keep V2 in
