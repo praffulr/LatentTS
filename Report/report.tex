@@ -1,8 +1,9 @@
 % One-page add-on report: LatentTSF seminar (Uni Freiburg, WS 2026/27).
 % Build: make   (pdflatex + bibtex via latexmk; Linux, macOS, Overleaf)
-% Numbers: Experiments/results/{repro_vs_paper,dataset_stats,naive_baselines}.csv
+% Numbers: Experiments/results/{results,repro_vs_paper,naive_baselines}.csv,
+%          Experiments/runs/checkpoints/VAE_ETTh1_*/stage1_metrics.json
 \documentclass[10pt]{article}
-\usepackage[a4paper,margin=1.6cm,top=1.3cm,bottom=1.4cm]{geometry}
+\usepackage[a4paper,margin=1.4cm,top=1.1cm,bottom=1.2cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[scaled=0.95]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
@@ -14,78 +15,127 @@
 \usepackage{enumitem}
 \setlist{nosep,leftmargin=1.1em}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{2pt}
+\setlength{\tabcolsep}{4pt}
 \definecolor{UniBlue}{HTML}{334A9B}
 \definecolor{Flag}{HTML}{B5173A}
-\newcommand{\sect}[1]{\vspace{4pt}{\color{UniBlue}\bfseries\large #1}\par\vspace{1pt}}
+\newcommand{\sect}[1]{\vspace{3pt}{\color{UniBlue}\bfseries #1}\par\vspace{1pt}}
 \newcommand{\bad}[1]{\textcolor{Flag}{\textbf{#1}}}
-\renewcommand{\arraystretch}{1.05}
+\newcommand{\pend}{\textcolor{gray}{pending}}
+\renewcommand{\arraystretch}{1.0}
 
 \begin{document}
 \pagestyle{empty}
-{\Large\bfseries Add-on report: reproducing and stress-testing LatentTSF}\par
-\vspace{1pt}
-{\small Prafful Ravuri, Ali Jafari \textperiodcentered{} Seminar on Foundation Models for Structured Data \textperiodcentered{} Supervisor: Omar Swelam \textperiodcentered{} Paper: \citet{yang2026latenttsf}}
+{\large\bfseries Add-on report: reproducing LatentTSF and replacing its frozen AE with a VAE}\par
+{\footnotesize Prafful Ravuri, Ali Jafari \textperiodcentered{} Seminar on Foundation Models for Structured Data \textperiodcentered{} Supervisor: Omar Swelam \textperiodcentered{} Paper: \citet{yang2026latenttsf} \textperiodcentered{} Code: official repo @ 7c8ae94, Apple M4}
 
-\sect{1 \quad The released code reproduces the paper's numbers}
-Official code (commit 7c8ae94), paper recipe ($L{=}720$, $\alpha{=}10$, $\beta{=}15$, seed 42), Apple M4.
-37 ETTh1 runs so far: median deviation from Tab.~7 is \textbf{0.2\,\%}.
-
-\begin{center}\small
-\begin{tabular}{l cc cc c}
-\toprule
-ETTh1, MSE avg.\ over $T$ & \multicolumn{2}{c}{Original (ours / paper)} & \multicolumn{2}{c}{LatentTSF (ours / paper)} & max $|\Delta|$ \\
-\midrule
-DLinear      & 0.428 & 0.428 & 0.409 & 0.410 & 0.5\,\% \\
-PatchTST     & 0.437 & 0.436 & 0.409 & 0.409 & 0.9\,\% \\
-iTransformer & 0.485 & 0.485 & 0.446 & 0.441 & 2.3\,\% \\
-TimeXer      & 0.496 & 0.485 & 0.437 & 0.432 & 7.3\,\% \\
-\bottomrule
-\end{tabular}
-\end{center}
-\vspace{-3pt}
-\begin{itemize}
-  \item Gains reproduce: LatentTSF wins 16 of 17 finished pairs. Exception: CMoS at $T{=}96$, where our baseline (0.369) beats the paper's (0.412) and our LatentTSF run (0.375).
-  \item Out of the box, the authors' run script cannot find its checkpoints; we used a portable runner instead.
-\end{itemize}
-
-\sect{2 \quad The largest gains come from weak baselines}
-Electricity and Traffic carry the biggest claimed gains. A training-free \emph{weekly-naive} forecast (copy the same hour last week, same split and scaling) beats most of the paper's baselines there.
-
-\begin{center}\small
+\noindent
+\begin{minipage}[t]{0.47\textwidth}
+\sect{1 \quad The released code reproduces the paper}
+{\footnotesize ETTh1, seed 42, MSE avg.\ over $T\in\{96,\dots,720\}$. 48 runs; median deviation from Tab.~7: \textbf{0.2\,\%}.}\\[2pt]
+{\footnotesize
 \begin{tabular}{l cc cc}
 \toprule
-MSE avg.\ over $T$ & \multicolumn{2}{c}{Electricity} & \multicolumn{2}{c}{Traffic} \\
- & Original & LatentTSF & Original & LatentTSF \\
+ & \multicolumn{2}{c}{Original} & \multicolumn{2}{c}{LatentTSF (AE)} \\
+ & ours & paper & ours & paper \\
 \midrule
-Weekly-naive (no training) & \multicolumn{2}{c}{0.231} & \multicolumn{2}{c}{0.634} \\
+DLinear      & 0.428 & 0.428 & 0.409 & 0.410 \\
+PatchTST     & 0.437 & 0.436 & 0.409 & 0.409 \\
+CMoS         & 0.423 & 0.433 & 0.416 & 0.421 \\
+TimeBase     & 0.420 & 0.420 & 0.409 & 0.410 \\
+iTransformer & 0.485 & 0.485 & 0.446 & 0.441 \\
+TimeXer      & 0.496 & 0.485 & 0.437 & 0.432 \\
+\bottomrule
+\end{tabular}}\\[1pt]
+{\footnotesize LatentTSF beats Original in 22/24 cells (not CMoS $T{=}96,336$).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\sect{2 \quad The largest gains come from weak baselines}
+{\footnotesize MSE avg.\ over $T$ (paper Tab.~1). \bad{Red}: worse than a training-free \emph{weekly-naive} forecast (same split and scaling).}\\[2pt]
+{\footnotesize
+\begin{tabular}{l cc cc}
+\toprule
+ & \multicolumn{2}{c}{Electricity (321 ch.)} & \multicolumn{2}{c}{Traffic (862 ch.)} \\
+ & Orig. & Latent & Orig. & Latent \\
 \midrule
-DLinear      & 0.201      & 0.182 & 0.525      & 0.552 \\
-CMoS         & \bad{0.239} & 0.187 & 0.559      & 0.510 \\
-TimeBase     & \bad{0.235} & 0.203 & 0.591      & 0.539 \\
+Weekly-naive & \multicolumn{2}{c}{0.231} & \multicolumn{2}{c}{0.634} \\
+DLinear      & 0.201 & 0.182 & 0.525 & 0.552 \\
+CMoS         & \bad{0.239} & 0.187 & 0.559 & 0.510 \\
+TimeBase     & \bad{0.235} & 0.203 & 0.591 & 0.539 \\
 TimeXer      & \bad{0.242} & 0.203 & \bad{1.270} & \bad{0.636} \\
 iTransformer & \bad{0.268} & 0.194 & \bad{0.798} & \bad{0.672} \\
 PatchTST     & \bad{0.389} & 0.207 & \bad{0.982} & \bad{0.719} \\
 \bottomrule
-\end{tabular}
-\end{center}
-\vspace{-3pt}
-{\footnotesize Red: worse than weekly-naive. Model rows: paper Tab.~1.}
-\begin{itemize}
-  \item Our rerun of PatchTST on Electricity ($T{=}96$) gives \textbf{0.184}, not the paper's 0.330: that baseline cell does not reproduce.
-  \item Released scripts use window stride 60 on Electricity/Traffic: 294 training windows (stride 1: 17{,}597) for models with up to 4.9M parameters.
-  \item 4 of 6 backbones are channel-independent; the frozen AE (1.7--2.8M params) is their only cross-channel input. Gains are largest where channels correlate most (0.55 vs.\ 0.31 on ETT).
-\end{itemize}
-
-\sect{3 \quad Add-on experiments (in progress)}
-\begin{itemize}
-  \item \textbf{R}: full replication of Tab.~1 (288 runs); stride-1 baselines on Electricity. \emph{Running.}
-  \item \textbf{A}: latent-chaos metric on Weather and Exchange-rate with a scale-free distance. \emph{Pending.}
-  \item \textbf{B}: VAE latent vs.\ alignment loss; PCA / random-linear encoder as channel-mixing control. \emph{Pending.}
-\end{itemize}
+\end{tabular}}
+\end{minipage}
 
 \vspace{2pt}
 {\footnotesize
+\begin{itemize}
+  \item Our PatchTST rerun on Electricity ($T{=}96$) gives \textbf{0.184}, not the paper's 0.330. Released scripts use stride 60 there: 294 training windows (stride 1: 17{,}597) for models with up to 4.9M parameters.
+  \item 4 of 6 backbones are channel-independent, so the frozen AE is their only cross-channel input; gains are largest where channels correlate most (0.55 vs.\ 0.31 on ETT).
+\end{itemize}}
+
+\sect{3 \quad Add-on: frozen AE vs.\ retrained VAE (drop-in, ETTh1)}
+{\footnotesize Only the encoder changes. A VAE \citep{kingma2014vae} with the AE's widths is trained, frozen, and Stage 2 uses its posterior mean $\mu$ as the latent target; losses, test loop and MSE/MAE are the paper's. VAE seed $s$ is paired with Stage-2 seed $s$.}\\[2pt]
+\noindent
+\begin{minipage}[t]{0.52\textwidth}
+{\footnotesize
+\begin{tabular}[t]{@{}l >{\raggedright\arraybackslash}p{6.4cm}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Data and hyperparameters}} \\
+\midrule
+Dataset & ETTh1: \textbf{7 channels}, hourly, train/val/test 8640/2880/2880 h, z-scored on train \\
+Encoder & per-step MLP $C{=}7 \to d_{ff}{=}64 \to D{=}32$, ReLU on $\mu$; decoder mirrors it \\
+Stage 1 & 24-step windows, L1 $+\,\beta_{KL}$KL (warm-up 20 ep.), Adam $5{\cdot}10^{-4}$, batch 32, ${\le}500$ ep., \textbf{patience 20} (stopped at 49--297) \\
+Stage 2 & $L{=}720$, $T\in\{96,192,336,720\}$, $\alpha{=}10$, $\beta{=}15$, Adam $3{\cdot}10^{-4}$ cosine, batch 256, ${\le}100$ ep., \textbf{patience 5} (stopped at 9--97), $d_{model}{=}32$, 2 layers, 4 heads, dropout 0.1 \\
+Seeds & 42, 43, 44 \\
+\bottomrule
+\end{tabular}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}
+{\footnotesize
+\begin{tabular}[t]{@{}l c c c c@{}}
+\toprule
+\multicolumn{5}{@{}l}{\textbf{Stage 1 encoders} (mean over 3 seeds)} \\
+\midrule
+Encoder & recon L1 & KL & active $D$ & epochs \\
+\midrule
+AE (shipped, frozen) & 0.004 & -- & 29/32 & -- \\
+VAE $\beta_{KL}{=}0$     & 0.010 & 9.00 & 30--31 & 141--202 \\
+VAE $\beta_{KL}{=}0.001$ & 0.010 & 5.63 & 30--31 & 143--297 \\
+VAE $\beta_{KL}{=}0.01$  & 0.012 & 2.58 & 20--22 & 102--237 \\
+VAE $\beta_{KL}{=}0.1$   & 0.030 & 0.87 & 7--11 & 49--205 \\
+\bottomrule
+\end{tabular}}\\[1pt]
+{\footnotesize Active $D$: latent dims with $\mathrm{Var}(\mu){>}0.01$ on val. A larger KL weight collapses the latent.}
+\end{minipage}
+
+\vspace{4pt}
+\noindent
+{\footnotesize
+\begin{tabular}{@{}c ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{DLinear (MSE)} & \multicolumn{3}{c}{PatchTST (MSE)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$T$ & Original & Frozen AE & VAE $\beta_{KL}{=}0.01$ & Original & Frozen AE & VAE $\beta_{KL}{=}0.01$ \\
+\midrule
+96  & 0.375 & 0.364 & 0.367 $\pm$ 0.000 (3) & 0.372 & 0.369 & 0.369 $\pm$ 0.003 (3) \\
+192 & 0.412 & 0.403 & 0.406 $\pm$ 0.001 (3) & 0.435 & 0.401 & 0.405 $\pm$ 0.002 (3) \\
+336 & 0.440 & 0.433 & 0.434 $\pm$ 0.002 (3) & 0.456 & 0.420 & 0.427 \quad\, (1) \\
+720 & 0.483 & 0.437 & 0.435 $\pm$ 0.000 (2) & 0.483 & 0.445 & \pend \\
+\bottomrule
+\end{tabular}}\\[1pt]
+{\footnotesize Original and frozen AE: seed 42. VAE: mean $\pm$ std over the finished seeds (count in brackets).}
+
+{\footnotesize
+\begin{itemize}
+  \item The VAE keeps LatentTSF's gain over Original in every finished cell, and matches the frozen AE within $-$0.4 to $+$1.6\,\%; its seed spread is small (std ${\le}$0.003).
+  \item Not yet conclusive: the AE has one seed so far, and our $\beta_{KL}{=}0$ VAE has a 3.5$\times$ larger latent scale than the shipped AE, which reweights $\mathcal{L}_{Pred}$ against the scale-free $\mathcal{L}_{Align}$.
+  \item Pending: AE seeds 43/44, the $\beta_{KL}{=}0$ bridge, the other 4 backbones, and a plain AE retrained with our trainer (isolates ``VAE'' from ``retrained'').
+\end{itemize}}
+
+{\scriptsize
 \bibliographystyle{plainnat}
 \renewcommand{\section}[2]{}
 \setlength{\bibsep}{0pt}

@@ -21,6 +21,7 @@ Presentation/build/
 Report/build/
 Presentation/LatentTSF_slides.pdf
 Report/LatentTSF_addon_report.pdf
+Report/report.pdf
 # macOS-only page-crop helper (Swift source + arm64 binary), not used by any build
 Presentation/tools/
 *.aux
