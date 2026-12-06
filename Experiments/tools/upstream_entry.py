@@ -14,6 +14,10 @@ Shims (none edits the authors' files):
     encode() and decode() exactly as it does for the AE: same Stage-2 losses, same test
     loop, same MSE/MAE. exp1's encode() returns the posterior mean; exp2's returns a
     posterior sample (variational inference).
+  * LATENTTS_ENCODER=vrnn  (add-on addon_vrnn)
+    Same swap, building the VRNN from Experiments/addon_vrnn/vrnn.py with the widths in the
+    vrnn_config.json next to --autoencoder_path. Its encode() runs the recurrence over the
+    window and returns the posterior samples; decode() runs the generative recurrence.
 """
 import importlib.util
 import inspect
@@ -54,6 +58,22 @@ def _check_widths(cfg: dict, args) -> None:
                          f"enc_in/d_model/d_ff = {args.enc_in}/{args.d_model}/{args.d_ff}")
 
 
+def _register_vrnn() -> None:
+    import my_AE  # the authors' module (resolved from the upstream folder on sys.path)
+
+    def get_autoencoder(args):
+        cfg_path = Path(args.autoencoder_path).with_name("vrnn_config.json")
+        cfg = json.loads(cfg_path.read_text())
+        _check_widths(cfg, args)
+        cls = _load_class(cfg.get("experiment", "addon_vrnn"), "vrnn", "VRNN")
+        print(f"[addon] Using VRNN (rnn_hidden={cfg['rnn_hidden_size']}, mlp_layers={cfg['num_mlp_layers']}, "
+              f"encode={cfg.get('encode', 'sample')}) from {cfg_path.parent.name}")
+        return cls(cfg["enc_in"], cfg["d_model"], cfg["d_ff"],
+                   rnn_hidden_size=cfg["rnn_hidden_size"], num_mlp_layers=cfg["num_mlp_layers"])
+
+    my_AE.get_autoencoder = get_autoencoder
+
+
 def _register_vae() -> None:
     import my_AE  # the authors' module (resolved from the upstream folder on sys.path)
 
@@ -79,4 +99,6 @@ if __name__ == "__main__":
     encoder = os.environ.get("LATENTTS_ENCODER", "ae").lower()
     if encoder == "vae":
         _register_vae()
+    elif encoder == "vrnn":
+        _register_vrnn()
     runpy.run_path(script, run_name="__main__")

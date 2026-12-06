@@ -12,6 +12,7 @@ Reproduction of LatentTSF (Yang et al., ICML 2026) and our add-on experiments.
 | `analysis/` | **Ours** | yes | Dataset statistics, parameter counts, comparison with the paper's Tab. 7 |
 | `addon_vae_exp1/` | **Ours** | yes | Add-on 1: a VAE instead of the frozen AE (`encode()` = posterior mean); ETTh1 |
 | `addon_vae_exp2/` | **Ours** | yes | Add-on 2: exp1's VAE with a linear mean, unclamped log-variance and `encode()` = posterior sample; ETTh1, Traffic, Electricity |
+| `addon_vrnn/` | **Ours** | yes | Add-on 3: a VRNN (recurrent latent with a learned prior) instead of the frozen AE |
 | `runs/` | **Ours** (outputs) | no | Every trained checkpoint, wandb log, upstream plot and per-run log |
 | `results/` | **Ours** (outputs) | no | `results.csv` (one row per run) and the analysis tables |
 | `*.md` | **Ours** | yes | `DATASETS.md`, `ADDON_PLAN.md`, this file |
@@ -56,19 +57,19 @@ Every add-on keeps the authors' Stage 2 unchanged and only swaps the Stage-1 enc
 in its own folder with the same layout; its `README.md` has the details, sources, run commands
 and caveats.
 
-| Role | `addon_vae_exp1/` | `addon_vae_exp2/` |
-|---|---|---|
-| Encoder class | `vae.py` | `vae.py` |
-| Stage-1 trainer | `train_vae.py` | `train_vae.py` |
-| Run plans | `etth1_suite.sh` | `traffic_suite.sh`, `electricity_suite.sh` |
-| Snapshot | `summarize.py` → `results/` | `summarize.py` → `results/`; `plot_curves.py` |
-| Stage 2 (shared) | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder vae` |
-| Config next to `checkpoint.pth` | `vae_config.json` | `vae_config.json` |
-| Checkpoints (`runs/checkpoints/`) | `VAE_<data>_D<D>_bkl<β>_relu_s<seed>/` | `VAE2_<data>_D<D>_bkl<β>_s<seed>/` |
-| Stage-2 label in `results/results.csv` | `vae_bkl<β>` | `vae2_bkl<β>` |
+| Role | `addon_vae_exp1/` | `addon_vae_exp2/` | `addon_vrnn/` |
+|---|---|---|---|
+| Encoder class | `vae.py` | `vae.py` | `vrnn.py` |
+| Stage-1 trainer | `train_vae.py` | `train_vae.py` | `train_vrnn.py` |
+| Run plans | `etth1_suite.sh` | `traffic_suite.sh`, `electricity_suite.sh` | — |
+| Snapshot | `summarize.py` → `results/` | `summarize.py` → `results/`; `plot_curves.py` | — |
+| Stage 2 (shared) | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder vrnn` |
+| Config next to `checkpoint.pth` | `vae_config.json` | `vae_config.json` | `vrnn_config.json` |
+| Checkpoints (`runs/checkpoints/`) | `VAE_<data>_D<D>_bkl<β>_relu_s<seed>/` | `VAE2_<data>_D<D>_bkl<β>_s<seed>/` | `VRNN_<data>_D<D>_s<seed>/` |
+| Stage-2 label in `results/results.csv` | `vae_bkl<β>` | `vae2_bkl<β>` | `vrnn` |
 
 Stage 2 for every add-on: `tools/sweep.py` (or `tools/run_repro.py`) with
-`--encoder vae --encoder-ckpt <checkpoint.pth>` builds the paper's command (Table 5/6) and
+`--encoder vae` (or `vrnn`) `--encoder-ckpt <checkpoint.pth>` builds the paper's command (Table 5/6) and
 launches it through `tools/upstream_entry.py`. That launcher replaces `my_AE.get_autoencoder`, so
 the authors' `my_train.py` builds the class named in the config next to the checkpoint, loaded
 by file path from the add-on folder. No upstream file is edited.
