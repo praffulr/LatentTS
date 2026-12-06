@@ -33,14 +33,25 @@ if _mps_backend is not None and _mps is not None and not hasattr(_mps_backend, "
 EXPERIMENTS = Path(__file__).resolve().parents[1]  # Experiments/
 
 
+def _load_class(experiment: str, module: str, cls: str):
+    """<cls> from Experiments/<experiment>/<module>.py, loaded by path (add-ons may reuse module
+    names, e.g. every VAE experiment has a vae.py, so a plain import would clash)."""
+    path = EXPERIMENTS / experiment / f"{module}.py"
+    spec = importlib.util.spec_from_file_location(f"{experiment}_{module}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, cls)
+
+
 def _load_vae_class(experiment: str):
-    """VariationalAutoEncoder from Experiments/<experiment>/vae.py, loaded by path (every
-    experiment names its module vae.py, so a plain import would clash)."""
-    path = EXPERIMENTS / experiment / "vae.py"
-    spec = importlib.util.spec_from_file_location(f"{experiment}_vae", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.VariationalAutoEncoder
+    """VariationalAutoEncoder from Experiments/<experiment>/vae.py."""
+    return _load_class(experiment, "vae", "VariationalAutoEncoder")
+
+
+def _check_widths(cfg: dict, args) -> None:
+    if (cfg["enc_in"], cfg["d_model"], cfg["d_ff"]) != (args.enc_in, args.d_model, args.d_ff):
+        raise ValueError(f"encoder checkpoint widths {cfg} do not match the run's "
+                         f"enc_in/d_model/d_ff = {args.enc_in}/{args.d_model}/{args.d_ff}")
 
 
 def _register_vae() -> None:
@@ -49,9 +60,7 @@ def _register_vae() -> None:
     def get_autoencoder(args):
         cfg_path = Path(args.autoencoder_path).with_name("vae_config.json")
         cfg = json.loads(cfg_path.read_text())
-        if (cfg["enc_in"], cfg["d_model"], cfg["d_ff"]) != (args.enc_in, args.d_model, args.d_ff):
-            raise ValueError(f"VAE checkpoint widths {cfg} do not match the run's "
-                             f"enc_in/d_model/d_ff = {args.enc_in}/{args.d_model}/{args.d_ff}")
+        _check_widths(cfg, args)
         experiment = cfg.get("experiment", "addon_vae_exp1")
         cls = _load_vae_class(experiment)
         kwargs = {"latent_act": cfg["latent_act"]} if "latent_act" in inspect.signature(cls).parameters else {}
@@ -67,6 +76,7 @@ if __name__ == "__main__":
     # the upstream package imports (models, layers, utils, ...) resolve from the script's folder,
     # so the process can run from Experiments/runs/ and write nothing into the authors' tree
     sys.path.insert(0, os.path.dirname(os.path.abspath(script)))
-    if os.environ.get("LATENTTS_ENCODER", "ae").lower() == "vae":
+    encoder = os.environ.get("LATENTTS_ENCODER", "ae").lower()
+    if encoder == "vae":
         _register_vae()
     runpy.run_path(script, run_name="__main__")

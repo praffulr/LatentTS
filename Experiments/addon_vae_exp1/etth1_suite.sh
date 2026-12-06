@@ -49,19 +49,19 @@ case "${1:-}" in
     # 2) main VAE result, 3 seeds
     wait_for_vaes 0.01
     sweep --device $DEV --models $MODELS --modes latent --seeds $SEEDS --des vae_bkl0.01 \
-          --encoder vae --vae-ckpt "$(vae_ckpt 0.01)"
+          --encoder vae --encoder-ckpt "$(vae_ckpt 0.01)"
     # 3) paper recipe, seeds 43 and 44 (seed variance of AE and baseline)
     sweep --device $DEV --models $MODELS --modes original latent --seeds 43 44 --des repro
     # 4) bridge test, 3 seeds
     wait_for_vaes 0
     sweep --device $DEV --models $MODELS --modes latent --seeds $SEEDS --des vae_bkl0 \
-          --encoder vae --vae-ckpt "$(vae_ckpt 0)"
+          --encoder vae --encoder-ckpt "$(vae_ckpt 0)"
     # 5) KL-weight sensitivity (DLinear only, CPU stream)
     if [ "$1" = cpu ]; then
       for b in 0.001 0.1; do
         wait_for_vaes "$b"
         sweep --device cpu --models DLinear --modes latent --seeds $SEEDS --des "vae_bkl$b" \
-              --encoder vae --vae-ckpt "$(vae_ckpt $b)"
+              --encoder vae --encoder-ckpt "$(vae_ckpt $b)"
       done
     fi
     echo "[suite] $1 stream finished" ;;

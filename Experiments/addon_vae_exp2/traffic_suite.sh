@@ -52,10 +52,10 @@ case "${1:-}" in
       wait_for_vaes "$s"
       # 2) exp1 VAE: encode = posterior mean
       sweep --device $DEV --models $MODELS --modes latent --seeds "$s" --des vae_bkl0.01 \
-            --encoder vae --vae-ckpt "$VAE1"
+            --encoder vae --encoder-ckpt "$VAE1"
       # 3) exp2 VAE: encode = posterior sample (variational inference)
       sweep --device $DEV --models $MODELS --modes latent --seeds "$s" --des vae2_bkl0.01 \
-            --encoder vae --vae-ckpt "$VAE2"
+            --encoder vae --encoder-ckpt "$VAE2"
     done
     echo "[suite] $1 stream finished" ;;
   *) echo "usage: $0 stage1|cpu|gpu   (optional: SEEDS=\"42 43\")" >&2; exit 2 ;;

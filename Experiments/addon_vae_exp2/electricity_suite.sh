@@ -33,7 +33,7 @@ case "${1:-}" in
       until [ -f "$f" ]; do echo "[suite] waiting for $f"; sleep 120; done
       python "$EXP/tools/sweep.py" --datasets electricity --models DLinear iTransformer --modes latent \
              --pred-lens $H --seeds "$s" --device "$DEV" --des vae2_bkl0.01 --encoder vae \
-             --vae-ckpt "$CK/VAE2_electricity_D512_bkl0.01_s{seed}/checkpoint.pth"
+             --encoder-ckpt "$CK/VAE2_electricity_D512_bkl0.01_s{seed}/checkpoint.pth"
     done
     echo "[suite] stage2 finished" ;;
   *) echo "usage: $0 stage1|stage2   (optional: SEEDS=\"42\" H=\"96 720\" DEV=auto)" >&2; exit 2 ;;

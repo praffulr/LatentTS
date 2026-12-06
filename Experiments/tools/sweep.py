@@ -43,17 +43,18 @@ def main() -> int:
     p.add_argument("--step", type=int, default=None)
     p.add_argument("--device", default="auto", choices=rr.DEVICE_CHOICES, help=rr.DEVICE_HELP)
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
-    p.add_argument("--encoder", choices=["ae", "vae"], default="ae")
-    p.add_argument("--vae-ckpt", dest="vae_ckpt", default=None,
-                   help="VAE checkpoint; may contain {seed} to pair VAE seed s with Stage-2 seed s. Use with one --datasets entry")
+    p.add_argument("--encoder", choices=rr.ENCODERS, default="ae", help=rr.ENCODER_HELP)
+    p.add_argument("--encoder-ckpt", "--vae-ckpt", dest="encoder_ckpt", default=None,
+                   help="add-on encoder checkpoint (--vae-ckpt: older spelling); may contain {seed} to pair "
+                        "Stage-1 seed s with Stage-2 seed s. Use with one --datasets entry")
     p.add_argument("--des", default="repro")
     args = p.parse_args()
 
     device = rr.pick_device(args.device)
     env = rr.run_env(device)
     env["LATENTTS_ENCODER"] = args.encoder
-    if args.encoder == "vae" and (len(args.datasets) != 1 or set(args.modes) != {"latent"} or not args.vae_ckpt):
-        p.error("--encoder vae needs exactly one dataset, --modes latent and --vae-ckpt")
+    if args.encoder != "ae" and (len(args.datasets) != 1 or set(args.modes) != {"latent"} or not args.encoder_ckpt):
+        p.error(f"--encoder {args.encoder} needs exactly one dataset, --modes latent and --encoder-ckpt")
     logdir = RUNS / "logs" / args.des
     logdir.mkdir(parents=True, exist_ok=True)
 
@@ -69,9 +70,9 @@ def main() -> int:
         ns = argparse.Namespace(mode=mode, model=m, epochs=args.epochs, alpha=10.0, beta=15.0,
                                 perceptual=0.0, step=args.step, num_workers=args.num_workers,
                                 des=args.des, extra=[], encoder=args.encoder,
-                                vae_ckpt=args.vae_ckpt.format(seed=s) if args.vae_ckpt else None)
-        if args.encoder == "vae" and not os.path.exists(ns.vae_ckpt):
-            print(f"[sweep] {k}/{len(jobs)} FAIL {tag}: missing VAE checkpoint {ns.vae_ckpt}", flush=True)
+                                encoder_ckpt=args.encoder_ckpt.format(seed=s) if args.encoder_ckpt else None)
+        if args.encoder != "ae" and not os.path.exists(ns.encoder_ckpt):
+            print(f"[sweep] {k}/{len(jobs)} FAIL {tag}: missing encoder checkpoint {ns.encoder_ckpt}", flush=True)
             continue
         cmd = rr.build_command(ns, cfg, pl, s, device)
         t0 = time.time()

@@ -111,10 +111,16 @@ def ae_checkpoint(cfg: dict) -> Path:
     return UPSTREAM / "checkpoints" / name / "checkpoint.pth"
 
 
+ENCODERS = ["ae", "vae"]
+ENCODER_HELP = ("ae = authors' shipped AE (paper); vae = a VAE from addon_vae_exp1/exp2 (vae_config.json); "
+                "vae needs --encoder-ckpt")
+ENCODER_CONFIG = {"vae": "vae_config.json"}  # written next to checkpoint.pth
+
+
 def encoder_checkpoint(args, cfg: dict) -> Path:
-    """Shipped AE checkpoint, or our VAE checkpoint for --encoder vae (add-on Part B)."""
-    if getattr(args, "encoder", "ae") == "vae":
-        return Path(args.vae_ckpt).resolve()
+    """Shipped AE checkpoint, or the add-on checkpoint given with --encoder-ckpt (--encoder vae)."""
+    if getattr(args, "encoder", "ae") in ENCODER_CONFIG:
+        return Path(args.encoder_ckpt).resolve()
     return ae_checkpoint(cfg)
 
 
@@ -170,11 +176,10 @@ def main() -> int:
     p.add_argument("--device", choices=DEVICE_CHOICES, default="auto", help=DEVICE_HELP)
     # macOS spawns DataLoader workers (re-importing torch every epoch): 0 is ~10x faster there
     p.add_argument("--num-workers", dest="num_workers", type=int, default=0 if sys.platform == "darwin" else 4)
-    p.add_argument("--encoder", choices=["ae", "vae"], default="ae",
-                   help="ae = authors' shipped AE (paper); vae = our drop-in VAE (needs --vae-ckpt)")
-    p.add_argument("--vae-ckpt", dest="vae_ckpt", default=None,
-                   help="checkpoint.pth written by Experiments/addon_vae_exp1/train_vae.py")
-    p.add_argument("--des", default=None, help="run label (default: repro, or vae for --encoder vae)")
+    p.add_argument("--encoder", choices=ENCODERS, default="ae", help=ENCODER_HELP)
+    p.add_argument("--encoder-ckpt", "--vae-ckpt", dest="encoder_ckpt", default=None,
+                   help="checkpoint.pth written by an add-on's train script (--vae-ckpt: older spelling)")
+    p.add_argument("--des", default=None, help="run label (default: repro, or the --encoder name)")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("extra", nargs=argparse.REMAINDER, help="anything after `--` is passed to my_train.py")
     args = p.parse_args()
@@ -187,15 +192,15 @@ def main() -> int:
     cfg = CONFIG[key]
     if not UPSTREAM.exists():
         p.error(f"{UPSTREAM} not found - run `bash Experiments/tools/setup.sh` first")
-    if args.encoder == "vae":
+    if args.encoder in ENCODER_CONFIG:
         if args.mode != "latent":
-            p.error("--encoder vae only makes sense with --mode latent")
-        if not args.vae_ckpt or not Path(args.vae_ckpt).exists():
-            p.error("--encoder vae needs --vae-ckpt <.../checkpoint.pth> from addon_vae_exp1/train_vae.py")
-        if not Path(args.vae_ckpt).with_name("vae_config.json").exists():
-            p.error(f"no vae_config.json next to {args.vae_ckpt}")
+            p.error(f"--encoder {args.encoder} only makes sense with --mode latent")
+        if not args.encoder_ckpt or not Path(args.encoder_ckpt).exists():
+            p.error(f"--encoder {args.encoder} needs --encoder-ckpt <.../checkpoint.pth> from an add-on's train script")
+        if not Path(args.encoder_ckpt).with_name(ENCODER_CONFIG[args.encoder]).exists():
+            p.error(f"no {ENCODER_CONFIG[args.encoder]} next to {args.encoder_ckpt}")
     if args.des is None:
-        args.des = "vae" if args.encoder == "vae" else "repro"
+        args.des = "repro" if args.encoder == "ae" else args.encoder
     if args.mode == "latent" and not encoder_checkpoint(args, cfg).exists():
         p.error(f"missing encoder checkpoint {encoder_checkpoint(args, cfg)}")
     if not (DATA / cfg["root"] / cfg["file"]).exists() and not args.dry_run:
