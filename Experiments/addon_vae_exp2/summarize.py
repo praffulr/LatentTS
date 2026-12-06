@@ -7,7 +7,8 @@ Compares, for one seed and beta_kl, every backbone that has exp2 runs on the dat
   VAE exp1           drop-in VAE, encode = posterior mean  results.csv, des = vae_bkl<beta>
   VAE exp2           VAE, encode = posterior sample        results.csv, des = vae2_bkl<beta>
 Stage-1 encoders (same seed and beta_kl): the shipped AE, the exp1 VAE (VAE_<data>_*) and the
-exp2 VAE (VAE2_<data>_*): test reconstruction L1 / MSE, active latent units, epochs trained.
+exp2 VAE (VAE2_<data>_*), all re-evaluated here on the same windows: test reconstruction MAE, MSE
+and Gaussian NLL (per-channel variance fitted on validation), active latent units, epochs trained.
 
 Writes small, committed tables to Experiments/addon_vae_exp2/results/ (prefixed by dataset):
   <data>_stage1_encoders.csv   one row per encoder
@@ -21,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.util
+import inspect
 import io
 import json
 import os
@@ -38,12 +41,12 @@ OUT = HERE / "results"
 VARIANTS = ["Original", "Frozen AE", "VAE exp1", "VAE exp2"]
 
 
-def shipped_ae_row(cfg: dict) -> dict:
-    """Reconstruction and active units of the authors' frozen AE (same data and windows as train_vae.py)."""
+def _loaders(cfg: dict):
+    """The authors' validation / test loaders for 24-step windows (as in run_ae.sh and train_vae.py)."""
     C, D, dff = str(cfg["enc_in"]), str(cfg["d_model"]), str(cfg["d_ff"])
-    cwd = os.getcwd()
     sys.path.insert(0, str(rr.UPSTREAM))
     rr.run_env("cpu")
+    cwd = os.getcwd()
     os.chdir(rr.WORKDIR)
     try:
         sys.argv = ["x", "--task_name", "long_term_forecast", "--is_training", "1", "--model_id", "summary",
@@ -52,46 +55,74 @@ def shipped_ae_row(cfg: dict) -> dict:
                     "--pred_len", "24", "--enc_in", C, "--dec_in", C, "--c_out", C, "--d_model", D,
                     "--d_ff", dff, "--batch_size", "32", "--num_workers", "0", "--gpu_type", "cpu"]
         with contextlib.redirect_stdout(io.StringIO()):
-            import my_AE
             import my_utils
             args = my_utils.args_train()
             _, val = my_utils.get_data(args, flag="val")
             _, test = my_utils.get_data(args, flag="test")
-        ae = my_AE.AutoEncoder(args)
-        ae.load_state_dict(torch.load(rr.ae_checkpoint(cfg), map_location="cpu"))
-        ae.eval()
-        with torch.no_grad():
-            l1, mse, n = 0.0, 0.0, 0
-            for b in test:
-                x = b[0].float()
-                r = ae(x)
-                l1 += float(torch.abs(r - x).sum())
-                mse += float(((r - x) ** 2).sum())
-                n += x.numel()
-            z = torch.cat([ae.encode(b[0].float()).reshape(-1, cfg["d_model"]) for b in val])
-        return {"encoder": "Frozen AE (shipped)", "beta_kl": None, "seed": None, "test_recon_l1": l1 / n,
-                "test_recon_mse": mse / n, "active_units": int((z.var(0) > 0.01).sum()),
-                "latent_dim": cfg["d_model"], "epochs_trained": None}
+        return args, val, test
     finally:
         os.chdir(cwd)
 
 
-def vae_row(name: str, label: str) -> dict | None:
-    d = rr.RUNS / "checkpoints" / name
-    if not (d / "stage1_metrics.json").exists():
-        return None
-    m, c = json.loads((d / "stage1_metrics.json").read_text()), json.loads((d / "vae_config.json").read_text())
-    return {"encoder": label, "beta_kl": c["beta_kl"], "seed": c["seed"], "test_recon_l1": m["test_recon_l1"],
-            "test_recon_mse": m["test_recon_mse"], "active_units": m["active_units"],
-            "latent_dim": m["latent_dim"], "epochs_trained": m.get("epochs_trained")}
+def _load_class(folder: str, module: str, cls: str):
+    """A class from Experiments/<folder>/<module>.py, loaded by path (several add-ons name their module vae.py)."""
+    spec = importlib.util.spec_from_file_location(f"{folder}_{module}", HERE.parent / folder / f"{module}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, cls)
+
+
+@torch.no_grad()
+def recon_metrics(model, val, test, d_model: int, device: torch.device) -> dict:
+    """Test reconstruction MAE, MSE and Gaussian NLL, plus active latent units (Var > 0.01 on validation).
+
+    NLL: x ~ N(x_hat, sigma_c^2) per value, with one variance per channel fitted on the validation
+    reconstructions; reported in nats per value (mean over test values), on the normalised data.
+    VAEs reconstruct from the posterior mean (eval mode)."""
+    model.eval()
+    sq, n, z = 0.0, 0, []
+    for b in val:
+        x = b[0].float().to(device)
+        sq = sq + ((model(x) - x) ** 2).sum(dim=(0, 1)); n += x.shape[0] * x.shape[1]
+        mean = model.encoder(x)[0] if hasattr(model.encoder, "mu_head") else model.encode(x)  # VAE: posterior mean
+        z.append(mean.reshape(-1, d_model).cpu())
+    var = (sq / n).clamp_min(1e-12)  # per channel
+    ae, se, nll, m = 0.0, 0.0, 0.0, 0
+    for b in test:
+        x = b[0].float().to(device)
+        r = model(x) - x
+        ae += float(r.abs().sum()); se += float((r ** 2).sum())
+        nll += float((0.5 * torch.log(2 * torch.pi * var) + r ** 2 / (2 * var)).sum()); m += x.numel()
+    return {"test_mae": ae / m, "test_mse": se / m, "test_nll": nll / m,
+            "active_units": int((torch.cat(z).var(0) > 0.01).sum())}
 
 
 def stage1(cfg: dict, seed: int, beta: float) -> pd.DataFrame:
+    """Shipped AE, exp1 VAE and exp2 VAE, all evaluated here on the same windows."""
+    device = torch.device(rr.pick_device("auto").replace("cuda", "cuda:0"))
+    args, val, test = _loaders(cfg)
+    import my_AE  # the authors' module (upstream folder is on sys.path after _loaders)
+    rows = []
+    ae = my_AE.AutoEncoder(args)
+    ae.load_state_dict(torch.load(rr.ae_checkpoint(cfg), map_location="cpu"))
+    rows.append({"encoder": "Frozen AE (shipped)", "beta_kl": None, "seed": None,
+                 **recon_metrics(ae.to(device), val, test, cfg["d_model"], device),
+                 "latent_dim": cfg["d_model"], "epochs_trained": None})
     base = f"{cfg['ae_name']}_D{cfg['d_model']}_bkl{beta:g}"
-    rows = [shipped_ae_row(cfg),
-            vae_row(f"VAE_{base}_relu_s{seed}", "VAE exp1 (encode = mean)"),
-            vae_row(f"VAE2_{base}_s{seed}", "VAE exp2 (encode = sample)")]
-    return pd.DataFrame([r for r in rows if r])
+    for name, label, folder in ((f"VAE_{base}_relu_s{seed}", "VAE exp1 (encode = mean)", "addon_vae_exp1"),
+                                (f"VAE2_{base}_s{seed}", "VAE exp2 (encode = sample)", "addon_vae_exp2")):
+        d = rr.RUNS / "checkpoints" / name
+        if not (d / "stage1_metrics.json").exists():
+            continue
+        c, m = json.loads((d / "vae_config.json").read_text()), json.loads((d / "stage1_metrics.json").read_text())
+        cls = _load_class(folder, "vae", "VariationalAutoEncoder")
+        kw = {"latent_act": c["latent_act"]} if "latent_act" in inspect.signature(cls).parameters else {}
+        vae = cls(c["enc_in"], c["d_model"], c["d_ff"], **kw)
+        vae.load_state_dict(torch.load(d / "checkpoint.pth", map_location="cpu"))
+        rows.append({"encoder": label, "beta_kl": c["beta_kl"], "seed": c["seed"],
+                     **recon_metrics(vae.to(device), val, test, cfg["d_model"], device),
+                     "latent_dim": m["latent_dim"], "epochs_trained": m.get("epochs_trained")})
+    return pd.DataFrame(rows)
 
 
 def stage2(ae_name: str, seed: int, beta: float) -> pd.DataFrame:
@@ -139,17 +170,19 @@ def main() -> None:
 
     s1_md = s1.copy()
     s1_md["active_units"] = s1_md["active_units"].astype(str) + " / " + s1_md["latent_dim"].astype(str)
-    s1_md = s1_md[["encoder", "test_recon_l1", "test_recon_mse", "active_units", "epochs_trained"]]
+    s1_md = s1_md[["encoder", "test_mae", "test_mse", "test_nll", "active_units", "epochs_trained"]]
     with (OUT / f"{ds}_summary.md").open("w") as f:
         f.write(f"# addon_vae_exp2 on {ds}: Original vs frozen AE vs VAE exp1 vs VAE exp2\n\n")
         f.write(f"Seed {a.seed}, beta_kl = {a.beta_kl:g}, paper protocol (Tables 5-6, authors' split). "
                 f"Regenerate: `python Experiments/addon_vae_exp2/summarize.py --dataset {ds}`.\n"
                 "Raw outputs live in the git-ignored `Experiments/runs/` and `Experiments/results/`.\n\n")
         fmt = lambda spec: (lambda v: "" if pd.isna(v) else format(v, spec))  # blank for missing values
-        s1_md = s1_md.assign(test_recon_l1=s1_md.test_recon_l1.map(fmt(".4f")),
-                             test_recon_mse=s1_md.test_recon_mse.map(fmt(".5f")),
-                             epochs_trained=s1_md.epochs_trained.map(fmt(".0f")))
-        f.write("## Stage 1 encoders\n\n" + s1_md.to_markdown(index=False, disable_numparse=True) + "\n\n")
+        s1_md = s1_md.assign(test_mae=s1_md.test_mae.map(fmt(".4f")), test_mse=s1_md.test_mse.map(fmt(".2e")),
+                             test_nll=s1_md.test_nll.map(fmt(".3f")), epochs_trained=s1_md.epochs_trained.map(fmt(".0f")))
+        f.write("## Stage 1 encoders: test reconstruction\n\n" + s1_md.to_markdown(index=False, disable_numparse=True)
+                + "\n\nNLL: Gaussian, one variance per channel fitted on the validation reconstructions, nats per "
+                  "value on the normalised data (lower is better; can be negative). VAEs reconstruct from the "
+                  "posterior mean.\n\n")
         for metric, title in (("mse", "MSE (lower is better)"), ("mae", "MAE (lower is better)")):
             w = wide(s2, metric).reset_index()
             w[VARIANTS] = w[VARIANTS].apply(lambda col: col.map(fmt(".3f")))

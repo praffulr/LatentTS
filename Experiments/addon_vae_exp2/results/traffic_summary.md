@@ -3,13 +3,15 @@
 Seed 42, beta_kl = 0.01, paper protocol (Tables 5-6, authors' split). Regenerate: `python Experiments/addon_vae_exp2/summarize.py --dataset traffic`.
 Raw outputs live in the git-ignored `Experiments/runs/` and `Experiments/results/`.
 
-## Stage 1 encoders
+## Stage 1 encoders: test reconstruction
 
-| encoder                    | test_recon_l1   | test_recon_mse   | active_units   | epochs_trained   |
-|:---------------------------|:----------------|:-----------------|:---------------|:-----------------|
-| Frozen AE (shipped)        | 0.2341          | 0.33969          | 416 / 512      |                  |
-| VAE exp1 (encode = mean)   | 0.2336          | 0.36823          | 478 / 512      | 25               |
-| VAE exp2 (encode = sample) | 0.2243          | 0.32376          | 512 / 512      | 25               |
+| encoder                    | test_mae   | test_mse   | test_nll   | active_units   | epochs_trained   |
+|:---------------------------|:-----------|:-----------|:-----------|:---------------|:-----------------|
+| Frozen AE (shipped)        | 0.2341     | 3.40e-01   | 0.799      | 416 / 512      |                  |
+| VAE exp1 (encode = mean)   | 0.2336     | 3.68e-01   | 0.847      | 478 / 512      | 25               |
+| VAE exp2 (encode = sample) | 0.2243     | 3.24e-01   | 0.830      | 512 / 512      | 25               |
+
+NLL: Gaussian, one variance per channel fitted on the validation reconstructions, nats per value on the normalised data (lower is better; can be negative). VAEs reconstruct from the posterior mean.
 
 ## Stage 2: MSE (lower is better)
 
