@@ -14,6 +14,10 @@ Shims (none edits the authors' files):
     encode() and decode() exactly as it does for the AE: same Stage-2 losses, same test
     loop, same MSE/MAE. exp1's encode() returns the posterior mean; exp2's returns a
     posterior sample (variational inference).
+  * LATENTTS_ENCODER=dilated_ae  (add-on experiment addon_dilated_ae)
+    Same replacement: the ae_config.json next to --autoencoder_path names the add-on folder
+    ("experiment"), the module file in it ("module") and the class ("class"), built as
+    cls(enc_in, d_model, d_ff), i.e. DilatedDepthwiseAutoEncoder from addon_dilated_ae/dilated_ae.py.
 """
 import importlib.util
 import inspect
@@ -71,6 +75,20 @@ def _register_vae() -> None:
     my_AE.get_autoencoder = get_autoencoder  # my_train.py's `from my_AE import get_autoencoder` picks this up
 
 
+def _register_dilated_ae() -> None:
+    import my_AE
+
+    def get_autoencoder(args):
+        cfg_path = Path(args.autoencoder_path).with_name("ae_config.json")
+        cfg = json.loads(cfg_path.read_text())
+        _check_widths(cfg, args)
+        cls = _load_class(cfg["experiment"], cfg["module"], cfg["class"])
+        print(f"[addon] Using {cfg['experiment']} {cfg['class']} (dilated_ae) from {cfg_path.parent.name}")
+        return cls(cfg["enc_in"], cfg["d_model"], cfg["d_ff"])
+
+    my_AE.get_autoencoder = get_autoencoder
+
+
 if __name__ == "__main__":
     script, sys.argv = sys.argv[1], sys.argv[1:]
     # the upstream package imports (models, layers, utils, ...) resolve from the script's folder,
@@ -79,4 +97,6 @@ if __name__ == "__main__":
     encoder = os.environ.get("LATENTTS_ENCODER", "ae").lower()
     if encoder == "vae":
         _register_vae()
+    elif encoder == "dilated_ae":
+        _register_dilated_ae()
     runpy.run_path(script, run_name="__main__")

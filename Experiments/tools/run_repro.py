@@ -111,14 +111,15 @@ def ae_checkpoint(cfg: dict) -> Path:
     return UPSTREAM / "checkpoints" / name / "checkpoint.pth"
 
 
-ENCODERS = ["ae", "vae"]
+ENCODERS = ["ae", "vae", "dilated_ae"]
 ENCODER_HELP = ("ae = authors' shipped AE (paper); vae = a VAE from addon_vae_exp1/exp2 (vae_config.json); "
-                "vae needs --encoder-ckpt")
-ENCODER_CONFIG = {"vae": "vae_config.json"}  # written next to checkpoint.pth
+                "dilated_ae = the dilated AE from addon_dilated_ae (ae_config.json). "
+                "vae and dilated_ae need --encoder-ckpt")
+ENCODER_CONFIG = {"vae": "vae_config.json", "dilated_ae": "ae_config.json"}  # written next to checkpoint.pth
 
 
 def encoder_checkpoint(args, cfg: dict) -> Path:
-    """Shipped AE checkpoint, or the add-on checkpoint given with --encoder-ckpt (--encoder vae)."""
+    """Shipped AE checkpoint, or the add-on checkpoint given with --encoder-ckpt (--encoder vae / dilated_ae)."""
     if getattr(args, "encoder", "ae") in ENCODER_CONFIG:
         return Path(args.encoder_ckpt).resolve()
     return ae_checkpoint(cfg)

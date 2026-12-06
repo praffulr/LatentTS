@@ -8,10 +8,11 @@ Reproduction of LatentTSF (Yang et al., ICML 2026) and our add-on experiments.
 |---|---|---|---|
 | `third_party/LatentTSF/` | **Authors** (Yang et al., MIT licence; some files CC BY-NC, see their `NOTICE.md`) | no (cloned by `tools/setup.sh`) | Official code at commit `7c8ae94` and the 9 shipped AE checkpoints. **Read-only**: never edited, nothing is written into it. |
 | `data/` | Dataset owners (via THUML's Hugging Face mirror) | no | ETT, Electricity, Traffic, Weather, Exchange-rate CSVs |
-| `tools/` | **Ours** | yes | `setup.sh` (fetch code + data), `run_repro.py` (portable runner; re-types the authors' per-dataset settings), `sweep.py` (resumable sweeps), `upstream_entry.py` (runs their script unchanged + one PyTorch alias; swaps in an add-on encoder with `--encoder vae`) |
+| `tools/` | **Ours** | yes | `setup.sh` (fetch code + data), `run_repro.py` (portable runner; re-types the authors' per-dataset settings), `sweep.py` (resumable sweeps), `upstream_entry.py` (runs their script unchanged + one PyTorch alias; swaps in an add-on encoder with `--encoder vae` / `dilated_ae`) |
 | `analysis/` | **Ours** | yes | Dataset statistics, parameter counts, comparison with the paper's Tab. 7 |
 | `addon_vae_exp1/` | **Ours** | yes | Add-on 1: a VAE instead of the frozen AE (`encode()` = posterior mean); ETTh1 |
 | `addon_vae_exp2/` | **Ours** | yes | Add-on 2: exp1's VAE with a linear mean, unclamped log-variance and `encode()` = posterior sample; ETTh1, Traffic, Electricity |
+| `addon_dilated_ae/` | **Ours** | yes | Add-on 3: dilated depthwise temporal filter + the paper's per-step MLP AE (23-step receptive field); ETTh1, Electricity |
 | `runs/` | **Ours** (outputs) | no | Every trained checkpoint, wandb log, upstream plot and per-run log |
 | `results/` | **Ours** (outputs) | no | `results.csv` (one row per run) and the analysis tables |
 | `*.md` | **Ours** | yes | `DATASETS.md`, `ADDON_PLAN.md`, this file |
@@ -56,19 +57,19 @@ Every add-on keeps the authors' Stage 2 unchanged and only swaps the Stage-1 enc
 in its own folder with the same layout; its `README.md` has the details, sources, run commands
 and caveats.
 
-| Role | `addon_vae_exp1/` | `addon_vae_exp2/` |
-|---|---|---|
-| Encoder class | `vae.py` | `vae.py` |
-| Stage-1 trainer | `train_vae.py` | `train_vae.py` |
-| Run plans | `etth1_suite.sh` | `traffic_suite.sh`, `electricity_suite.sh` |
-| Snapshot | `summarize.py` → `results/` | `summarize.py` → `results/`; `plot_curves.py` |
-| Stage 2 (shared) | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder vae` |
-| Config next to `checkpoint.pth` | `vae_config.json` | `vae_config.json` |
-| Checkpoints (`runs/checkpoints/`) | `VAE_<data>_D<D>_bkl<β>_relu_s<seed>/` | `VAE2_<data>_D<D>_bkl<β>_s<seed>/` |
-| Stage-2 label in `results/results.csv` | `vae_bkl<β>` | `vae2_bkl<β>` |
+| Role | `addon_vae_exp1/` | `addon_vae_exp2/` | `addon_dilated_ae/` |
+|---|---|---|---|
+| Encoder class | `vae.py` | `vae.py` | `dilated_ae.py` |
+| Stage-1 trainer | `train_vae.py` | `train_vae.py` | `train_ae.py` |
+| Run plans | `etth1_suite.sh` | `traffic_suite.sh`, `electricity_suite.sh` | `etth1_suite.sh`, `electricity_suite.sh` |
+| Snapshot | `summarize.py` → `results/` | `summarize.py` → `results/`; `plot_curves.py` | `summarize.py` → `results/` |
+| Stage 2 (shared) | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder vae` | `tools/sweep.py --encoder dilated_ae` |
+| Config next to `checkpoint.pth` | `vae_config.json` | `vae_config.json` | `ae_config.json` |
+| Checkpoints (`runs/checkpoints/`) | `VAE_<data>_D<D>_bkl<β>_relu_s<seed>/` | `VAE2_<data>_D<D>_bkl<β>_s<seed>/` | `dilated_ae_<data>_D<D>_s<seed>/` |
+| Stage-2 label in `results/results.csv` | `vae_bkl<β>` | `vae2_bkl<β>` | `dilated_ae` |
 
 Stage 2 for every add-on: `tools/sweep.py` (or `tools/run_repro.py`) with
-`--encoder vae --encoder-ckpt <checkpoint.pth>` builds the paper's command (Table 5/6) and
+`--encoder vae|dilated_ae --encoder-ckpt <checkpoint.pth>` builds the paper's command (Table 5/6) and
 launches it through `tools/upstream_entry.py`. That launcher replaces `my_AE.get_autoencoder`, so
 the authors' `my_train.py` builds the class named in the config next to the checkpoint, loaded
 by file path from the add-on folder. No upstream file is edited.
