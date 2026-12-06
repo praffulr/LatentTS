@@ -69,7 +69,7 @@
 \setbeamerfont{normal text}{size=\fontsize{8.5}{11.5}\selectfont}
 \setbeamerfont{kicker}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
 \setbeamerfont{frametitle}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
-\setbeamerfont{footline}{size=\fontsize{4.6}{5.5}\selectfont}
+\setbeamerfont{footline}{size=\fontsize{5.5}{6.5}\selectfont}
 \setbeamerfont{itemize/enumerate body}{size=\fontsize{8.5}{11.5}\selectfont}
 \setbeamerfont{itemize/enumerate subbody}{size=\fontsize{7.5}{10}\selectfont}
 \AtBeginDocument{\usebeamerfont{normal text}}
@@ -77,6 +77,20 @@
 \setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize$\bullet$}}
 \setbeamertemplate{itemize subitem}{\raisebox{0.15ex}{\tiny$\bullet$}}
 \setlength{\leftmargini}{1.1em}
+
+% ---------------------------------------------------------------- ownership marks
+% \workedby{PR} anywhere inside a frame appends an asterisk to that frame's title (all overlays),
+% so collaborators can see who prepared which slide.
+% \UFRownermarksfalse (in main.tex) hides all asterisks, e.g. for the graded talk.
+% The mark is keyed to the frame it was set in (part + frame number), so it never leaks.
+\newif\ifUFRownermarks \UFRownermarkstrue
+\makeatletter
+\gdef\UFR@owner{}\gdef\UFR@ownerkey{}
+\newcommand{\UFR@framekey}{\ifUFRappendix A\fi\the\c@framenumber}
+\newcommand{\workedby}[1]{\gdef\UFR@owner{#1}\xdef\UFR@ownerkey{\UFR@framekey}}
+\newcommand{\UFR@ownermark}{%
+  \ifUFRownermarks\edef\UFR@tmp{\UFR@framekey}\ifx\UFR@tmp\UFR@ownerkey*\fi\fi}
+\makeatother
 
 % ---------------------------------------------------------------- kicker
 % Default kicker = "<2-digit section no.> · <section name>".
@@ -90,27 +104,57 @@
 \newcommand{\UFR@defaultkicker}{%
   \ifUFRappendix Appendix\UFRsep\insertsectionhead
   \else\ifnum\value{section}<10 0\fi\arabic{section}\UFRsep\insertsectionhead\fi}
+% \HookTitle before a frame: no kicker, title centred and blue (opening "hook" slides).
+\newif\ifUFRhook
+\newcommand{\HookTitle}{\global\UFRhooktrue}
 \setbeamertemplate{frametitle}{%
   \vspace*{0.30cm}%
-  {\usebeamerfont{kicker}\color{UniBlue}%
-   \ifx\UFR@kicker\@empty\UFR@defaultkicker\else\UFR@kicker\fi\par}%
+  \ifUFRhook
+    {\centering\usebeamerfont{frametitle}\fontsize{16}{19}\selectfont\color{UniBlue}\insertframetitle\UFR@ownermark\par}%
+  \else
+    {\usebeamerfont{kicker}\color{UniBlue}%
+     \ifx\UFR@kicker\@empty\UFR@defaultkicker\else\UFR@kicker\fi\par}%
+    \vspace*{0.05cm}%
+    {\usebeamerfont{frametitle}\color{Ink}\insertframetitle\UFR@ownermark\par}%
+  \fi
   \vspace*{0.05cm}%
-  {\usebeamerfont{frametitle}\color{Ink}\insertframetitle\par}%
-  \vspace*{0.05cm}%
-  \gdef\UFR@kicker{}}
+  \gdef\UFR@kicker{}\global\UFRhookfalse}
 \makeatother
 \addtobeamertemplate{frametitle}{}{\vspace*{0.12cm}}
 
 % ---------------------------------------------------------------- footline
 \newcommand{\UFRfootcentre}{}
 \newcommand{\setfootcentre}[1]{\renewcommand{\UFRfootcentre}{#1}}
+% ARL-style footer: thin rule, then bold progress "n/N" and the talk line on the left, wordmark
+% on the right. N = frames of the main talk (title and Questions slides are not numbered);
+% \UFRendmaintalk (before the backup slides) stores N in the .aux and switches to A1, A2, ...
+\makeatletter
+\providecommand{\UFRmaintotal}{\inserttotalframenumber}
+\newcommand{\UFRendmaintalk}{%
+  \immediate\write\@auxout{\string\gdef\string\UFRmaintotal{\the\c@framenumber}}%
+  \setcounter{framenumber}{0}\UFRappendixtrue}
+\makeatother
+\newcommand{\UFRprogress}{\ifnum\value{framenumber}=0 \else\ifUFRappendix A\insertframenumber\else\insertframenumber/\UFRmaintotal\fi\fi}% unnumbered slides before the first numbered one show no number
 \setbeamertemplate{footline}{%
-  \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
-  \hspace*{0.58cm}%
-  \raisebox{-0.02cm}{\includegraphics[height=0.24cm]{figures/brand/unifr_wordmark_blue.png}}%
-  \hfill\UFRfootcentre\hspace*{1.6cm}\hfill
-  \insertframenumber\hspace*{0.58cm}%
-  \vspace*{0.30cm}}
+  \usebeamerfont{footline}%
+  \hspace*{0.3cm}\begin{minipage}{\dimexpr\paperwidth-0.6cm\relax}
+    {\color{CardLine}\rule{\linewidth}{0.4pt}}\\[0.1cm]
+    \hspace*{0.28cm}{\color{Ink}\bfseries\UFRprogress}\hspace{0.35cm}{\color{Ink}\UFRfootcentre}\hfill
+    \ifUFRappendix\hyperlink{bk-overview}{\color{UniBlue}\bfseries$\leftarrow$ Backup overview}\hspace{0.5cm}\fi
+    \raisebox{-0.04cm}{\includegraphics[height=0.24cm]{figures/brand/unifr_wordmark_blue.png}}\hspace*{0.28cm}
+  \end{minipage}%
+  \vspace*{0.22cm}}
+
+% Backup overview entries: a group heading and a clickable line that jumps to the slide's label
+\newcommand{\bkgroup}[1]{\vspace{0.12cm}{\fontsize{8.5}{10.5}\selectfont\bfseries\color{Ink}#1\par}\vspace{0.03cm}}
+\newcommand{\bkitem}[2]{{\fontsize{8}{11}\selectfont\hyperlink{#1}{\color{UniBlue}$\rightarrow$\enspace #2}\par}}
+
+% Outline ("Today") grid as in the ARL slides: pale big number over a bold blue section title
+\newcommand{\prefaceitem}[2]{%
+  \begin{minipage}[t]{0.31\textwidth}
+    {\fontsize{15}{17}\selectfont\bfseries\color{UniBlue!18}#1\par}\vspace{0.04cm}
+    {\fontsize{8.5}{10.5}\selectfont\bfseries\color{UniBlue}#2\par}
+  \end{minipage}}
 
 % ---------------------------------------------------------------- blue slides
 % Title slide and "Questions?" slide share one layout.
@@ -134,17 +178,32 @@
       at ($(current page.north west)+(0.58cm,-4.25cm)$) {\insertsubtitle};
     \node[anchor=south west,text width=12cm,align=left,inner sep=0,text=white,
           font=\fontsize{7.5}{9.5}\selectfont]
-      at ($(current page.south west)+(0.58cm,0.62cm)$) {\insertauthor\\\insertinstitute};
+      at ($(current page.south west)+(0.58cm,1.45cm)$)
+      {{\fontsize{11}{14}\selectfont\insertauthor}\\[1pt]\insertinstitute};
   \end{tikzpicture}}
 
 \newcommand{\bluefinalframe}[1]{%
-  \begin{frame}[plain]
+  \begin{frame}[plain,noframenumbering]
     \UFRbluebackdrop
     \begin{tikzpicture}[remember picture,overlay]
       \node[anchor=west,inner sep=0,text=white,font=\fontsize{20}{24}\selectfont\bfseries]
         at ($(current page.north west)+(0.58cm,-3.15cm)$) {#1};
     \end{tikzpicture}
   \end{frame}}
+
+% Section separator as in the ARL slides: blue backdrop with the seal, section name in white.
+% Inserted automatically at every \section of the main talk (not in the backup), not counted in n/N.
+\newcommand{\UFRsectionframe}[1]{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[UniBlue] (current page.south west) rectangle (current page.north east);
+      \node[anchor=center,inner sep=0] at ($(current page.center)+(4.9cm,-0.35cm)$)
+        {\includegraphics[height=10.6cm]{figures/brand/unifr_seal_line.png}};
+      \node[anchor=west,inner sep=0,text=white,font=\fontsize{24}{28}\selectfont\bfseries]
+        at ($(current page.west)+(0.95cm,-0.3cm)$) {#1};
+    \end{tikzpicture}
+  \end{frame}}
+\AtBeginSection[]{\ifUFRappendix\else\UFRsectionframe{\insertsectionhead}\fi}
 
 % ---------------------------------------------------------------- components
 % Rounded boxes built with TikZ only (no tcolorbox needed).
@@ -203,7 +262,7 @@
 \newcommand{\base}[1]{\textcolor{Accent}{\bfseries #1}}
 
 % Source / citation line under a figure (always present for borrowed content)
-\newcommand{\source}[1]{{\fontsize{6.5}{8}\selectfont\color{SubInk}#1\par}}
+\newcommand{\source}[1]{{\fontsize{7.5}{9}\selectfont\color{Ink}#1\par}}% external references only: black, short
 
 % Tables in the template style: blue header row, light alternating rows
 \newcommand{\thead}[1]{\multicolumn{1}{l}{\color{white}\bfseries #1}}

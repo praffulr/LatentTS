@@ -2,10 +2,72 @@
 % Shown only on demand during the discussion. Kicker reads "Appendix · ...".
 % References are the LAST backup slides (Omar: not the last slide of the talk).
 
+% ===================================================================== overview
+% Backup overview: every entry links to its slide; each backup slide links back (footer).
+\Kicker{Backup}
+\begin{frame}[label=bk-overview]{Backup slides}
+  \vspace{0.2cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \bkgroup{Motivation details}
+      \bkitem{bk-spectra}{Spectral distortions in the signals}
+      \bkgroup{Method details}
+      \bkitem{bk-defs}{Formal definitions behind ``latent chaos''}
+      \bkitem{bk-bounds}{Derivations: what is (and is not) a bound}
+      \bkitem{bk-method}{Pipeline overview with the paper's Fig.~2}
+      \bkitem{bk-stage1}{Stage 1: the point-wise AutoEncoder in detail}
+      \bkitem{bk-stage2}{Stage 2: the full training objective}
+      \bkitem{bk-mim}{Both losses as mutual-information surrogates (one slide)}
+      \bkgroup{Experimental details}
+      \bkitem{bk-hparams}{Hyperparameters: paper vs.\ released code}
+      \bkitem{bk-data}{Datasets: sources and splits}
+      \bkitem{bk-lossw}{Loss-weight sensitivity (paper Fig.~3 and 4)}
+      \bkitem{bk-horizon}{Per-horizon results on Electricity (MSE)}
+      \bkitem{bk-latdim}{Latent dimension sweep (Tab.~15)}
+    \column{0.48\textwidth}
+      \bkgroup{Review details}
+      \bkitem{bk-baselines}{Published baselines we compare against}
+      \bkitem{bk-codediff}{Paper vs.\ released code: differences we found}
+      \bkgroup{Add-on details}
+      \bkitem{bk-vae}{Add-on B: the VAE objective in detail}
+      \bkitem{bk-runs}{Add-on: run matrix and compute budget}
+      \bkgroup{References}
+      \bkitem{bk-refs}{References}
+  \end{columns}
+\end{frame}
+
+% ===================================================================== motivation
+\section{Motivation details}
+
+\begin{frame}[label=bk-spectra]{Spectral distortions in the signals}
+  \workedby{PR}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.12cm}
+      \includegraphics[height=2.95cm]{figures/paper/fig1_spec_raw.png}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.12cm}
+      \includegraphics[height=2.95cm]{figures/paper/fig1_spec_standard.png}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.12cm}
+      \includegraphics[height=2.95cm]{figures/paper/fig1_spec_latenttsf.png}
+  \end{columns}
+  \vspace{0.25cm}
+  \raggedright
+  {\fontsize{8}{10.5}\selectfont
+  Frequency spectrum (x: frequency in cycles per step, up to 0.5; y: amplitude) of the data and of the latent representations after training. Note the different y-scales.\par
+  \vspace{0.1cm}
+  \textbf{Raw data:} a daily cycle and its harmonics (peaks at $1/24 \approx 0.042$ and multiples).
+  \textbf{Standard latents:} a flat, broadband spectrum; the periodic structure is gone.
+  \textbf{\latenttsf latents:} the same peaks as the data.\par}
+  \vspace{0.15cm}
+\end{frame}
+
 % ===================================================================== method
 \section{Method details}
 
-\begin{frame}{Formal definitions behind ``latent chaos''}
+\begin{frame}[label=bk-defs]{Formal definitions behind ``latent chaos''}
   \begin{card}{4.8cm}{3.6cm}
     \cardhead{Discontinuous trajectories}
     \cardtext{Consecutive latent states jump although observations move smoothly:}
@@ -20,10 +82,9 @@
     \cardtext{Small observation changes give small latent changes; large ones give \emph{structured, predictable} jumps. Regime switches are allowed.}
   \end{card}
   \vfill
-  \source{App.~A of \citet{yang2026latenttsf}. Note: none of the three is turned into the metric used in Fig.~1.}
 \end{frame}
 
-\begin{frame}{Derivations: what is (and is not) a bound}
+\begin{frame}[label=bk-bounds]{Derivations: what is (and is not) a bound}
   \begin{columns}[T,onlytextwidth]
     \column{7.2cm}
       \begin{infobox}{7.2cm}{4.6cm}
@@ -48,13 +109,119 @@
       \end{infobox}
   \end{columns}
   \vfill
-  \source{Sec.~4 and App.~C of \citet{yang2026latenttsf}; InfoNCE: \citet{oord2018cpc}.}
+  \source{InfoNCE: \citet{oord2018cpc}.}
+\end{frame}
+
+% Former main-talk method slides (replaced by the loss-motivation slides in 02_method.tex)
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-method]{\latenttsf: forecast latent states, decode at the very end}
+  \begin{columns}[T,onlytextwidth]
+    \column{6.7cm}
+      \includegraphics[width=6.7cm]{figures/paper/fig2_paper.png}\par
+      \vspace{0.1cm}
+    \column{7.8cm}
+      \begin{card}{7.8cm}{1.55cm}
+        \cardhead{Stage 1: build a state space}
+        \cardtext{Pre-train a point-wise AutoEncoder $(\E,\D)$ on reconstruction, then freeze it.}
+      \end{card}\par\vspace{0.18cm}
+      \begin{card}{7.8cm}{1.55cm}
+        \cardhead{Stage 2: forecast in that space}
+        \cardtext{Any forecasting backbone maps past states to future states, trained only with latent-space losses.}
+      \end{card}\par\vspace{0.18cm}
+      \begin{infobox}{7.8cm}{0pt}
+        \centering
+        $X \xrightarrow{\;\E\;} Z_X \xrightarrow{\;F_\theta\;} \ZYh \xrightarrow{\;\D\;} \hat{Y}$
+        \qquad target: $\ZY = \E(Y)$\par
+        \vspace{0.05cm}
+        {\fontsize{7}{9}\selectfont\color{SubInk} $X\in\R^{C\times L}$ past, $Y\in\R^{C\times T}$ future, $Z\in\R^{D\times\cdot}$ latent states}
+      \end{infobox}
+  \end{columns}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-stage1]{Stage 1: a point-wise AutoEncoder defines the state space}
+  \begin{columns}[T,onlytextwidth]
+    \column{6.4cm}
+      \begin{infobox}{6.4cm}{3.6cm}
+        \cardhead{Encode every time step separately}
+        \vspace{0.1cm}
+        \centering
+        $z_t = \E(x_t)\in\R^{D}, \qquad \hat{x}_t = \D(z_t)$\par
+        \vspace{0.25cm}
+        $\displaystyle \mathcal{L}_{\mathrm{Rec}} = \frac{1}{L}\sum_{t=1}^{L} \lVert x_t - \D(\E(x_t)) \rVert_1$\par
+        \vspace{0.25cm}\raggedright
+        \cardtext{MAE loss for robustness to noise. After pre-training, $\E$ and $\D$ are \textbf{frozen}.}
+      \end{infobox}
+    \column{8.1cm}
+      \begin{itemize}\setlength{\itemsep}{0.16cm}
+        \item \textbf{2-layer MLP per time step:} $C \rightarrow d_{ff} \rightarrow D$. No temporal mixing; all dynamics are left to the backbone.
+        \item \textbf{Latent size $D$:} 32 (ETTh1, ETTm1), 64 (ETTh2, ETTm2), 512 (Electricity, Traffic).
+        \item \textbf{Every latent dimension mixes all $C$ variables} \subtle{(this matters later)}.
+        \item \textbf{Why frozen?} A moving target would make the latent forecasting problem non-stationary (Sec.~5.4).
+      \end{itemize}
+  \end{columns}
+  \vfill
+  \source{Layer sizes: released code \citep{latenttsf2026code}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-stage2]{Stage 2: train the backbone on latent targets only}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering
+    $\displaystyle
+      \mathcal{L}_{\mathrm{Total}}
+      = \alpha\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred}
+      \;+\; \beta\,\underbrace{\left(1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}\right)}_{\Lalign},
+      \qquad \ZY = \E(Y)\ \text{(frozen)}$
+  \end{infobox}
+
+  \vspace{0.3cm}
+  \begin{card}{4.8cm}{2.25cm}
+    \cardhead{$\Lpred$: magnitude}
+    \cardtext{Squared error between predicted and encoded future states. Weight $\alpha = 10$.}
+  \end{card}\hfill
+  \begin{card}{4.8cm}{2.25cm}
+    \cardhead{$\Lalign$: direction}
+    \cardtext{Cosine distance; keeps predictions pointing the right way and rules out degenerate rescaling. Weight $\beta = 15$.}
+  \end{card}\hfill
+  \begin{card}{4.8cm}{2.25cm}
+    \cardhead{No loss on $\hat{Y}$}
+    \cardtext{$\D$ only maps back at inference. An extra $\Lperc = \lVert \D(\ZYh) - Y\rVert^2$ did not help (Sec.~5.3.1).}
+  \end{card}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-mim]{Why these two losses? An information-theoretic motivation}
+  \begin{card}{7.25cm}{3.15cm}
+    \cardhead{$\Lpred$ \;$\leftrightarrow$\; $I(\ZY;\ZYh)$}
+    \cardtext{Variational lower bound with $q_\theta(\ZY\mid\ZYh)=\mathcal{N}(\ZYh,\sigma^2 I)$:}
+    \centering
+    $I(\ZY;\ZYh) \ge H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]$\par
+    \raggedright
+    \cardtext{Maximising the bound $=$ minimising $\lVert \ZY-\ZYh\rVert_F^2$. \pro{A proper bound.}}
+  \end{card}\hfill
+  \begin{card}{7.25cm}{3.15cm}
+    \cardhead{$\Lalign$ \;$\leftrightarrow$\; $I(Y;\ZYh)$}
+    \cardtext{Start from InfoNCE \citep{oord2018cpc} with score $s_\theta = \cos(\ZYh, \E(Y))$:}
+    \centering
+    $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$\par
+    \raggedright
+    \cardtext{Then drop the negatives (as in SimSiam/BYOL) $\Rightarrow$ plain cosine. \con{No longer a bound}, as the authors state (App.~L).}
+  \end{card}
+
+  \vspace{0.3cm}
+  \begin{infobox}{\textwidth}{0pt}
+    \cardhead{Remark 3.1: no representation collapse}
+    \cardtext{Because $\E$ is frozen, a constant prediction $\hat{z}_t\equiv c$ can only reach $\cos = 1$ if $\E$ maps all inputs onto one ray, which a useful AutoEncoder does not. So no stop-gradient or EMA tricks \citep{chen2021simsiam,grill2020byol} are needed.}
+  \end{infobox}
+  \vfill
 \end{frame}
 
 % ===================================================================== experiments
 \section{Experimental details}
 
-\begin{frame}{Hyperparameters: paper vs.\ released code}
+\begin{frame}[label=bk-hparams]{Hyperparameters: paper vs.\ released code}
   \begingroup\fontsize{7}{9}\selectfont
   \renewcommand{\arraystretch}{1.3}
   \begin{tabular}{@{\hspace{0.15cm}}l c c c c c c c@{\hspace{0.15cm}}}
@@ -71,10 +238,10 @@
   \cardtext{\textbf{Common:} $L=720$, $T\in\{96,192,336,720\}$, 2 encoder / 1 decoder layers, 4 heads, dropout 0.1, $\le$100 epochs, patience 5, cosine LR, seed 42, $\alpha=10$, $\beta=15$. AE: MLP, MAE loss, 24-step windows, $\le$500 epochs (patience 20).}
   \cardtext{\con{Inconsistent:} Sec.~D.4 says the learning rate is ``selected from \{1e-2, 1e-3\}'', but Tab.~6 uses 3e-4 for ETT. The backbone's \texttt{d\_model} is set to the AE's $D$ for every backbone.}
   \vfill
-  \source{Tab.~5--6 of \citet{yang2026latenttsf}; \texttt{run\_ae.sh}, \texttt{run\_train.sh} of \citet{latenttsf2026code} (commit 7c8ae94).}
+  \source{Code: \citet{latenttsf2026code}, commit 7c8ae94.}
 \end{frame}
 
-\begin{frame}{Datasets: sources and splits}
+\begin{frame}[label=bk-data]{Datasets: sources and splits}
   \begingroup\fontsize{7}{9}\selectfont
   \renewcommand{\arraystretch}{1.3}
   \begin{tabular}{@{\hspace{0.15cm}}l r l l l l@{\hspace{0.15cm}}}
@@ -91,10 +258,10 @@
   \cardtext{All six benchmark files are the preprocessed versions popularised by \citet{wu2021autoformer}. The released \texttt{download\_datasets.py} pulls them from the Hugging Face mirror of \citet{thuml2024tslib}. Z-score normalisation uses training-split statistics.}
   \cardtext{Tab.~4 split sizes correspond to the usual $L=96$ convention; with $L=720$ the number of windows is smaller.}
   \vfill
-  \source{App.~D.1 of \citet{yang2026latenttsf}; split logic in \texttt{data\_provider/data\_loader.py} \citep{latenttsf2026code}.}
+  \source{Split logic: \citet{latenttsf2026code}.}
 \end{frame}
 
-\begin{frame}{Loss-weight sensitivity (paper Fig.~3 and 4)}
+\begin{frame}[label=bk-lossw]{Loss-weight sensitivity (paper Fig.~3 and 4)}
   \begin{columns}[T,onlytextwidth]
     \column{6.6cm}
       \includegraphics[width=6.6cm]{figures/paper/fig3_paper.png}
@@ -104,10 +271,9 @@
   \vspace{0.2cm}
   \cardtext{Left: MAE when sweeping one weight (perceptual, Pred, Align), averaged over the others. Right: MAE heatmaps over the Pred $\times$ Align grid; stars mark the best cell. Defaults $\alpha=10$, $\beta=15$ lie on the plateau.}
   \vfill
-  \source{Fig.~3 and Fig.~4 of \citet{yang2026latenttsf}.}
 \end{frame}
 
-\begin{frame}{Per-horizon results on Electricity (MSE)}
+\begin{frame}[label=bk-horizon]{Per-horizon results on Electricity (MSE)}
   \begingroup\fontsize{7.3}{9.5}\selectfont
   \renewcommand{\arraystretch}{1.3}
   \begin{tabular}{@{\hspace{0.15cm}}l cc cc cc cc@{\hspace{0.15cm}}}
@@ -124,10 +290,9 @@
 
   \cardtext{Non-monotone baseline rows (PatchTST: 0.330, 0.214, 0.370, 0.644) suggest training instability in the observation-space runs.}
   \vfill
-  \source{Tab.~7 of \citet{yang2026latenttsf}.}
 \end{frame}
 
-\begin{frame}{Latent dimension sweep (Tab.~15)}
+\begin{frame}[label=bk-latdim]{Latent dimension sweep (Tab.~15)}
   \begin{columns}[T,onlytextwidth]
     \column{7.4cm}
       \begingroup\fontsize{7.5}{10}\selectfont
@@ -142,13 +307,12 @@
       \cardtext{\con{Same baseline, two values.} The observation-space baseline does not depend on $D$, yet it is reported as 0.982 and 1.297. The headline Tab.~1 result for this pair is 0.719, not 0.786.}
   \end{columns}
   \vfill
-  \source{App.~K, Tab.~15 and Tab.~1 of \citet{yang2026latenttsf}.}
 \end{frame}
 
 % ===================================================================== review
 \section{Review details}
 
-\begin{frame}{Published baselines we compare against}
+\begin{frame}[label=bk-baselines]{Published baselines we compare against}
   \begingroup\fontsize{7.3}{9.5}\selectfont
   \renewcommand{\arraystretch}{1.35}
   \begin{tabular}{@{\hspace{0.15cm}}l l c c c c l@{\hspace{0.15cm}}}
@@ -164,10 +328,9 @@
 
   \cardtext{Published values: MSE averaged over $T\in\{96,192,336,720\}$ from each paper's main multivariate long-term table. The paper uses $L=720$ for all models, which is \emph{more} history than any published setting; longer lookback alone should not make these models 1.2--2.5$\times$ worse.}
   \vfill
-  \source{Paper columns: Tab.~1 of \citet{yang2026latenttsf}. Please re-check published values against the original tables before quoting them.}
 \end{frame}
 
-\begin{frame}{Paper vs.\ released code: differences we found}
+\begin{frame}[label=bk-codediff]{Paper vs.\ released code: differences we found}
   \begin{itemize}\setlength{\itemsep}{0.06cm}\fontsize{7.5}{9.8}\selectfont
     \item \textbf{Window stride.} \texttt{run\_train.sh} sets \texttt{--step 60} for Electricity, Traffic, Solar, and the loaders apply it to \emph{every} split: at $T{=}96$ Electricity has 294 / 43 / 87 train / val / test windows instead of 17,597 / 2,537 / 5,165 (Traffic: 192 / 28 / 57). If the baselines were trained this way, it could explain their weakness on exactly these datasets.
     \item \textbf{Broken entry point.} \texttt{run\_train.sh} builds \texttt{..\_MAE\_ETTh1\_ETTh1\_AE\_..} but the shipped folder is \texttt{..\_MAE\_ETTh1\_AE\_..}, so the advertised one-line reproduction stops with ``pretrained AE not found''. (Also: \texttt{torch.backends.mps.empty\_cache} does not exist; new \texttt{wandb} rejects \texttt{start\_method}.)
@@ -177,13 +340,13 @@
     \item \textbf{Missing pieces.} The t-SNE / distance / spectrum code behind Fig.~1, 5--8 is not released; AEs for Weather, Exchange-rate, Solar are shipped but never reported.
   \end{itemize}
   \vfill
-  \source{\citet{latenttsf2026code}, commit 7c8ae94: \texttt{run\_train.sh}, \texttt{data\_provider/data\_loader.py}, \texttt{my\_train.py}, \texttt{checkpoints/}.}
+  \source{Code: \citet{latenttsf2026code}, commit 7c8ae94.}
 \end{frame}
 
 % ===================================================================== add-on
 \section{Add-on details}
 
-\begin{frame}{Add-on B: the VAE objective in detail}
+\begin{frame}[label=bk-vae]{Add-on B: the VAE objective in detail}
   \begin{columns}[T,onlytextwidth]
     \column{7.2cm}
       \begin{infobox}{7.2cm}{0pt}
@@ -205,10 +368,9 @@
       \end{infobox}
   \end{columns}
   \vfill
-  \source{Our design. Implementation plan: \texttt{Experiments/ADDON\_PLAN.md}.}
 \end{frame}
 
-\begin{frame}{Add-on: run matrix and compute budget}
+\begin{frame}[label=bk-runs]{Add-on: run matrix and compute budget}
   \begingroup\fontsize{7.3}{9.5}\selectfont
   \renewcommand{\arraystretch}{1.35}
   \begin{tabular}{@{\hspace{0.15cm}}l l l l r@{\hspace{0.15cm}}}
@@ -222,13 +384,12 @@
 
   \cardtext{Small datasets (ETTh1, Exchange-rate, Weather) run on a laptop GPU (Apple MPS) or CPU; Electricity runs belong on a CUDA machine. Priority order if time is short: R $\rightarrow$ A $\rightarrow$ B (V0, V2, V4, V5) $\rightarrow$ C.}
   \vfill
-  \source{Our plan; see \texttt{Experiments/ADDON\_PLAN.md}.}
 \end{frame}
 
 % ===================================================================== refs
 \section{References}
 
-\begin{frame}[allowframebreaks]{References}
+\begin{frame}[allowframebreaks,label=bk-refs]{References}
   \fontsize{6}{7.5}\selectfont
   \setlength{\bibsep}{0.1cm}
   \bibliography{references}

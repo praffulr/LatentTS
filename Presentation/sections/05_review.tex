@@ -25,7 +25,6 @@
     \cardtext{Code and 9 pre-trained AEs released; limitations (surrogate loss, frozen AE, unstructured operator) stated in App.~L.}
   \end{card}
   \vfill
-  \source{Review structured along the seminar's ``Guidelines for the review component''.}
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -35,7 +34,7 @@
   \raggedright\vspace{0.1cm}
   All runs use $L=720$ and one \texttt{d\_model} per dataset for every backbone (Tab.~6). Several \base{Original} scores are 1.2--2.5$\times$ the published ones, and \pro{w/~\latenttsf} still trails the published number in \textbf{all six} cases.
   \vfill
-  \source{Published averages: iTransformer \citep[$L{=}96$]{liu2024itransformer}, PatchTST/64 \citep[$L{=}512$]{nie2023patchtst}, DLinear \citep[$L{=}336$]{zeng2023dlinear}. Different lookbacks, so indicative rather than exact. Paper numbers: Tab.~1 of \citet{yang2026latenttsf}.}
+  \source{Published: \citet{liu2024itransformer,nie2023patchtst,zeng2023dlinear}.}
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -54,7 +53,6 @@
       \con{Open question:} does \latenttsf still help a well-tuned baseline?
   \end{columns}
   \vfill
-  \source{Our analysis of Tab.~1 and Tab.~7 of \citet{yang2026latenttsf}. x-axis: (baseline MSE $-$ best baseline MSE on that dataset) / best.}
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -75,7 +73,6 @@
       \end{itemize}
   \end{columns}
   \vfill
-  \source{With \latenttsf, MSE averaged over four horizons, as printed in Tab.~1, 12, 13, 14, 15 of \citet{yang2026latenttsf}.}
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -84,7 +81,6 @@
     \column{6.4cm}
       \includegraphics[width=6.4cm]{figures/paper/fig5_paper.png}\par
       \vspace{0.1cm}
-      \source{Fig.~5 of \citet{yang2026latenttsf}: Electricity, TimeBase. Note the colour bars (0--10k vs.\ 0--5k) and the identical spectra in the outer panels.}
     \column{8.0cm}
       \begin{itemize}\setlength{\itemsep}{0.13cm}
         \item \textbf{Different spaces.} Standard: the backbone's internal tokens. \latenttsf: states from a frozen \emph{point-wise} encoder of the input, so part of the structure is inherited by construction.
@@ -117,7 +113,7 @@
     \cardtext{Weather is listed (Tab.~4) but never reported. The released \texttt{run\_train.sh} points to AE paths that do not exist. Its \texttt{--step 60} leaves Electricity with 294 training and 87 test windows (stride 1: 17,597 and 5,165).}
   \end{flagcard}
   \vfill
-  \source{Code: \citet{latenttsf2026code}, \texttt{run\_train.sh}, \texttt{data\_loader.py}, \texttt{my\_train.py}. Koopa even ships in the authors' repository.}
+  \source{Code: \citet{latenttsf2026code}.}
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -133,8 +129,4 @@
     \textbf{Robustness} & Lower MSE under noise and missing values on ETTh1, two backbones & \pro{Supported}, narrow \\
   \end{tabular}\endgroup
   \vfill
-  \begin{infobox}{\textwidth}{0pt}
-    \cardhead{As a reviewer: borderline accept}
-    \cardtext{A novel framing and a practical recipe. To be convincing it needs tuned baselines, several seeds, and an encoder control that separates ``latent states'' from ``channel mixing''.}
-  \end{infobox}
 \end{frame}

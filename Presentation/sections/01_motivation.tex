@@ -1,57 +1,185 @@
 % ===================================================================== 01
 % Hook (Omar: open strong, say why it matters to *them*) + preview.
 % ~4 min
+% (\section{Motivation} comes after the hook and the outline)
+% t-SNE panel with the paper's own colour bar (time step); crops from the images embedded on p.~2 of the paper
+\newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
+
+
+% --------------------------------------------------------------------
+\HookTitle
+\begin{frame}{Latent Chaos!}
+  \workedby{PR}
+  \centering
+  \begin{columns}[c,onlytextwidth]
+    \column{0.42\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.12cm}
+      \tsnescale{3.6cm}{figures/paper/fig1_tsne_raw_scale.png}
+    \column{0.16\textwidth}\centering
+      {\fontsize{24}{24}\selectfont\color{UniBlue}$\boldsymbol{\longrightarrow}$\par}
+    \column{0.42\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.12cm}
+      \tsnescale{3.6cm}{figures/paper/fig1_tsne_standard_scale.png}
+  \end{columns}
+  \vspace{0.1cm}
+  \vspace{0.2cm}
+  {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 12.94 \enspace$\rightarrow$\enspace 94.03\par}
+  \vspace{0.05cm}
+  {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
+  % {\fontsize{7.5}{9.5}\selectfont test MAE 0.375\par}
+  \vspace{0.05cm}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of the raw Electricity data and of iTransformer \citep{liu2024itransformer} embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
+\end{frame}
+
+% --------------------------------------------------------------------
+\HookTitle
+\begin{frame}{Latent Chaos!}
+  \workedby{PR}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.12cm}
+      \tsnescale{3.2cm}{figures/paper/fig1_tsne_raw_scale.png}\par\vspace{0.2cm}
+      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 12.94\par}
+      {\fontsize{7.5}{9.5}\selectfont ~\par}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.12cm}
+      \tsnescale{3.2cm}{figures/paper/fig1_tsne_standard_scale.png}\par\vspace{0.2cm}
+      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 94.03\par}
+      {\fontsize{7.5}{9.5}\selectfont test MAE 0.375\par}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.12cm}
+      \tsnescale{3.2cm}{figures/paper/fig1_tsne_latenttsf_scale.png}\par\vspace{0.2cm}
+      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 9.25\par}
+      {\fontsize{7.5}{9.5}\selectfont test MAE 0.299\par}
+  \end{columns}
+  \vspace{0.15cm}
+  {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
+  \vspace{0.1cm}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of the raw Electricity data and of iTransformer \citep{liu2024itransformer} embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
+\end{frame}
+
+% --------------------------------------------------------------------
+\Kicker{Outline}
+\begin{frame}{Latent Time Series Forecasting}
+  \workedby{PR}
+  \vspace{0.5cm}
+  \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Evaluation}\par
+  \vspace{0.45cm}
+  \prefaceitem{04}{Results}\hfill\prefaceitem{05}{Critical review}\hfill\prefaceitem{06}{Add-on}\par
+  \vspace{0.45cm}
+  \prefaceitem{07}{Takeaways}\par
+\end{frame}
+
 \section{Motivation}
 
 % --------------------------------------------------------------------
-\begin{frame}{Accurate forecasts can hide chaotic representations}
+\begin{frame}{Why Latent Chaos?}
+  \workedby{PR}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} System view: Observations are noisy, low-dimensional projections\par}
+  \vspace{0.15cm}
   \centering
-  \includegraphics[width=12.6cm]{figures/paper/fig1_paper.png}\par
-  \vspace{0.12cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.31\textwidth}\stat{12.94}{mean distance between adjacent time steps in the raw Electricity data}
-    \column{0.31\textwidth}\stat{94.03}{same distance inside a trained iTransformer, although its test MAE is a solid 0.375}
-    \column{0.31\textwidth}\stat{9.25}{iTransformer trained with \latenttsf: ordered trajectory, test MAE 0.299}
-  \end{columns}
+  \includegraphics[height=3.85cm]{figures/generated/motivation_system_view_real.pdf}\par % synthetic version: motivation_system_view.pdf
+  \vspace{0.15cm}
+  \raggedright
+  {\fontsize{8}{10.5}\selectfont
+  Observations are partial projections.\par
+  (Data: ETTh1, \citealp{zhou2021informer})\par}
   \vspace{0.1cm}
-  \source{Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of embeddings (top, colour = time index) and their spectra (bottom); Electricity, iTransformer \citep{liu2024itransformer}.}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Why would a good forecaster learn a disordered latent space?}
-  \begin{card}{7.25cm}{2.75cm}
-    \cardhead{System view: we only observe part of the state}
-    \cardtext{Observations are noisy, low-dimensional projections of a hidden state $s_t$:}
-    \centering $x_t = h(s_t) + \varepsilon_t$\par\raggedright
-    \cardtext{Low error on $x$ is reachable with low-order statistics (seasonality, mean reversion) without ever recovering $s_t$.}
-  \end{card}\hfill
-  \begin{card}{7.25cm}{2.75cm}
-    \cardhead{Optimisation view: point-wise losses ignore dynamics}
-    \cardtext{MSE and MAE score every future step on its own:}
-    \centering $\mathcal{L} = \frac{1}{T}\sum_{t} \lVert \hat{x}_t - x_t \rVert^2$\par\raggedright
-    \cardtext{Nothing rewards internal representations that evolve smoothly over time, so shortcut solutions are fine.}
-  \end{card}
-
-  \vspace{0.3cm}
-  \begin{infobox}{\textwidth}{0pt}
-    \cardhead{The paper's question}
-    Is there a training paradigm that steers a forecaster towards \textbf{coherent latent dynamics}, instead of only optimising accuracy in observation space?
-  \end{infobox}
-  \vspace{0.12cm}
-  \source{Sec.~1 of \citet{yang2026latenttsf}.}
+\begin{frame}{Why Latent Chaos?}
+  \workedby{PR}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Optimisation view: Point-wise losses have low inductive bias for temporal dynamics\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics[height=3.85cm]{figures/generated/motivation_optimisation_view_real.pdf}\par % synthetic version: motivation_optimisation_view.pdf
+  \vspace{0.15cm}
+  \raggedright
+  {\fontsize{8}{10.5}\selectfont
+  Shuffling the errors in time leaves the loss unchanged.\par
+  (Data: ETTh1, \citealp{zhou2021informer})\par}
+  \vspace{0.1cm}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Three claims, and how we will check them}
+\begin{frame}{Latent Time Series Forecasting}
+  \workedby{PR}
+  % Same diagram as figures/latenttsf_stages.drawio (editable draw.io source).
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[length=4pt]}, font=\fontsize{8}{10}\selectfont,
+      stage/.style={draw=UniBlue, line width=0.8pt, rounded corners=4pt, fill=BoxFill},
+      net/.style={draw=UniBlue, fill=UniBlue, text=white, rounded corners=2pt, minimum height=0.6cm, minimum width=0.75cm, font=\fontsize{8.5}{10}\selectfont\bfseries},
+      frozen/.style={net, fill=UniBlueMid, draw=UniBlueMid, text=Ink},
+      bb/.style={net, fill=Accent, draw=Accent, minimum width=1.55cm},
+      dat/.style={inner sep=1pt, font=\fontsize{9}{10}\selectfont},
+      flow/.style={->, line width=0.6pt, color=Ink},
+      desc/.style={anchor=north west, align=left, font=\fontsize{8}{10.5}\selectfont, execute at begin node={\raggedright\hyphenpenalty=10000}},
+      snow/.pic={\foreach \a in {0,60,120}{%
+          \draw[rotate=\a, line width=0.55pt, color=UniBlue, line cap=round]
+            (-0.13,0) -- (0.13,0)
+            (0.08,0) -- ++(40:0.05) (0.08,0) -- ++(-40:0.05)
+            (-0.08,0) -- ++(140:0.05) (-0.08,0) -- ++(-140:0.05);}}]
+    % ---------------- Stage 1
+    \draw[stage] (0,0) rectangle (5.6,4.3);
+    \node[anchor=north west, text=UniBlue, font=\fontsize{9.5}{11}\selectfont\bfseries] at (0.15,4.2) {Stage 1: Pre-train AutoEncoder};
+    \node[dat] (x1) at (0.55,3.05) {$x_t$};
+    \node[net] (e1) at (1.65,3.05) {$\E$};
+    \node[dat] (z1) at (2.8,3.05) {$z_t$};
+    \node[net] (d1) at (3.95,3.05) {$\D$};
+    \node[dat] (xh) at (5.05,3.05) {$\hat{x}_t$};
+    \draw[flow] (x1) -- (e1); \draw[flow] (e1) -- (z1); \draw[flow] (z1) -- (d1); \draw[flow] (d1) -- (xh);
+    \node[desc, text width=5.3cm] at (0.15,1.95)
+      {Learn a state space: a point-wise AutoEncoder maps each observation $x_t \in \R^{C}$ to a latent state $z_t \in \R^{D}$ and is trained to reconstruct it. Then $\E$ and $\D$ are frozen.};
+    % ---------------- hand-over
+    \draw[->, line width=1.6pt, color=Accent] (5.7,3.05) -- (6.5,3.05);
+    \node[text=Accent, font=\fontsize{7}{8}\selectfont\bfseries, align=center] at (6.1,3.65) {freeze\\$\E,\D$};
+    % ---------------- Stage 2
+    \draw[stage] (6.6,0) rectangle (14.6,4.3);
+    \node[anchor=north west, text=UniBlue, font=\fontsize{9.5}{11}\selectfont\bfseries] at (6.75,4.2) {Stage 2: Train standard TSF backbone};
+    \node[dat] (X) at (6.95,3.3) {$X$};
+    \node[frozen] (e2) at (7.85,3.3) {$\E$};
+    \node[dat] (zx) at (8.8,3.3) {$Z_X$};
+    \node[bb] (f) at (10.2,3.3) {$F_\theta$ backbone};
+    \node[dat] (zyh) at (11.6,3.3) {$\ZYh$};
+    \node[frozen] (d2) at (12.6,3.3) {$\D$};
+    \node[dat] (yh) at (13.6,3.3) {$\hat{Y}$};
+    \node[dat] (Y) at (6.95,2.4) {$Y$};
+    \node[frozen] (e3) at (7.85,2.4) {$\E$};
+    \node[dat] (zy) at (11.6,2.4) {$\ZY$};
+    \draw[flow] (X) -- (e2); \draw[flow] (e2) -- (zx); \draw[flow] (zx) -- (f); \draw[flow] (f) -- (zyh);
+    \draw[flow] (zyh) -- (d2); \draw[flow] (d2) -- (yh);
+    \draw[flow] (Y) -- (e3); \draw[flow] (e3) -- (zy);
+    \draw[<->, line width=0.8pt, color=Accent] (zyh) -- (zy);
+    \node[text=Accent, font=\fontsize{7}{8}\selectfont\bfseries, anchor=west] at (11.75,2.85) {latent loss};
+    \node[font=\fontsize{7}{8}\selectfont, anchor=north] at (13.6,3.0) {forecast};
+    \foreach \n in {e2,e3,d2} \pic at ([xshift=-1pt,yshift=-1pt]\n.north east) {snow};
+    \pic at (13.05,2.35) {snow};
+    \node[font=\fontsize{7}{8}\selectfont, anchor=west] at (13.22,2.35) {frozen};
+    \node[desc, text width=7.7cm] at (6.75,1.95)
+      {Forecast in that space: any standard backbone maps past states $Z_X = \E(X)$ to future states $\ZYh$, supervised only by the encoded future $\ZY = \E(Y)$. The frozen $\D$ decodes $\ZYh$ into the forecast $\hat{Y}$.};
+  \end{tikzpicture}\par
+  \vfill
+  \raggedright
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Three claims}
+  \workedby{PR}
   \vspace{0.1cm}
   \numline{C1}{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
-  \numline{C2}{\textbf{\latenttsf fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
-  \numline{C3}{\textbf{It pays off.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
+  \numline{C2}{\textbf{Latent Time Series Forecasting fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
+  \numline{C3}{\textbf{Experiments confirm the gains.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
   \vspace{0.1cm}
-  \begin{infobox}{\textwidth}{0pt}
-    \cardhead{Today}
-    Method \enspace$\rightarrow$\enspace Evaluation \enspace$\rightarrow$\enspace Results \enspace$\rightarrow$\enspace Critical review, claim by claim \enspace$\rightarrow$\enspace Our add-on
-  \end{infobox}
-  \vspace{0.12cm}
-  \source{Contributions as listed in Sec.~1 of \citet{yang2026latenttsf}.}
+  % \begin{infobox}{\textwidth}{0pt}
+  %   \cardhead{Today}
+  %   Method \enspace$\rightarrow$\enspace Evaluation \enspace$\rightarrow$\enspace Results \enspace$\rightarrow$\enspace Critical review, claim by claim \enspace$\rightarrow$\enspace Our add-on
+  % \end{infobox}
+  % \vspace{0.12cm}
 \end{frame}

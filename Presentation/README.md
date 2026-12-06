@@ -20,23 +20,77 @@ TeX Live and on Overleaf.
   Helvetica fonts are missing.
 * Overleaf: upload this folder, set the main file to `main.tex`, compiler pdfLaTeX.
 
+## Reproduce these exact slides
+
+Everything the PDF needs is committed: the LaTeX sources, the theme, `references.bib`,
+and all figures, **including the already-generated charts** in `figures/generated/`
+and the paper crops in `figures/paper/`. Building does not need Python, data or a GPU.
+
+```bash
+git clone <repo-url> LatentTS && cd LatentTS
+git checkout <branch-or-commit>      # the commit the slides were shared at
+cd Presentation
+make                                 # pdflatex + bibtex via latexmk
+open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
+```
+
+Expected result: **57 pages**, main talk numbered `1/28` … `28/28`, backup slides
+`A1` … `A20`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
+Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
+versions should give the same slides; the only version-specific code is the natbib/hyperref
+work-around in `main.tex`, which is harmless on older releases. The PDF is never byte-identical
+across machines (it embeds a timestamp and a random ID), but the page content is the same.
+
+If the build fails or looks different:
+* run `make clean && make` (stale `.aux`/`.nav` files from an older version cause wrong
+  numbering or missing references);
+* check that `latexmk` picks up `latexmkrc` (it does when run inside `Presentation/`);
+* Overleaf: upload the whole `Presentation/` folder, including `latexmkrc` and `figures/`.
+
+### Regenerating the charts (optional)
+
+Only needed if you change `scripts/make_figures.py`. The committed PDFs in
+`figures/generated/` are what the slides use; `make figures` overwrites them.
+
+```bash
+conda activate latentts_env                      # numpy, scipy, matplotlib, pandas
+bash ../Experiments/tools/setup.sh ETTh1         # only for the two motivation_*_real charts
+make figures && make
+```
+
+All charts except `motivation_*_real.pdf` use numbers typed in from the paper's tables.
+The two `motivation_*_real.pdf` charts read `Experiments/data/ETT-small/ETTh1.csv`
+(gitignored, downloaded by `setup.sh`). The `figures/paper/fig*_*.png` files are fixed
+crops of the paper's figures; no script makes them.
+
+## Who prepared which slide
+
+`\workedby{PR}` inside a frame adds an asterisk (`*`) after that slide's title (on all
+overlays of the frame). Prafful's slides are marked this way: main talk `1`–`11` and backup
+`A2`. To mark your own slides, add `\workedby{AJ}` (or any initials) as the first line of the
+frame; the initials are not printed, they only document who did the slide. To hide every
+asterisk, e.g. for the graded talk, set `\UFRownermarksfalse` near the top of `main.tex`.
+
 ## Structure
 
 ```
 main.tex                      title, metadata, section order
 beamerthemeUniFreiburg.sty    layout copied from the "Time series - Jaris" deck
-sections/01_motivation.tex    hook (Fig. 1), why it matters, claims C1-C3 + roadmap
-sections/02_method.tex        two stages, AE, loss, information-theoretic view
+sections/01_motivation.tex    hook (Fig. 1 t-SNE), outline, why latent chaos, claims C1-C3
+sections/02_method.tex        the three losses (Rec, Pred, Align)
 sections/03_evaluation.tex    datasets, backbones, protocol
 sections/04_results.tex       paper results, re-plotted from the tables
 sections/05_review.tex        strengths, 4 concerns, verdict (review guidelines)
 sections/06_addon.tex         add-on parts A/B/C (results = dashed placeholders)
 sections/07_takeaways.tex     four takeaways, then the "Questions?" slide
-sections/appendix.tex         backup slides + references (after "Questions?")
+sections/appendix.tex         backup overview, spectra (Fig. 1), method/experiment/review
+                              details, references (after "Questions?")
 references.bib                every cited work
-scripts/make_figures.py       all generated charts; numbers transcribed from the paper
+scripts/make_figures.py       all generated charts; numbers transcribed from the paper,
+                              motivation_*_real from ETTh1
 figures/brand/                UniFR wordmark and seal (from the template deck)
 figures/paper/                crops of paper Fig. 1-5, each slide carries a source line
+figures/*.drawio               editable sources of hand-drawn diagrams
 ```
 
 ## Design rules used (from "How to give a good presentation", Omar C.)
@@ -59,15 +113,15 @@ figures/paper/                crops of paper Fig. 1-5, each slide carries a sour
 
 | Section | Slides | Minutes |
 |---|---|---|
-| 01 Motivation | 3 | 4 |
-| 02 Method | 4 | 6 |
+| 01 Motivation (incl. hook + outline) | 7 | 4 |
+| 02 Method | 3 | 6 |
 | 03 Evaluation | 1 | 2 |
 | 04 Results | 5 | 6 |
 | 05 Critical review | 7 | 7 |
 | 06 Add-on | 4 | 4 |
 | Takeaways | 1 | 1 |
 
-That gives 25 slides for 30 minutes; trim results or review if a rehearsal runs long.
+That gives 28 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
 
 ## Before the talk: to-do
 

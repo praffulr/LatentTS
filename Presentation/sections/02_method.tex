@@ -1,111 +1,62 @@
 % ===================================================================== 02
-% Method. ~6 min
+% Method. ~6 min: the theoretical motivation of each loss term (Sec. 3-4, App. C)
 \section{Method}
 
 % --------------------------------------------------------------------
-\begin{frame}{\latenttsf: forecast latent states, decode at the very end}
-  \begin{columns}[T,onlytextwidth]
-    \column{6.7cm}
-      \includegraphics[width=6.7cm]{figures/paper/fig2_paper.png}\par
-      \vspace{0.1cm}
-      \source{Fig.~2 of \citet{yang2026latenttsf}. Note: the figure labels the encoder $\D$ and the decoder $\E$; the text uses the opposite.}
-    \column{7.8cm}
-      \begin{card}{7.8cm}{1.55cm}
-        \cardhead{Stage 1: build a state space}
-        \cardtext{Pre-train a point-wise AutoEncoder $(\E,\D)$ on reconstruction, then freeze it.}
-      \end{card}\par\vspace{0.18cm}
-      \begin{card}{7.8cm}{1.55cm}
-        \cardhead{Stage 2: forecast in that space}
-        \cardtext{Any forecasting backbone maps past states to future states, trained only with latent-space losses.}
-      \end{card}\par\vspace{0.18cm}
-      \begin{infobox}{7.8cm}{0pt}
-        \centering
-        $X \xrightarrow{\;\E\;} Z_X \xrightarrow{\;F_\theta\;} \ZYh \xrightarrow{\;\D\;} \hat{Y}$
-        \qquad target: $\ZY = \E(Y)$\par
-        \vspace{0.05cm}
-        {\fontsize{7}{9}\selectfont\color{SubInk} $X\in\R^{C\times L}$ past, $Y\in\R^{C\times T}$ future, $Z\in\R^{D\times\cdot}$ latent states}
-      \end{infobox}
-  \end{columns}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Stage 1: a point-wise AutoEncoder defines the state space}
-  \begin{columns}[T,onlytextwidth]
-    \column{6.4cm}
-      \begin{infobox}{6.4cm}{3.6cm}
-        \cardhead{Encode every time step separately}
-        \vspace{0.1cm}
-        \centering
-        $z_t = \E(x_t)\in\R^{D}, \qquad \hat{x}_t = \D(z_t)$\par
-        \vspace{0.25cm}
-        $\displaystyle \mathcal{L}_{\mathrm{Rec}} = \frac{1}{L}\sum_{t=1}^{L} \lVert x_t - \D(\E(x_t)) \rVert_1$\par
-        \vspace{0.25cm}\raggedright
-        \cardtext{MAE loss for robustness to noise. After pre-training, $\E$ and $\D$ are \textbf{frozen}.}
-      \end{infobox}
-    \column{8.1cm}
-      \begin{itemize}\setlength{\itemsep}{0.16cm}
-        \item \textbf{2-layer MLP per time step:} $C \rightarrow d_{ff} \rightarrow D$. No temporal mixing; all dynamics are left to the backbone.
-        \item \textbf{Latent size $D$:} 32 (ETTh1, ETTm1), 64 (ETTh2, ETTm2), 512 (Electricity, Traffic).
-        \item \textbf{Every latent dimension mixes all $C$ variables} \subtle{(this matters later)}.
-        \item \textbf{Why frozen?} A moving target would make the latent forecasting problem non-stationary (Sec.~5.4).
-      \end{itemize}
-  \end{columns}
-  \vfill
-  \source{Sec.~3.3 and Tab.~5 of \citet{yang2026latenttsf}; layer sizes from the released code \citep{latenttsf2026code}, \texttt{my\_AE.py} and \texttt{run\_train.sh}.}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Stage 2: train the backbone on latent targets only}
+\begin{frame}{Stage 1 loss $\mathcal{L}_{\mathrm{Rec}}$: build a state space, then freeze it}
+  \workedby{PR}
   \begin{infobox}{\textwidth}{0pt}
     \centering
-    $\displaystyle
-      \mathcal{L}_{\mathrm{Total}}
-      = \alpha\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred}
-      \;+\; \beta\,\underbrace{\left(1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}\right)}_{\Lalign},
-      \qquad \ZY = \E(Y)\ \text{(frozen)}$
+    $\displaystyle \mathcal{L}_{\mathrm{Rec}} = \frac{1}{L}\sum_{t=1}^{L} \big\lVert x_t - \D(\E(x_t)) \big\rVert_1,
+      \qquad z_t = \E(x_t) \in \R^{D}$
   \end{infobox}
-
-  \vspace{0.3cm}
-  \begin{card}{4.8cm}{2.25cm}
-    \cardhead{$\Lpred$: magnitude}
-    \cardtext{Squared error between predicted and encoded future states. Weight $\alpha = 10$.}
-  \end{card}\hfill
-  \begin{card}{4.8cm}{2.25cm}
-    \cardhead{$\Lalign$: direction}
-    \cardtext{Cosine distance; keeps predictions pointing the right way and rules out degenerate rescaling. Weight $\beta = 15$.}
-  \end{card}\hfill
-  \begin{card}{4.8cm}{2.25cm}
-    \cardhead{No loss on $\hat{Y}$}
-    \cardtext{$\D$ only maps back at inference. An extra $\Lperc = \lVert \D(\ZYh) - Y\rVert^2$ did not help (Sec.~5.3.1).}
-  \end{card}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{In words:} $z_t$ must keep enough of $x_t$ to rebuild it, so distinct observations get distinct states.
+    \item \textbf{Why $\ell_1$:} ``robustness to observation noise''. This is the only reason the paper gives; Sec.~4 has no formal analysis of $\mathcal{L}_{\mathrm{Rec}}$.
+    \item \textbf{Why freeze $\E,\D$:} Stage 2 then regresses onto a fixed target $\ZY = \E(Y)$. Fine-tuning the AutoEncoder or learning it from scratch did worse (Sec.~5.4, Tab.~2).
+    \item \textbf{What the theory needs from it:} the anti-collapse argument for $\Lalign$ (next slides) only holds if $\E$ does not map all inputs onto one direction, i.e.\ a useful, non-degenerate AutoEncoder.
+  \end{itemize}
   \vfill
-  \source{Eq.~5 and Sec.~3.5, 5.3 of \citet{yang2026latenttsf}. Same $\alpha,\beta$ for every dataset and backbone.}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Why these two losses? An information-theoretic motivation}
-  \begin{card}{7.25cm}{3.15cm}
-    \cardhead{$\Lpred$ \;$\leftrightarrow$\; $I(\ZY;\ZYh)$}
-    \cardtext{Variational lower bound with $q_\theta(\ZY\mid\ZYh)=\mathcal{N}(\ZYh,\sigma^2 I)$:}
-    \centering
-    $I(\ZY;\ZYh) \ge H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]$\par
-    \raggedright
-    \cardtext{Maximising the bound $=$ minimising $\lVert \ZY-\ZYh\rVert_F^2$. \pro{A proper bound.}}
-  \end{card}\hfill
-  \begin{card}{7.25cm}{3.15cm}
-    \cardhead{$\Lalign$ \;$\leftrightarrow$\; $I(Y;\ZYh)$}
-    \cardtext{Start from InfoNCE \citep{oord2018cpc} with score $s_\theta = \cos(\ZYh, \E(Y))$:}
-    \centering
-    $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$\par
-    \raggedright
-    \cardtext{Then drop the negatives (as in SimSiam/BYOL) $\Rightarrow$ plain cosine. \con{No longer a bound}, as the authors state (App.~L).}
-  \end{card}
-
-  \vspace{0.3cm}
+\begin{frame}{Stage 2 loss $\Lpred$: predicted states should be informative about true states}
+  \workedby{PR}
   \begin{infobox}{\textwidth}{0pt}
-    \cardhead{Remark 3.1: no representation collapse}
-    \cardtext{Because $\E$ is frozen, a constant prediction $\hat{z}_t\equiv c$ can only reach $\cos = 1$ if $\E$ maps all inputs onto one ray, which a useful AutoEncoder does not. So no stop-gradient or EMA tricks \citep{chen2021simsiam,grill2020byol} are needed.}
+    \centering
+    $I(\ZY;\ZYh) \;=\; H(\ZY) - H(\ZY\mid\ZYh) \;\ge\; H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]$\par
+    \vspace{0.2cm}
+    $q_\theta = \mathcal{N}(\ZYh,\sigma^2 I) \quad\Longrightarrow\quad
+      -\log q_\theta(\ZY\mid\ZYh) = \frac{1}{2\sigma^2}\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred} + \mathrm{const}$
   \end{infobox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{In words:} $H(\ZY)$ is fixed by the data and the frozen encoder. The only way to raise the mutual information is to make the true future state predictable from the predicted one.
+    \item \textbf{From likelihood to MSE:} assume a Gaussian error with fixed $\sigma$ around $\ZYh$; maximising its likelihood is minimising the squared error.
+    \item \textbf{What it controls:} the \emph{magnitude} of the latent error. The inequality is a proper variational lower bound; the Gaussian is a modelling assumption.
+  \end{itemize}
   \vfill
-  \source{Sec.~4 and App.~C of \citet{yang2026latenttsf}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Stage 2 loss $\Lalign$: predicted states should be informative about the future $Y$}
+  \workedby{PR}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering
+    $I(Y;\ZYh) \;\ge\; \log|B| - \mathcal{L}_{\mathrm{NCE}},
+      \qquad \text{score } s_\theta(Y,\ZYh) = \cos\!\big(\ZYh,\ \E(Y)\big)$\par
+    \vspace{0.2cm}
+    drop the negatives in the batch $B$ \quad$\Longrightarrow$\quad
+    $\Lalign = 1 - \cos\!\big(\ZYh,\ \ZY\big)$
+  \end{infobox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{Why not a loss on $\hat{Y} = \D(\ZYh)$?} The frozen, nonlinear $\D$ amplifies small latent errors into noisy gradients; such a loss gave no gain (Sec.~5.3.1). So $Y$ is seen through its encoding $\E(Y)$.
+    \item \textbf{From InfoNCE to cosine:} contrastive learning gives a bound; keeping only the positive pair (as in SimSiam/BYOL) leaves the cosine. \con{This breaks the bound}, as the authors state: an ``empirically effective surrogate''.
+    \item \textbf{Why it does not collapse:} the target $\E(Y)$ is frozen. A constant prediction can only reach $\cos = 1$ if $\E$ maps every input onto one ray (Remark~3.1).
+    \item \textbf{What it controls:} the \emph{direction} of the latent state, complementing the magnitude from $\Lpred$.
+  \end{itemize}
+  \vfill
+  \source{InfoNCE: \citet{oord2018cpc}; SimSiam, BYOL: \citet{chen2021simsiam,grill2020byol}.}
 \end{frame}

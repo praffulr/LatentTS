@@ -10,6 +10,8 @@
 % =====================================================================
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme{UniFreiburg}
+% Asterisk after the title of slides marked with \workedby{..}; set to \UFRownermarksfalse to hide all.
+\UFRownermarkstrue
 
 \usepackage[authoryear,round]{natbib}
 \bibliographystyle{plainnat}
@@ -25,20 +27,20 @@
 \newcommand{\Lalign}{\mathcal{L}_{\mathrm{Align}}}
 \newcommand{\Lperc}{\mathcal{L}_{\mathrm{Perc}}}
 \newcommand{\ZY}{Z_{Y}}
-\newcommand{\ZYh}{\hat{Z}_{Y}}
+\newcommand{\ZYh}{\hat{Z}_{Y}}  
 \newcommand{\R}{\mathbb{R}}
 
 \title{From Observations to States:\\Latent Time Series Forecasting}
-\subtitle{Paper by \citet{yang2026latenttsf}, ICML 2026\\[0.08cm]
-  Seminar on Foundation Models for Structured Data \UFRsep 17.12.2026}
-\author{Mohana Venkata Sai Rama Prafful Ravuri \qquad Ali Jafari}
+\subtitle{Paper by \citet{yang2026latenttsf}, ICML 2026\\[0.45cm]
+  Seminar on Foundation Models for Structured Data \UFRsep 10.12.2026}
+\author{Prafful Ravuri \qquad Ali Jafari}
 \institute{Albert-Ludwigs-Universit\"at Freiburg}
-\date{}
+\date{10.12.2026}
 \setfootcentre{Albert-Ludwigs-Universit\"at Freiburg | Latent Time Series Forecasting | P.~Ravuri \& A.~Jafari}
 
 \begin{document}
 
-\begin{frame}[plain]
+\begin{frame}[plain,noframenumbering]
   \titlepage
 \end{frame}
 
@@ -54,7 +56,7 @@
 \bluefinalframe{Questions?}
 
 % ------------------------------------------------------------ backup / appendix
-\UFRappendixtrue
+\UFRendmaintalk   % stores the main-talk total for "n/N"; backup slides count A1, A2, ...
 \input{sections/appendix}
 
 \end{document}
