@@ -15,7 +15,6 @@
 
 % -------------------------------------------------------------------- definition 1
 \begin{frame}{Classical forecasting: regress the future observations}
-  \workedby{PR}
   \vspace{0.2cm}
   \centering
   \begin{tikzpicture}
@@ -42,7 +41,6 @@
 
 % -------------------------------------------------------------------- definition 2
 \begin{frame}{Latent forecasting: predict future states, decode at the end}
-  \workedby{PR}
   \vspace{0.2cm}
   \centering
   \begin{tikzpicture}
@@ -77,7 +75,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Stage 1 loss $\mathcal{L}_{\mathrm{Rec}}$: build a state space, then freeze it}
-  \workedby{PR}
   \begin{infobox}{\textwidth}{0pt}
     \centering
     $\displaystyle \mathcal{L}_{\mathrm{Rec}} = \frac{1}{L}\sum_{t=1}^{L} \big\lVert x_t - \D(\E(x_t)) \big\rVert_1,
@@ -95,7 +92,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Stage 2 loss $\Lpred$: predicted states should match the true states}
-  \workedby{PR}
   \begin{infobox}{\textwidth}{0pt}
     \centering
     $I(\ZY;\ZYh) \;=\; H(\ZY) - H(\ZY\mid\ZYh) \;\ge\; H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]$\par
@@ -114,7 +110,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Stage 2 loss $\Lalign$: predicted states should point to the future $Y$}
-  \workedby{PR}
   \begin{infobox}{\textwidth}{0pt}
     \centering
     $I(Y;\ZYh) \;\ge\; \log|B| - \mathcal{L}_{\mathrm{NCE}},

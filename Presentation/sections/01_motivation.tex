@@ -20,7 +20,6 @@
 {\UFRdarkslide
 \HookTitle
 \begin{frame}{Should we forecast in the observation space?}
-  \workedby{PR}
   \vfill
   \noindent
   \hookq{1}{Where do forecasters learn today?}{In the observation space: MSE or MAE on the observed future, for every architecture.}\hfill
@@ -33,7 +32,6 @@
 % Previous version of this slide (explanation cards), kept for reference:
 % \HookTitle
 % \begin{frame}{Should we forecast in the observation space?}
-%   \workedby{PR}
 %   \vspace{0.3cm}
 %   \begin{columns}[T,onlytextwidth]
 %     \column{4.5cm}
@@ -65,7 +63,6 @@
 % --------------------------------------------------------------------
 \HookTitle
 \begin{frame}{Latent Chaos}
-  \workedby{PR}
   \centering
   \begin{columns}[c,onlytextwidth]
     \column{0.42\textwidth}\centering
@@ -91,7 +88,6 @@
 % --------------------------------------------------------------------
 \HookTitle
 \begin{frame}{Latent Chaos}
-  \workedby{PR}
   \centering
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}\centering
@@ -119,7 +115,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Latent Time Series Forecasting}
-  \workedby{PR}
   % Outline as a pathway: one node per section of the talk, in order.
   % \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Results}\par
   % \vspace{0.45cm}
@@ -146,7 +141,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Why Latent Chaos?}
-  \workedby{PR}
   \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
   {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} System view: Observations are noisy, low-dimensional projections\par}
   \vspace{0.15cm}
@@ -161,7 +155,6 @@
 
 % --------------------------------------------------------------------
 \begin{frame}{Why Latent Chaos?}
-  \workedby{PR}
   \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
   {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Optimisation view: Point-wise losses have low inductive bias for temporal dynamics\par}
   \vspace{0.15cm}
@@ -177,7 +170,6 @@
 % --------------------------------------------------------------------
 % Commented out: the two-stage pipeline is shown in the Method section (Fig. 2).
 % \begin{frame}{Latent Time Series Forecasting}
-%   \workedby{PR}
 %   % Two stages, each read bottom -> top. Snowflake = frozen (no legend needed).
 %   \centering
 %   \begin{tikzpicture}[
@@ -237,7 +229,6 @@
     \raggedright\fontsize{13}{17}\selectfont #1
   \end{tabular}\par\vspace{0.6cm}}
 \begin{frame}{Three claims}
-  \workedby{PR}
   \vspace{0.4cm}
   \bignumline{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
   \bignumline{\textbf{Latent Time Series Forecasting fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}

@@ -410,7 +410,7 @@ def fig_pred_align() -> None:
 # =========================================================== figure 5 =======
 def fig_robustness() -> None:
     """Table 14: ETTh1, MSE averaged over horizons, under input corruption.
-    Colour = training space (orange observation, blue LatentTSF); marker/line = backbone."""
+    2 x 2 grid: rows = backbone, columns = noise / missing values; colour = training space."""
     noise = [0, 0.1, 0.2, 0.5]
     miss = [0, 10, 20, 30]
     data = {
@@ -419,22 +419,29 @@ def fig_robustness() -> None:
         "miss": {"DLinear": ([.4275, .4453, .4713, .5125], [.4197, .4369, .4635, .5057]),
                  "PatchTST": ([.4366, .4490, .4698, .5044], [.4174, .4261, .4443, .4761])},
     }
+    # 2 x 2: rows = backbone, columns = corruption type; each panel compares the backbone trained
+    # in observation space with the same backbone + LatentTSF. Columns share x and y.
     with mpl.rc_context(RESULTS_RC):
-        fig, axes = plt.subplots(1, 2, figsize=(15.2 * CM, 4.85 * CM), sharey=True)
-        for ax, key, xv, xl in [(axes[0], "noise", noise, "noise std $\\sigma$"),
-                                (axes[1], "miss", miss, "missing values (%)")]:
-            for bb, mk, ls in [("DLinear", "o", "-"), ("PatchTST", "s", "--")]:
+        fig, axes = plt.subplots(2, 2, figsize=(FULL_W, 5.7 * CM), sharex="col", sharey="col")
+        cols = [("noise", noise, "noise std $\\sigma$"), ("miss", miss, "missing values (%)")]
+        for r, (bb, mk) in enumerate([("DLinear", "o"), ("PatchTST", "s")]):
+            for c, (key, xv, xl) in enumerate(cols):
+                ax = axes[r, c]
                 o, l = data[key][bb]
-                ax.plot(xv, o, ls, marker=mk, ms=4.5, color=OBS, lw=2.3, label=f"{bb}")
-                ax.plot(xv, l, ls, marker=mk, ms=4, color=LATENT, lw=1.8, label=f"{bb} + LatentTSF")
-            ax.set_xticks(xv)
-            ax.set_xlabel(xl)
-        axes[0].set_ylabel("MSE (ETTh1)")
-        axes[0].set_yticks([0.42, 0.46, 0.50])
-        handles, labels = axes[0].get_legend_handles_labels()
-        fig.tight_layout(w_pad=0.6)
-        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4,
-                   handlelength=1.8, columnspacing=1.2)
+                ax.plot(xv, o, "-", marker=mk, ms=4.5, color=OBS, lw=2.3, label="backbone")
+                ax.plot(xv, l, "-", marker=mk, ms=4, color=LATENT, lw=1.8, label="backbone + LatentTSF")
+                ax.set_xticks(xv)
+                ax.text(0.03, 0.93, bb, transform=ax.transAxes, ha="left", va="top", fontweight="bold")
+                if r == 1:
+                    ax.set_xlabel(xl)
+                if c == 0:
+                    ax.set_ylabel("MSE")
+        axes[0, 0].set_yticks([0.42, 0.44, 0.46])
+        axes[0, 1].set_yticks([0.42, 0.46, 0.50])
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.tight_layout(h_pad=0.4, w_pad=1.0)
+        fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2,
+                   handlelength=1.8, columnspacing=1.6, frameon=False)
         save(fig, "robustness")
 
 

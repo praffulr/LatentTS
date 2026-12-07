@@ -34,7 +34,7 @@ make                                 # pdflatex + bibtex via latexmk
 open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
 ```
 
-Expected result: **65 pages**, main talk numbered `1/36` … `36/36`, backup slides
+Expected result: **65 pages**, main talk numbered `1/37` … `37/37`, backup slides
 `A1` … `A19`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
 Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
 versions should give the same slides; the only version-specific code is the natbib/hyperref
@@ -73,8 +73,7 @@ Fig. 2 with the swapped encoder/decoder labels corrected (used on the slides);
 ## Who prepared which slide
 
 `\workedby{PR}` inside a frame adds an asterisk (`*`) after that slide's title (on all
-overlays of the frame). Prafful's slides (opening question, hook, outline, motivation, claims) and backup
-`A2` are marked this way. To mark your own slides, add `\workedby{AJ}` (or any initials) as the first line of the
+overlays of the frame). No slide is marked at the moment. To mark your own slides, add `\workedby{AJ}` (or any initials) as the first line of the
 frame; the initials are not printed, they only document who did the slide. The asterisks are
 currently **hidden** (`\UFRownermarksfalse` near the top of `main.tex`); set
 `\UFRownermarkstrue` to show them again.
@@ -88,7 +87,7 @@ sections/01_motivation.tex    opening questions (dark slide), hook (Fig. 1 t-SNE
                               pathway, why latent chaos, three claims
 sections/02_method.tex        Fig. 2 pipeline, Stage 1 (AutoEncoder), Stage 2 (losses)
 sections/03_theory.tex        theoretical analysis: information bottleneck -> L_Pred, L_Align
-sections/04_results.tex       "Results": paper results, re-plotted from the tables
+sections/04_results.tex       "Results": evaluation setup, then paper results re-plotted from the tables
 sections/05_review.tex        strengths, 4 conceptual concerns (Concern 1 over two slides)
 sections/06_addon.tex         add-on 1: VAE instead of the AE (results); add-on 2: VRNN
                               (dashed placeholder); the earlier A/B/C plan is commented out
@@ -142,17 +141,15 @@ colours (checked against the numbers printed on the figure).
 | 01 Motivation (incl. opening questions, hook, outline) | 7 | 4 |
 | 02 Method | 3 | 3 |
 | 03 Theoretical analysis | 6 | 4 |
-| 04 Results | 9 | 8 |
+| 04 Results (incl. setup slide) | 10 | 8 |
 | 05 Critical review (strengths + 4 concerns) | 6 | 6 |
 | 06 Add-on | 4 | 4 |
 | Takeaways | 1 | 1 |
 
-That gives 36 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
+That gives 37 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
 
 ## Before the talk: to-do
 
 - [ ] Replace the `\pending{...}` box on the VRNN slide (`sections/06_addon.tex`) with real
       results once the VRNN runs exist; update takeaway 4.
-- [ ] The Evaluation Setup slide (datasets, backbones) is only in `03_evaluation_backup.tex`;
-      bring it back into `04_results.tex` if it is needed.
 - [ ] Ask the buddy group (Group 1) for feedback on the slides.
