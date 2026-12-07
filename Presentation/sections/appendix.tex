@@ -1,10 +1,9 @@
 % ===================================================================== Backup
-% Shown only on demand during the discussion. Kicker reads "Appendix · ...".
+% Shown only on demand during the discussion.
 % References are the LAST backup slides (Omar: not the last slide of the talk).
 
 % ===================================================================== overview
 % Backup overview: every entry links to its slide; each backup slide links back (footer).
-\Kicker{Backup}
 \begin{frame}[label=bk-overview]{Backup slides}
   \vspace{0.2cm}
   \begin{columns}[T,onlytextwidth]
@@ -105,7 +104,7 @@
         $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$\\[0.15cm]
         used instead: $\Lalign = -\mathbb{E}\,s_\theta(Y,\ZYh)$\par}
         \vspace{0.1cm}
-        \cardtext{Dropping the denominator removes the bound. The derivation in App.~C.2 also contains an ``$\approx$'' step that drops $\log K$.}
+        \cardtext{Dropping the denominator removes the bound. The full derivation also contains an ``$\approx$'' step that drops $\log K$.}
       \end{infobox}
   \end{columns}
   \vfill
@@ -117,7 +116,7 @@
 \begin{frame}[label=bk-method]{\latenttsf: forecast latent states, decode at the very end}
   \begin{columns}[T,onlytextwidth]
     \column{6.7cm}
-      \includegraphics[width=6.7cm]{figures/paper/fig2_paper.png}\par
+      \includegraphics[width=6.7cm]{figures/paper/fig2_paper_corrected.png}\par
       \vspace{0.1cm}
     \column{7.8cm}
       \begin{card}{7.8cm}{1.55cm}
@@ -157,7 +156,7 @@
         \item \textbf{2-layer MLP per time step:} $C \rightarrow d_{ff} \rightarrow D$. No temporal mixing; all dynamics are left to the backbone.
         \item \textbf{Latent size $D$:} 32 (ETTh1, ETTm1), 64 (ETTh2, ETTm2), 512 (Electricity, Traffic).
         \item \textbf{Every latent dimension mixes all $C$ variables} \subtle{(this matters later)}.
-        \item \textbf{Why frozen?} A moving target would make the latent forecasting problem non-stationary (Sec.~5.4).
+        \item \textbf{Why frozen?} A moving target would make the latent forecasting problem non-stationary.
       \end{itemize}
   \end{columns}
   \vfill
@@ -186,7 +185,7 @@
   \end{card}\hfill
   \begin{card}{4.8cm}{2.25cm}
     \cardhead{No loss on $\hat{Y}$}
-    \cardtext{$\D$ only maps back at inference. An extra $\Lperc = \lVert \D(\ZYh) - Y\rVert^2$ did not help (Sec.~5.3.1).}
+    \cardtext{$\D$ only maps back at inference. An extra $\Lperc = \lVert \D(\ZYh) - Y\rVert^2$ did not help.}
   \end{card}
   \vfill
 \end{frame}
@@ -207,12 +206,12 @@
     \centering
     $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$\par
     \raggedright
-    \cardtext{Then drop the negatives (as in SimSiam/BYOL) $\Rightarrow$ plain cosine. \con{No longer a bound}, as the authors state (App.~L).}
+    \cardtext{Then drop the negatives (as in SimSiam/BYOL) $\Rightarrow$ plain cosine. \con{No longer a bound}, as the authors state.}
   \end{card}
 
   \vspace{0.3cm}
   \begin{infobox}{\textwidth}{0pt}
-    \cardhead{Remark 3.1: no representation collapse}
+    \cardhead{No representation collapse}
     \cardtext{Because $\E$ is frozen, a constant prediction $\hat{z}_t\equiv c$ can only reach $\cos = 1$ if $\E$ maps all inputs onto one ray, which a useful AutoEncoder does not. So no stop-gradient or EMA tricks \citep{chen2021simsiam,grill2020byol} are needed.}
   \end{infobox}
   \vfill
@@ -236,7 +235,7 @@
   \vspace{0.25cm}
 
   \cardtext{\textbf{Common:} $L=720$, $T\in\{96,192,336,720\}$, 2 encoder / 1 decoder layers, 4 heads, dropout 0.1, $\le$100 epochs, patience 5, cosine LR, seed 42, $\alpha=10$, $\beta=15$. AE: MLP, MAE loss, 24-step windows, $\le$500 epochs (patience 20).}
-  \cardtext{\con{Inconsistent:} Sec.~D.4 says the learning rate is ``selected from \{1e-2, 1e-3\}'', but Tab.~6 uses 3e-4 for ETT. The backbone's \texttt{d\_model} is set to the AE's $D$ for every backbone.}
+  \cardtext{\con{Inconsistent:} the text says the learning rate is ``selected from \{1e-2, 1e-3\}'', but Tab.~6 uses 3e-4 for ETT. The backbone's \texttt{d\_model} is set to the AE's $D$ for every backbone.}
   \vfill
   \source{Code: \citet{latenttsf2026code}, commit 7c8ae94.}
 \end{frame}
@@ -334,8 +333,8 @@
   \begin{itemize}\setlength{\itemsep}{0.06cm}\fontsize{7.5}{9.8}\selectfont
     \item \textbf{Window stride.} \texttt{run\_train.sh} sets \texttt{--step 60} for Electricity, Traffic, Solar, and the loaders apply it to \emph{every} split: at $T{=}96$ Electricity has 294 / 43 / 87 train / val / test windows instead of 17,597 / 2,537 / 5,165 (Traffic: 192 / 28 / 57). If the baselines were trained this way, it could explain their weakness on exactly these datasets.
     \item \textbf{Broken entry point.} \texttt{run\_train.sh} builds \texttt{..\_MAE\_ETTh1\_ETTh1\_AE\_..} but the shipped folder is \texttt{..\_MAE\_ETTh1\_AE\_..}, so the advertised one-line reproduction stops with ``pretrained AE not found''. (Also: \texttt{torch.backends.mps.empty\_cache} does not exist; new \texttt{wandb} rejects \texttt{start\_method}.)
-    \item \textbf{Alignment loss.} Eq.~5: one cosine over the whole $D\times T$ matrix. Code: cosine per time step, then averaged (\texttt{cosine\_similarity\_loss}).
-    \item \textbf{Prediction loss.} Eq.~5: squared Frobenius norm. Code: \texttt{F.mse\_loss} (a mean), so the effective $\alpha$ differs by a factor $D\cdot T$.
+    \item \textbf{Alignment loss.} Paper: one cosine over the whole $D\times T$ matrix. Code: cosine per time step, then averaged (\texttt{cosine\_similarity\_loss}).
+    \item \textbf{Prediction loss.} Paper: squared Frobenius norm. Code: \texttt{F.mse\_loss} (a mean), so the effective $\alpha$ differs by a factor $D\cdot T$.
     \item \textbf{Traffic optimiser.} Paper: lr 1e-3, batch 32. Code: lr 5e-4, gradient accumulation 4.
     \item \textbf{Missing pieces.} The t-SNE / distance / spectrum code behind Fig.~1, 5--8 is not released; AEs for Weather, Exchange-rate, Solar are shipped but never reported.
   \end{itemize}

@@ -1,0 +1,135 @@
+% ===================================================================== 02
+% Method. ~6 min: the theoretical motivation of each loss term (Sec. 3-4, App. C)
+\section{Method}
+
+% pipeline sketch shared by the two definition slides (same layout, so the difference is visible)
+\tikzset{
+  defnet/.style={draw=UniBlue, fill=UniBlue, text=white, rounded corners=2pt, minimum height=0.7cm,
+                 minimum width=0.9cm, font=\fontsize{10}{12}\selectfont\bfseries},
+  deffrozen/.style={defnet, fill=UniBlueMid, draw=UniBlueMid, text=Ink},
+  defbb/.style={defnet, fill=Accent, draw=Accent, minimum width=1.9cm},
+  defdat/.style={inner sep=1pt, font=\fontsize{11}{13}\selectfont},
+  defflow/.style={->, >={Stealth[length=5pt]}, line width=0.8pt, color=Ink},
+  defloss/.style={<->, >={Stealth[length=5pt]}, line width=1.2pt, color=Accent},
+  deflab/.style={text=Accent, font=\fontsize{9.5}{11}\selectfont\bfseries}}
+
+% -------------------------------------------------------------------- definition 1
+\begin{frame}{Classical forecasting: regress the future observations}
+  \workedby{PR}
+  \vspace{0.2cm}
+  \centering
+  \begin{tikzpicture}
+    \node[defdat] (X) at (0,0) {$X$};
+    \node[defbb] (f) at (2.6,0) {$F_\theta$ backbone};
+    \node[defdat] (yh) at (5.2,0) {$\hat{Y}$};
+    \node[defdat] (Y) at (7.4,0) {$Y$};
+    \draw[defflow] (X) -- (f); \draw[defflow] (f) -- (yh);
+    \draw[defloss] (yh) -- (Y);
+    \node[deflab, anchor=south] at (6.3,0.1) {MSE / MAE};
+  \end{tikzpicture}\par
+  \vspace{0.45cm}
+  \raggedright
+  \begin{infobox}{\textwidth}{0pt}
+    \fontsize{11}{15}\selectfont
+    Past $X = [x_1, \dots, x_L] \in \R^{C \times L}$, \quad future $Y = [x_{L+1}, \dots, x_{L+T}] \in \R^{C \times T}$
+    \[ F_\theta : \R^{C\times L} \to \R^{C\times T}, \qquad
+       \min_\theta \; \mathbb{E}\big[\, \ell\big(F_\theta(X),\, Y\big) \big], \quad \ell \in \{\text{MSE}, \text{MAE}\} \]
+  \end{infobox}\par
+  \vspace{0.35cm}
+  {\fontsize{10.5}{13}\selectfont $C$ channels, lookback $L$, horizon $T$. \textbf{The loss lives in the observation space.}\par}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- definition 2
+\begin{frame}{Latent forecasting: predict future states, decode at the end}
+  \workedby{PR}
+  \vspace{0.2cm}
+  \centering
+  \begin{tikzpicture}
+    \node[defdat] (X) at (0,0) {$X$};
+    \node[deffrozen] (e1) at (1.1,0) {$\E$};
+    \node[defdat] (zx) at (2.2,0) {$Z_X$};
+    \node[defbb] (f) at (3.9,0) {$F_\theta$ backbone};
+    \node[defdat] (zyh) at (5.6,0) {$\ZYh$};
+    \node[deffrozen] (d) at (6.7,0) {$\D$};
+    \node[defdat] (yh) at (7.8,0) {$\hat{Y}$};
+    \node[defdat] (Y) at (3.3,-1.1) {$Y$};
+    \node[deffrozen] (e2) at (4.4,-1.1) {$\E$};
+    \node[defdat] (zy) at (5.6,-1.1) {$\ZY$};
+    \draw[defflow] (X) -- (e1); \draw[defflow] (e1) -- (zx); \draw[defflow] (zx) -- (f);
+    \draw[defflow] (f) -- (zyh); \draw[defflow] (zyh) -- (d); \draw[defflow] (d) -- (yh);
+    \draw[defflow] (Y) -- (e2); \draw[defflow] (e2) -- (zy);
+    \draw[defloss] (zyh) -- (zy);
+    \node[deflab, anchor=west] at (5.75,-0.55) {latent loss};
+  \end{tikzpicture}\par
+  \vspace{0.3cm}
+  \raggedright
+  \begin{infobox}{\textwidth}{0pt}
+    \fontsize{11}{15}\selectfont
+    Frozen AutoEncoder: \quad $Z_X = \E(X) \in \R^{D \times L}, \quad \ZY = \E(Y) \in \R^{D \times T}, \quad \hat{Y} = \D(\ZYh)$
+    \[ F_\theta : \R^{D\times L} \to \R^{D\times T}, \qquad
+       \min_\theta \; \alpha \,\lVert \ZY - \ZYh \rVert_F^2 \;+\; \beta\,\big(1 - \cos(\ZY, \ZYh)\big) \]
+  \end{infobox}\par
+  \vspace{0.35cm}
+  {\fontsize{10.5}{13}\selectfont $D$ latent dimensions; $\E, \D$ frozen. \textbf{The loss lives in the latent space.}\par}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Stage 1 loss $\mathcal{L}_{\mathrm{Rec}}$: build a state space, then freeze it}
+  \workedby{PR}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering
+    $\displaystyle \mathcal{L}_{\mathrm{Rec}} = \frac{1}{L}\sum_{t=1}^{L} \big\lVert x_t - \D(\E(x_t)) \big\rVert_1,
+      \qquad z_t = \E(x_t) \in \R^{D}$
+  \end{infobox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{In words:} $z_t$ must keep enough of $x_t$ to rebuild it, so distinct observations get distinct states.
+    \item \textbf{Why $\ell_1$:} ``robustness to observation noise''. This is the only reason the paper gives; its theory has no formal analysis of $\mathcal{L}_{\mathrm{Rec}}$.
+    \item \textbf{Why freeze $\E,\D$:} Stage 2 then regresses onto a fixed target $\ZY = \E(Y)$. Fine-tuning the AutoEncoder or learning it from scratch did worse (Tab.~2).
+    \item \textbf{What the theory needs from it:} the anti-collapse argument for $\Lalign$ (next slides) only holds if $\E$ does not map all inputs onto one direction, i.e.\ a useful, non-degenerate AutoEncoder.
+  \end{itemize}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Stage 2 loss $\Lpred$: predicted states should match the true states}
+  \workedby{PR}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering
+    $I(\ZY;\ZYh) \;=\; H(\ZY) - H(\ZY\mid\ZYh) \;\ge\; H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]$\par
+    \vspace{0.2cm}
+    $q_\theta = \mathcal{N}(\ZYh,\sigma^2 I) \quad\Longrightarrow\quad
+      -\log q_\theta(\ZY\mid\ZYh) = \frac{1}{2\sigma^2}\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred} + \mathrm{const}$
+  \end{infobox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{In words:} $H(\ZY)$ is fixed by the data and the frozen encoder. The only way to raise the mutual information is to make the true future state predictable from the predicted one.
+    \item \textbf{From likelihood to MSE:} assume a Gaussian error with fixed $\sigma$ around $\ZYh$; maximising its likelihood is minimising the squared error.
+    \item \textbf{What it controls:} the \emph{magnitude} of the latent error. The inequality is a proper variational lower bound; the Gaussian is a modelling assumption.
+  \end{itemize}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Stage 2 loss $\Lalign$: predicted states should point to the future $Y$}
+  \workedby{PR}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering
+    $I(Y;\ZYh) \;\ge\; \log|B| - \mathcal{L}_{\mathrm{NCE}},
+      \qquad \text{score } s_\theta(Y,\ZYh) = \cos\!\big(\ZYh,\ \E(Y)\big)$\par
+    \vspace{0.2cm}
+    drop the negatives in the batch $B$ \quad$\Longrightarrow$\quad
+    $\Lalign = 1 - \cos\!\big(\ZYh,\ \ZY\big)$
+  \end{infobox}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item \textbf{Why not a loss on $\hat{Y} = \D(\ZYh)$?} The frozen, nonlinear $\D$ amplifies small latent errors into noisy gradients; such a loss gave no gain. So $Y$ is seen through its encoding $\E(Y)$.
+    \item \textbf{From InfoNCE to cosine:} contrastive learning gives a bound; keeping only the positive pair (as in SimSiam/BYOL) leaves the cosine. \con{This breaks the bound}, as the authors state: an ``empirically effective surrogate''.
+    \item \textbf{Why it does not collapse:} the target $\E(Y)$ is frozen. A constant prediction can only reach $\cos = 1$ if $\E$ maps every input onto one ray.
+    \item \textbf{What it controls:} the \emph{direction} of the latent state, complementing the magnitude from $\Lpred$.
+  \end{itemize}
+  \vfill
+  \source{InfoNCE: \citet{oord2018cpc}; SimSiam, BYOL: \citet{chen2021simsiam,grill2020byol}.}
+\end{frame}

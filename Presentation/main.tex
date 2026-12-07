@@ -4,14 +4,14 @@
 %  Slide rules: "How to give a good presentation" (Omar C.)
 %    - hook -> preview -> details -> recap; no outline/thank-you/reference
 %      slide at the end of the main part (references live in the backup)
-%    - meaningful titles: kicker shows where we are, title states the point
+%    - one heading per slide that states the point (section dividers show where we are)
 %    - every borrowed figure/number carries a source line
 %  Timing (30 min graded talk): see README.md in this folder.
 % =====================================================================
 \documentclass[aspectratio=169,10pt]{beamer}
 \usetheme{UniFreiburg}
 % Asterisk after the title of slides marked with \workedby{..}; set to \UFRownermarksfalse to hide all.
-\UFRownermarkstrue
+\UFRownermarksfalse
 
 \usepackage[authoryear,round]{natbib}
 \bibliographystyle{plainnat}
@@ -47,7 +47,7 @@
 % ------------------------------------------------------------ main talk (30 min)
 \input{sections/01_motivation}
 \input{sections/02_method}
-\input{sections/03_evaluation}
+\input{sections/03_theory}
 \input{sections/04_results}
 \input{sections/05_review}
 \input{sections/06_addon}

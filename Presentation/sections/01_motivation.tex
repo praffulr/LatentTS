@@ -6,9 +6,65 @@
 \newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
 
 
+% -------------------------------------------------------------------- opening question
+% Framing from the abstract and Sec. 1 of the paper: the field's implicit assumption, and why to doubt it.
+% Dark slide: three questions (projector: white on navy, numbers in viridis yellow).
+% The third argument holds the answer; it is not shown (answers are given orally).
+\newcommand{\hookq}[3]{%
+  \begin{minipage}[t]{4.6cm}\raggedright
+    {\fontsize{24}{26}\selectfont\bfseries\color{HookAnswer}#1\par}\vspace{0.2cm}
+    {\fontsize{16}{19.5}\selectfont\bfseries\color{white}#2\par}
+    % \vspace{0.25cm}{\color{UniBlueMid}\rule{1.2cm}{1.2pt}\par}\vspace{0.2cm}
+    % {\fontsize{12}{14.5}\selectfont\color{HookAnswer}#3\par}
+  \end{minipage}}
+{\UFRdarkslide
+\HookTitle
+\begin{frame}{Should we forecast in the observation space?}
+  \workedby{PR}
+  \vfill
+  \noindent
+  \hookq{1}{Where do forecasters learn today?}{In the observation space: MSE or MAE on the observed future, for every architecture.}\hfill
+  \hookq{2}{Are the observations the system state?}{No. They are noisy, partial projections of a hidden state.}\hfill
+  \hookq{3}{Does a low error mean the dynamics are learned?}{Not necessarily. Accurate forecasters can have chaotic latent states.}
+  \vfill
+\end{frame}
+}
+
+% Previous version of this slide (explanation cards), kept for reference:
+% \HookTitle
+% \begin{frame}{Should we forecast in the observation space?}
+%   \workedby{PR}
+%   \vspace{0.3cm}
+%   \begin{columns}[T,onlytextwidth]
+%     \column{4.5cm}
+%       \begin{infobox}{4.5cm}{3.2cm}
+%         \cardhead{Standard practice}
+%         \cardtext{Learn $F_\theta:\R^{C\times L}\to\R^{C\times T}$ by minimising MSE or MAE between $F_\theta(X)$ and the observed future $Y$.}
+%         \cardtext{\subtle{RNNs, CNNs, MLPs, Transformers: the architecture changes, the target does not.}}
+%       \end{infobox}
+%     \column{4.5cm}
+%       \begin{card}{4.5cm}{3.2cm}
+%         \cardhead{Implicit assumption}
+%         \cardtext{A low error on the observations means the model has learned the temporal order and the dynamics of the underlying system.}
+%       \end{card}
+%     \column{4.5cm}
+%       \begin{card}{4.5cm}{3.2cm}
+%         \cardhead{Reasons to doubt it}
+%         \cardtext{Observations are noisy, partial projections of a hidden system state.}
+%         \cardtext{Point-wise losses reward the right values, not a coherent evolution over time.}
+%       \end{card}
+%   \end{columns}
+%   \vspace{0.5cm}
+%   \centering
+%   {\fontsize{11}{14}\selectfont\bfseries\color{UniBlue} Can a forecaster be accurate without having learned the dynamics?\par}
+%   \vfill
+%   \raggedright
+%   \source{Framing: abstract and introduction of \citet{yang2026latenttsf}.}
+% \end{frame}
+
 % --------------------------------------------------------------------
 \HookTitle
-\begin{frame}{Latent Chaos!}
+\begin{frame}{Latent Chaos}
   \workedby{PR}
   \centering
   \begin{columns}[c,onlytextwidth]
@@ -34,7 +90,7 @@
 
 % --------------------------------------------------------------------
 \HookTitle
-\begin{frame}{Latent Chaos!}
+\begin{frame}{Latent Chaos}
   \workedby{PR}
   \centering
   \begin{columns}[T,onlytextwidth]
@@ -62,15 +118,28 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\Kicker{Outline}
 \begin{frame}{Latent Time Series Forecasting}
   \workedby{PR}
-  \vspace{0.5cm}
-  \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Evaluation}\par
-  \vspace{0.45cm}
-  \prefaceitem{04}{Results}\hfill\prefaceitem{05}{Critical review}\hfill\prefaceitem{06}{Add-on}\par
-  \vspace{0.45cm}
-  \prefaceitem{07}{Takeaways}\par
+  % Outline as a pathway: one node per section of the talk, in order.
+  % \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Results}\par
+  % \vspace{0.45cm}
+  % \prefaceitem{04}{Critical review}\hfill\prefaceitem{05}{Add-on}\hfill\prefaceitem{06}{Takeaways}\par
+  \vfill
+  \centering
+  \begin{tikzpicture}[
+      stop/.style={circle,fill=UniBlue,minimum size=0.95cm,inner sep=0,
+                   font=\fontsize{14}{16}\selectfont\bfseries\color{white}},
+      lab/.style={text width=2.05cm,align=center,anchor=north,
+                  font=\fontsize{11}{13}\selectfont\bfseries\color{Ink}}]
+    \def\gap{2.1}
+    \draw[UniBlue,line width=2.5pt] (0,0) -- ({6*\gap},0);
+    \foreach \name [count=\i from 0] in {Motivation,Method,Theoretical analysis,Results,Critical review,Add-ons,Takeaways}{
+      \pgfmathtruncatemacro{\n}{\i+1}
+      \node[stop] (s\i) at ({\i*\gap},0) {\n};
+      \node[lab] at ({\i*\gap},-0.7) {\name};
+    }
+  \end{tikzpicture}
+  \vfill\vfill
 \end{frame}
 
 \section{Motivation}
@@ -82,12 +151,11 @@
   {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} System view: Observations are noisy, low-dimensional projections\par}
   \vspace{0.15cm}
   \centering
-  \includegraphics[height=3.85cm]{figures/generated/motivation_system_view_real.pdf}\par % synthetic version: motivation_system_view.pdf
+  \includegraphics{figures/generated/motivation_system_view_real.pdf}\par % synthetic version: motivation_system_view.pdf
   \vspace{0.15cm}
   \raggedright
-  {\fontsize{8}{10.5}\selectfont
-  Observations are partial projections.\par
-  (Data: ETTh1, \citealp{zhou2021informer})\par}
+  {\fontsize{9.5}{12}\selectfont
+  Observations are partial projections. \quad Data: ETTh1 \citep{zhou2021informer}\par}
   \vspace{0.1cm}
 \end{frame}
 
@@ -98,84 +166,82 @@
   {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Optimisation view: Point-wise losses have low inductive bias for temporal dynamics\par}
   \vspace{0.15cm}
   \centering
-  \includegraphics[height=3.85cm]{figures/generated/motivation_optimisation_view_real.pdf}\par % synthetic version: motivation_optimisation_view.pdf
+  \includegraphics{figures/generated/motivation_optimisation_view_real.pdf}\par % synthetic version: motivation_optimisation_view.pdf
   \vspace{0.15cm}
   \raggedright
-  {\fontsize{8}{10.5}\selectfont
-  Shuffling the errors in time leaves the loss unchanged.\par
-  (Data: ETTh1, \citealp{zhou2021informer})\par}
+  {\fontsize{9.5}{12}\selectfont
+  Shuffling the errors in time leaves the loss unchanged. \quad Data: ETTh1 \citep{zhou2021informer}\par}
   \vspace{0.1cm}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Latent Time Series Forecasting}
-  \workedby{PR}
-  % Same diagram as figures/latenttsf_stages.drawio (editable draw.io source).
-  \centering
-  \begin{tikzpicture}[
-      >={Stealth[length=4pt]}, font=\fontsize{8}{10}\selectfont,
-      stage/.style={draw=UniBlue, line width=0.8pt, rounded corners=4pt, fill=BoxFill},
-      net/.style={draw=UniBlue, fill=UniBlue, text=white, rounded corners=2pt, minimum height=0.6cm, minimum width=0.75cm, font=\fontsize{8.5}{10}\selectfont\bfseries},
-      frozen/.style={net, fill=UniBlueMid, draw=UniBlueMid, text=Ink},
-      bb/.style={net, fill=Accent, draw=Accent, minimum width=1.55cm},
-      dat/.style={inner sep=1pt, font=\fontsize{9}{10}\selectfont},
-      flow/.style={->, line width=0.6pt, color=Ink},
-      desc/.style={anchor=north west, align=left, font=\fontsize{8}{10.5}\selectfont, execute at begin node={\raggedright\hyphenpenalty=10000}},
-      snow/.pic={\foreach \a in {0,60,120}{%
-          \draw[rotate=\a, line width=0.55pt, color=UniBlue, line cap=round]
-            (-0.13,0) -- (0.13,0)
-            (0.08,0) -- ++(40:0.05) (0.08,0) -- ++(-40:0.05)
-            (-0.08,0) -- ++(140:0.05) (-0.08,0) -- ++(-140:0.05);}}]
-    % ---------------- Stage 1
-    \draw[stage] (0,0) rectangle (5.6,4.3);
-    \node[anchor=north west, text=UniBlue, font=\fontsize{9.5}{11}\selectfont\bfseries] at (0.15,4.2) {Stage 1: Pre-train AutoEncoder};
-    \node[dat] (x1) at (0.55,3.05) {$x_t$};
-    \node[net] (e1) at (1.65,3.05) {$\E$};
-    \node[dat] (z1) at (2.8,3.05) {$z_t$};
-    \node[net] (d1) at (3.95,3.05) {$\D$};
-    \node[dat] (xh) at (5.05,3.05) {$\hat{x}_t$};
-    \draw[flow] (x1) -- (e1); \draw[flow] (e1) -- (z1); \draw[flow] (z1) -- (d1); \draw[flow] (d1) -- (xh);
-    \node[desc, text width=5.3cm] at (0.15,1.95)
-      {Learn a state space: a point-wise AutoEncoder maps each observation $x_t \in \R^{C}$ to a latent state $z_t \in \R^{D}$ and is trained to reconstruct it. Then $\E$ and $\D$ are frozen.};
-    % ---------------- hand-over
-    \draw[->, line width=1.6pt, color=Accent] (5.7,3.05) -- (6.5,3.05);
-    \node[text=Accent, font=\fontsize{7}{8}\selectfont\bfseries, align=center] at (6.1,3.65) {freeze\\$\E,\D$};
-    % ---------------- Stage 2
-    \draw[stage] (6.6,0) rectangle (14.6,4.3);
-    \node[anchor=north west, text=UniBlue, font=\fontsize{9.5}{11}\selectfont\bfseries] at (6.75,4.2) {Stage 2: Train standard TSF backbone};
-    \node[dat] (X) at (6.95,3.3) {$X$};
-    \node[frozen] (e2) at (7.85,3.3) {$\E$};
-    \node[dat] (zx) at (8.8,3.3) {$Z_X$};
-    \node[bb] (f) at (10.2,3.3) {$F_\theta$ backbone};
-    \node[dat] (zyh) at (11.6,3.3) {$\ZYh$};
-    \node[frozen] (d2) at (12.6,3.3) {$\D$};
-    \node[dat] (yh) at (13.6,3.3) {$\hat{Y}$};
-    \node[dat] (Y) at (6.95,2.4) {$Y$};
-    \node[frozen] (e3) at (7.85,2.4) {$\E$};
-    \node[dat] (zy) at (11.6,2.4) {$\ZY$};
-    \draw[flow] (X) -- (e2); \draw[flow] (e2) -- (zx); \draw[flow] (zx) -- (f); \draw[flow] (f) -- (zyh);
-    \draw[flow] (zyh) -- (d2); \draw[flow] (d2) -- (yh);
-    \draw[flow] (Y) -- (e3); \draw[flow] (e3) -- (zy);
-    \draw[<->, line width=0.8pt, color=Accent] (zyh) -- (zy);
-    \node[text=Accent, font=\fontsize{7}{8}\selectfont\bfseries, anchor=west] at (11.75,2.85) {latent loss};
-    \node[font=\fontsize{7}{8}\selectfont, anchor=north] at (13.6,3.0) {forecast};
-    \foreach \n in {e2,e3,d2} \pic at ([xshift=-1pt,yshift=-1pt]\n.north east) {snow};
-    \pic at (13.05,2.35) {snow};
-    \node[font=\fontsize{7}{8}\selectfont, anchor=west] at (13.22,2.35) {frozen};
-    \node[desc, text width=7.7cm] at (6.75,1.95)
-      {Forecast in that space: any standard backbone maps past states $Z_X = \E(X)$ to future states $\ZYh$, supervised only by the encoded future $\ZY = \E(Y)$. The frozen $\D$ decodes $\ZYh$ into the forecast $\hat{Y}$.};
-  \end{tikzpicture}\par
-  \vfill
-  \raggedright
-\end{frame}
+% Commented out: the two-stage pipeline is shown in the Method section (Fig. 2).
+% \begin{frame}{Latent Time Series Forecasting}
+%   \workedby{PR}
+%   % Two stages, each read bottom -> top. Snowflake = frozen (no legend needed).
+%   \centering
+%   \begin{tikzpicture}[
+%       >={Stealth[length=4.5pt]},
+%       stage/.style={draw=UniBlue, line width=0.8pt, rounded corners=4pt, fill=BoxFill},
+%       net/.style={draw=UniBlue, fill=UniBlue, text=white, rounded corners=2pt, minimum height=0.5cm, minimum width=0.9cm, font=\fontsize{10}{12}\selectfont\bfseries},
+%       frozen/.style={net, fill=UniBlueMid, draw=UniBlueMid, text=Ink},
+%       bb/.style={net, fill=Accent, draw=Accent, minimum width=2.1cm},
+%       dat/.style={inner sep=1pt, font=\fontsize{11}{13}\selectfont},
+%       flow/.style={->, line width=0.7pt, color=Ink, shorten <=1pt, shorten >=1pt},
+%       ttl/.style={anchor=north, text=UniBlue, font=\fontsize{11}{13}\selectfont\bfseries},
+%       snow/.pic={\foreach \a in {0,60,120}{%
+%           \draw[rotate=\a, line width=0.6pt, color=UniBlue, line cap=round]
+%             (-0.14,0) -- (0.14,0)
+%             (0.09,0) -- ++(40:0.055) (0.09,0) -- ++(-40:0.055)
+%             (-0.09,0) -- ++(140:0.055) (-0.09,0) -- ++(-140:0.055);}}]
+%     % ---------------- Stage 1 (bottom -> top)
+%     \draw[stage] (0,0) rectangle (4.4,5.6);
+%     \node[ttl, align=center] at (2.2,5.5) {Stage 1:\\Pre-train AutoEncoder};
+%     \node[dat] (x1) at (2.2,0.45) {$x_t$};
+%     \node[net] (e1) at (2.2,1.35) {$\E$};
+%     \node[dat] (z1) at (2.2,2.25) {$z_t$};
+%     \node[net] (d1) at (2.2,3.15) {$\D$};
+%     \node[dat] (xh) at (2.2,4.05) {$\hat{x}_t$};
+%     \draw[flow] (x1) -- (e1); \draw[flow] (e1) -- (z1); \draw[flow] (z1) -- (d1); \draw[flow] (d1) -- (xh);
+%     % ---------------- hand-over
+%     \draw[->, line width=1.6pt, color=Accent] (4.5,2.6) -- (5.3,2.6);
+%     % ---------------- Stage 2 (bottom -> top)
+%     \draw[stage] (5.4,0) rectangle (14.6,5.6);
+%     \node[ttl] at (10.0,5.5) {Stage 2: Train standard TSF backbone};
+%     \node[dat] (X) at (8.4,0.35) {$X$};
+%     \node[frozen] (e2) at (8.4,1.07) {$\E$};
+%     \node[dat] (zx) at (8.4,1.79) {$Z_X$};
+%     \node[bb] (f) at (8.4,2.51) {$F_\theta$ backbone};
+%     \node[dat] (zyh) at (8.4,3.23) {$\ZYh$};
+%     \node[frozen] (d2) at (8.4,3.95) {$\D$};
+%     \node[dat] (yh) at (8.4,4.67) {$\hat{Y}$};
+%     \node[dat] (Y) at (12.0,0.35) {$Y$};
+%     \node[frozen] (e3) at (12.0,1.07) {$\E$};
+%     \node[dat] (zy) at (12.0,3.23) {$\ZY$};
+%     \draw[flow] (X) -- (e2); \draw[flow] (e2) -- (zx); \draw[flow] (zx) -- (f); \draw[flow] (f) -- (zyh);
+%     \draw[flow] (zyh) -- (d2); \draw[flow] (d2) -- (yh);
+%     \draw[flow] (Y) -- (e3); \draw[flow] (e3) -- (zy);
+%     \draw[<->, line width=1pt, color=Accent] (zyh) -- (zy)
+%       node[midway, above, font=\fontsize{10}{12}\selectfont] {$\Lpred + \Lalign$};
+%     \foreach \n in {e2,e3,d2} \pic at ([xshift=-1pt,yshift=-1pt]\n.north east) {snow};
+%   \end{tikzpicture}\par
+%   \vfill
+% \end{frame}
 
 % --------------------------------------------------------------------
+% larger claim lines for this slide only (\numline in the theme is used on other slides too)
+\newcommand{\bignumline}[1]{%
+  \par\noindent
+  \begin{tabular}{@{}p{0.8cm}@{}p{\dimexpr\linewidth-0.8cm\relax}@{}}
+    \raisebox{0.02cm}{\color{UniBlue}\rule{0.28cm}{0.28cm}} &
+    \raggedright\fontsize{13}{17}\selectfont #1
+  \end{tabular}\par\vspace{0.6cm}}
 \begin{frame}{Three claims}
   \workedby{PR}
-  \vspace{0.1cm}
-  \numline{C1}{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
-  \numline{C2}{\textbf{Latent Time Series Forecasting fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
-  \numline{C3}{\textbf{Experiments confirm the gains.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
+  \vspace{0.4cm}
+  \bignumline{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
+  \bignumline{\textbf{Latent Time Series Forecasting fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
+  \bignumline{\textbf{Experiments confirm the gains.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
   \vspace{0.1cm}
   % \begin{infobox}{\textwidth}{0pt}
   %   \cardhead{Today}

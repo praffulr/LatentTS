@@ -1,0 +1,157 @@
+% ===================================================================== 03
+% Theoretical analysis: Sec. 4 of the paper, read through the Information
+% Bottleneck. Three parts: the principle, its formal statement, and how the
+% two LatentTSF losses connect to it.
+\section{Theoretical Analysis}
+
+% --------------------------------------------------------------------
+\begin{frame}{A good representation is compressed, yet predictive}
+  \vfill
+  \point{1}{We require an encoding that only maintains the relevant aspects of the input.}
+  \point{2}{At the same time, the encoding should be maximally informative about the target.}
+  \point{3}{One way of maintaining balance between these two goals is the Information Bottleneck principle.}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+%\begin{frame}{The Information Bottleneck in one picture}
+%  \vfill
+%  \centering
+%  \begin{tikzpicture}[
+%      var/.style={draw=UniBlue,fill=BoxFill,rounded corners=1.5mm,line width=0.8pt,
+%                  minimum width=2.2cm,minimum height=1.2cm,
+%                  font=\fontsize{16}{18}\selectfont\bfseries\color{UniBlue}},
+%      lab/.style={font=\fontsize{11}{14}\selectfont,text=SubInk,align=center},
+%      >={Stealth[length=3mm]}]
+%    \node[var] (x) {$X$};
+%    \node[var,right=3.6cm of x] (z) {$Z$};
+%    \node[var,right=3.6cm of z] (y) {$Y$};
+%    \draw[->,line width=1pt,UniBlue] (x) -- node[above,lab]{encode} (z);
+%    \draw[->,line width=1pt,UniBlue,dashed] (z) -- node[above,lab]{predict} (y);
+%    \node[lab,below=0.2cm of x] {input};
+%    \node[lab,below=0.2cm of z] {encoding};
+%    \node[lab,below=0.2cm of y] {target};
+%    \node[lab,below=1.1cm of $(x)!0.5!(z)$] {\textbf{compress:}\\small $I(Z;X)$};
+%    \node[lab,below=1.1cm of $(z)!0.5!(y)$] {\textbf{predict:}\\large $I(Z;Y)$};
+%  \end{tikzpicture}
+%  \vfill
+%  \raggedright
+%  \source{After \citet{tishby1999ib}.}
+%\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Formally: Maximise relevance under a budget on complexity}
+  \vfill
+  \lead{Let $X$ be the input, $Y$ the target, and $Z$ the encoding of the input. We require:}
+  %\vspace{0.3cm}
+  %\lead{We seek the encoding that is most informative about $Y$ while carrying at most $I_c$ nats about $X$:}
+  \vspace{0.35cm}
+  \bigmath{\max\; I(Z;Y) \quad \text{s.t.} \quad I(Z;X) \le I_c\text{, where:}}
+  \vspace{0.5cm}
+  \bigmath{\begin{aligned}
+    I(X;Y) &= \mathrm{KL}\big(p(X,Y)\,\Vert\,p(X)\,p(Y)\big) \\
+           &= H(X) - H(X\mid Y) \\
+           &= H(Y) - H(Y\mid X) \\
+           &= I(Y;X)
+  \end{aligned}}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+%\begin{frame}{Mutual information measures shared information}
+%  \vfill
+%  \begin{infobox}{\textwidth}{0pt}
+%    \vspace{0.1cm}
+%    \bigmath{I(A;B) = \mathbb{E}_{p(a,b)}\!\left[\log \frac{p(a,b)}{p(a)\,p(b)}\right]}
+%    \vspace{0.1cm}
+%  \end{infobox}
+%  \vspace{0.4cm}
+%  \lead{It is zero if and only if $A$ and $B$ are independent.}
+%  \vfill
+%\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Equivalently: one objective with a trade-off weight}
+  \vfill
+  \lead{With a Lagrange multiplier $\beta \ge 0$, we maximise:}
+  \vspace{0.35cm}
+  \bigmath{I(Z;Y) \;-\; \beta\, I(Z;X)}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{How it connects to the paper: $\Lpred$}
+  \vfill
+  \bigmath{\Lpred = \lVert \ZY - \ZYh \rVert_F^2}
+  \vspace{0.5cm}
+  \lead{$\Lpred$ is based on $I(\ZY;\ZYh)$: here, $\ZYh$ is the encoding and $\ZY$ is the ``input''.}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{How it connects to the paper: $\Lalign$}
+  \vfill
+  \bigmath{\Lalign = 1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}
+  \vspace{0.5cm}
+  \lead{$\Lalign$ is based on $I(Y;\ZYh)$: in this case, $\ZYh$ is the encoding and $Y$ is the target.}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+
+\begin{frame}{Putting it all together}
+  \vfill
+  \bigmath{
+    \mathcal{L}_{\mathrm{Total}}
+    = \alpha\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred \propto I(\ZY;\ZYh)}
+    \;+\; \beta\,\underbrace{\left(1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}\right)}_{\Lalign \propto I(Y;\ZYh)}}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+%\begin{frame}{$\Lpred$ is the likelihood of a Gaussian model}
+%  \vfill
+%  \bigmath{\Lpred = \lVert \ZY - \ZYh \rVert_F^2}
+%  \vspace{0.4cm}
+%  \lead{Assume a Gaussian variational model $q_\theta(\ZY\mid\ZYh) = \mathcal{N}(\ZYh,\sigma^2 I)$. Then}
+%  \vspace{0.3cm}
+%  \bigmath{-\log q_\theta(\ZY\mid\ZYh) = \tfrac{1}{2\sigma^2}\lVert \ZY - \ZYh \rVert_F^2 + \text{const.}}
+%  \vfill
+%\end{frame}
+
+% --------------------------------------------------------------------
+%\begin{frame}{\dots so minimising $\Lpred$ maximises a lower bound on $I(\ZY;\ZYh)$}
+%  \vfill
+%  \begin{infobox}{\textwidth}{0pt}
+%    \vspace{0.1cm}
+%    \bigmath{I(\ZY;\ZYh) \;\ge\; H(\ZY) + \mathbb{E}\big[\log q_\theta(\ZY\mid\ZYh)\big]}
+%    \vspace{0.1cm}
+%  \end{infobox}
+%  \vspace{0.4cm}
+%  \lead{$H(\ZY)$ does not depend on the model, so minimising $\Lpred$ raises this variational lower bound.}
+%  \vfill
+%\end{frame}
+
+% --------------------------------------------------------------------
+%\begin{frame}{$\Lalign$ starts from InfoNCE}
+%  \vfill
+%  \bigmath{\Lalign = 1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}, \qquad \ZY = \E(Y)}
+%  \vspace{0.4cm}
+%  \lead{InfoNCE with the cosine score $s_\theta(Y,\ZYh) = \cos(\ZYh,\E(Y))$ over a batch $B$ gives}
+%  \vspace{0.3cm}
+%  \bigmath{I(Y;\ZYh) \;\ge\; \log|B| - \mathcal{L}^{\mathrm{NCE}}_{\mathrm{Align}}}
+%  \vfill
+%\end{frame}
+
+% --------------------------------------------------------------------
+%begin{frame}{\dots but dropping the negatives breaks the bound}
+%  \vfill
+%  \lead{\latenttsf keeps only the cosine of the positive pair, without the negative samples of the batch.}
+%  \vspace{0.4cm}
+%  \begin{infobox}{\textwidth}{0pt}
+%    \lead{$\Lalign$ is a \textbf{surrogate} for maximising $I(Y;\ZYh)$: \con{no longer a bound}.}
+%  \end{infobox}
+%  \vspace{0.4cm}
+%  \lead{\subtle{The authors call it ``an empirically effective surrogate''.}}
+%  \vfill
+%\end{frame}

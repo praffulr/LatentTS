@@ -20,16 +20,25 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
 from scipy.stats import spearmanr
 
 OUT = Path(__file__).resolve().parents[1] / "figures" / "generated"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------- style -----
-BLUE = "#334A9B"      # UniFR blue (sampled from the template wordmark)
-ORANGE = "#D2632B"    # accent used for observation-space baselines
-GREY = "#8A8F98"
+# Every comparison colour is a fixed sample of matplotlib's viridis map, and heatmaps use
+# viridis itself, so all plots in the deck share one perceptually uniform, colour-blind-safe scale.
+# The yellow end is avoided for lines and bars (it disappears on white). Meaning is fixed across slides:
+#   viridis(0.30) LATENT, viridis(0.80) OBS, viridis(0.55) THIRD, viridis(0.00) FOURTH.
+# Validator (dataviz skill, light mode, all pairs): colour-blind separation passes (worst deutan dE 17.4);
+# its lightness/chroma bands flag viridis's dark and light ends by design, and the light green
+# (OBS) is below 3:1 on white, so every plot using it also has a legend, markers or line styles.
+LATENT = "#355F8D"    # LatentTSF / latent space
+OBS = "#7AD151"       # observation space (baseline training, raw observations)
+THIRD = "#1E9C89"     # third series (e.g. an extra loss term, a third variant)
+FOURTH = "#440154"    # fourth series
+VIRIDIS = "viridis"   # colour map for heatmaps
+GREY = "#1A1A1A"      # reference lines: ink, not grey (grey disappears on a projector)
 LIGHT = "#EDF1F8"
 INK = "#1A1A1A"
 CM = 1 / 2.54
@@ -43,13 +52,13 @@ mpl.rcParams.update({
     "xtick.labelsize": 7,
     "ytick.labelsize": 7,
     "legend.fontsize": 7,
-    "axes.edgecolor": "#B8BCC4",
+    "axes.edgecolor": INK,
     "axes.labelcolor": INK,
     "xtick.color": INK,
     "ytick.color": INK,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "axes.grid": True,
+    "axes.grid": False,       # no gridlines: they are grey and unreadable when projected
     "grid.color": "#E3E6EC",
     "grid.linewidth": 0.6,
     "legend.frameon": False,
@@ -59,6 +68,13 @@ mpl.rcParams.update({
 })
 
 DATASETS = ["ETTm1", "ETTm2", "ETTh1", "ETTh2", "Traffic", "Electricity"]
+CHANNELS = {"ETTm1": 7, "ETTm2": 7, "ETTh1": 7, "ETTh2": 7, "Electricity": 321, "Traffic": 862}
+BY_CHANNELS = ["ETTm1", "ETTm2", "ETTh1", "ETTh2", "Electricity", "Traffic"]  # ascending channel count
+
+
+def ds_label(d: str, sep: str = " ") -> str:
+    """Dataset name with its channel count, e.g. 'Electricity (321)'."""
+    return f"{d}{sep}({CHANNELS[d]})"
 BACKBONES = ["CMoS", "DLinear", "PatchTST", "TimeBase", "TimeXer", "iTransformer"]
 HORIZONS = [96, 192, 336, 720]
 
@@ -136,113 +152,265 @@ def pct(new: float, old: float) -> float:
     return 100.0 * (new - old) / old
 
 
+def reduction(old: float, new: float) -> float:
+    """Error reduction in % (positive = LatentTSF / the variant is better)."""
+    return 100.0 * (old - new) / old
+
+
 def save(fig, name: str) -> None:
     fig.savefig(OUT / f"{name}.pdf")
     plt.close(fig)
     print("wrote", OUT / f"{name}.pdf")
 
 
+# ------------------------------------------------ results-slide figures -----
+# The results slides show each plot at 100 % (no scaling in LaTeX), next to one or two big
+# numbers. These figures therefore use larger text and as few labels as possible.
+RESULTS_RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
+              "xtick.labelsize": 8.5, "ytick.labelsize": 8.5, "legend.fontsize": 8.5,
+              "axes.grid": False}
+RES_W, RES_H = 9.6 * CM, 5.8 * CM   # plot column next to text (review slides)
+FULL_W, FULL_H = 14.3 * CM, 5.4 * CM  # results slides: plot over the whole slide width, caption below
+
+
+def slide_text(fn):
+    """Decorator: draw the figure with the large slide text sizes (RESULTS_RC), no gridlines."""
+    def wrapped():
+        with mpl.rc_context(RESULTS_RC):
+            fn()
+    wrapped.__name__ = fn.__name__
+    wrapped.__doc__ = fn.__doc__
+    return wrapped
+
+
 # =========================================================== figure 1 =======
 def fig_gain_heatmap() -> None:
-    """% MSE change (LatentTSF vs. original) per dataset x backbone, Table 1."""
-    M = np.array([[pct(T1[d][b][1], T1[d][b][0]) for b in BACKBONES] for d in DATASETS])
-    cmap = LinearSegmentedColormap.from_list("bwo", [BLUE, "#FFFFFF", ORANGE])
-    lim = 50
-    fig, ax = plt.subplots(figsize=(8.6 * CM, 5.6 * CM))
-    ax.grid(False)
-    im = ax.imshow(M, cmap=cmap, vmin=-lim, vmax=lim, aspect="auto")
-    ax.set_xticks(range(len(BACKBONES)), BACKBONES, rotation=30, ha="right")
-    ax.set_yticks(range(len(DATASETS)), DATASETS)
-    for i in range(M.shape[0]):
-        for j in range(M.shape[1]):
-            v = M[i, j]
-            ax.text(j, i, f"{v:+.0f}", ha="center", va="center", fontsize=6.8,
-                    color="white" if abs(v) > 25 else INK)
-    for s in ax.spines.values():
-        s.set_visible(False)
-    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
-    cb.set_label("MSE change (%)  (blue = better)")
-    cb.outline.set_visible(False)
-    save(fig, "gain_heatmap")
+    """Table 1: relative MSE (+LatentTSF / original) per dataset x backbone; below 1 = better.
+    Rows sorted by channel count (brackets). Reversed viridis, as the paper's Fig. 4: yellow = lowest = best.
+    No numbers in the cells except the bottom-right one, as a reading anchor (style of the paper's Fig. 4)."""
+    import matplotlib.patheffects as pe
+    with mpl.rc_context(RESULTS_RC):
+        M = np.array([[T1[d][b][1] / T1[d][b][0] for b in BACKBONES] for d in BY_CHANNELS])
+        cmap = mpl.colormaps[VIRIDIS].reversed()   # as the paper's Fig. 4: low (better) = yellow
+        norm = mpl.colors.Normalize(vmin=0.5, vmax=1.05)
+        fig, ax = plt.subplots(figsize=(FULL_W, FULL_H))
+        im = ax.imshow(M, cmap=cmap, norm=norm, aspect="auto")
+        ax.set_xticks(range(len(BACKBONES)), BACKBONES)
+        ax.set_xlabel("backbone")
+        ax.set_ylabel("dataset (channels)")
+        ax.set_yticks(range(len(BY_CHANNELS)), [ds_label(d) for d in BY_CHANNELS])
+        ax.tick_params(length=0)
+        i, j = M.shape[0] - 1, M.shape[1] - 1
+        ax.text(j, i, f"{M[i, j]:.2f}", ha="center", va="center", fontsize=10, fontweight="bold",
+                color=INK, path_effects=[pe.withStroke(linewidth=2.5, foreground="white")])
+        ax.axhline(3.5, color="white", lw=3)   # gap between 7-channel ETT and high-dim rows
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02, ticks=[0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+        cb.set_label("relative MSE")
+        cb.outline.set_visible(False)
+        save(fig, "gain_heatmap")
 
 
 # =========================================================== figure 2 =======
 def fig_gain_vs_horizon() -> None:
-    """Median % MSE change across the six backbones, per horizon, Table 7."""
-    fig, ax = plt.subplots(figsize=(6.6 * CM, 5.0 * CM))
-    styles = {"ETTm1": ":", "ETTm2": ":", "ETTh1": "--", "ETTh2": "--",
-              "Traffic": "-", "Electricity": "-"}
-    shades = {"ETTm1": "#9AA6CF", "ETTm2": "#6F7FBE", "ETTh1": "#9AA6CF",
-              "ETTh2": "#6F7FBE", "Traffic": ORANGE, "Electricity": BLUE}
-    for d in DATASETS:
-        med = [np.median([pct(T7[d][b][h][1], T7[d][b][h][0]) for b in BACKBONES])
-               for h in range(4)]
-        ax.plot(HORIZONS, med, styles[d], marker="o", ms=3, lw=1.4,
-                color=shades[d], label=d)
-    ax.axhline(0, color=GREY, lw=0.8)
-    ax.set_xscale("log", base=2)
-    ax.set_xticks(HORIZONS, [str(h) for h in HORIZONS])
-    ax.minorticks_off()
-    ax.set_xlabel("Forecast horizon T")
-    ax.set_ylabel("Median MSE change (%)")
-    ax.legend(ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.24), handlelength=1.8, columnspacing=0.8)
-    save(fig, "gain_vs_horizon")
+    """Table 7: MSE reduction (%) vs. forecast horizon, one panel per benchmark (rows sorted by channels).
+    Line = median over the 6 backbones, band = interquartile range over the 6 backbones.
+    Shared y-axis, so the panels can be compared directly."""
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(2, 3, figsize=(FULL_W, 4.75 * CM), sharex=True, sharey=True)
+        for ax, d in zip(axes.flat, BY_CHANNELS):
+            R = np.array([[reduction(*T7[d][b][h]) for h in range(4)] for b in BACKBONES])
+            q1, med, q3 = np.percentile(R, [25, 50, 75], axis=0)
+            ax.fill_between(HORIZONS, q1, q3, color=LATENT, alpha=0.22, lw=0)
+            ax.plot(HORIZONS, med, "-", marker="o", ms=3.5, lw=2, color=LATENT)
+            ax.axhline(0, color=INK, lw=0.8)
+            ax.set_title(ds_label(d), fontsize=9, pad=3)
+            ax.set_xscale("log", base=2)
+            ax.set_xticks(HORIZONS, [str(h) for h in HORIZONS])
+            ax.minorticks_off()
+            ax.set_ylim(-2, 32)
+            ax.set_yticks([0, 10, 20, 30])
+        axes[1, 1].set_xlabel("forecast horizon T")
+        handles = [mpl.lines.Line2D([], [], color=LATENT, lw=2, marker="o", ms=3.5, label="median over 6 backbones"),
+                   mpl.patches.Patch(color=LATENT, alpha=0.22, label="middle 50 % of backbones")]
+        fig.tight_layout(h_pad=0.4, w_pad=0.8, rect=(0.03, 0, 1, 1))
+        fig.supylabel("MSE reduction (%)", fontsize=9, x=0.01)
+        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2)
+        save(fig, "gain_vs_horizon")
 
 
 # =========================================================== figure 3 =======
+@slide_text
 def fig_gain_vs_baseline_weakness() -> None:
-    """Gain vs. how far the baseline is from the best baseline on that dataset."""
+    """MSE reduction with LatentTSF vs. how far the baseline is from the best baseline on that dataset."""
     xs, ys, labels = [], [], []
     for d in DATASETS:
         best = min(T1[d][b][0] for b in BACKBONES)
         for b in BACKBONES:
             o, l = T1[d][b]
             xs.append(pct(o, best))
-            ys.append(pct(l, o))
+            ys.append(reduction(o, l))
             labels.append((d, b))
     rho, p = spearmanr(xs, ys)
-    fig, ax = plt.subplots(figsize=(7.0 * CM, 5.0 * CM))
-    ax.scatter(xs, ys, s=14, color=BLUE, alpha=0.85, edgecolor="white", lw=0.4, zorder=3)
-    callouts = {("TimeXer", "Traffic"): (-30, 18), ("PatchTST", "Electricity"): (-62, 2),
-                ("PatchTST", "Traffic"): (-30, 9), ("iTransformer", "Traffic"): (5, 3)}
+    fig, ax = plt.subplots(figsize=(RES_W, RES_H))
+    ax.scatter(xs, ys, s=28, color=LATENT, edgecolor="white", lw=0.5, zorder=3)
+    callouts = {("TimeXer", "Traffic"): (-8, 8, "right"), ("PatchTST", "Electricity"): (-8, 6, "right")}
     for (d, b), x, y in zip(labels, xs, ys):
         if (b, d) in callouts:
-            ax.annotate(f"{b} / {d}", (x, y), xytext=callouts[(b, d)], ha="right" if callouts[(b, d)][0] < -40 else "left",
-                        textcoords="offset points", fontsize=6, color=INK,
-                        arrowprops=dict(arrowstyle="-", color=GREY, lw=0.5, shrinkA=1, shrinkB=2))
-    ax.axhline(0, color=GREY, lw=0.8)
+            dx, dy, ha = callouts[(b, d)]
+            ax.annotate(f"{b} / {d}", (x, y), xytext=(dx, dy), ha=ha, textcoords="offset points",
+                        fontsize=8.5, color=INK)
+    ax.axhline(0, color=INK, lw=0.8)
     ax.set_xlabel("Baseline MSE above best baseline (%)")
-    ax.set_ylabel("MSE change with LatentTSF (%)")
-    ax.set_title(f"Spearman $\\rho$ = {rho:.2f} (n = {len(xs)})", loc="left", color=INK)
+    ax.set_ylabel("MSE reduction (%)")
     save(fig, "gain_vs_baseline_weakness")
     print(f"   spearman rho={rho:.3f} p={p:.2g}")
 
 
 # =========================================================== figure 4 =======
 def fig_decoupling() -> None:
-    """Table 12: DLinear, MSE averaged over 4 horizons, relative to baseline (d)."""
-    ds = ["ETTh1", "ETTh2", "ETTm1", "ETTm2", "Electricity"]
-    a = [.4197, .4225, .3543, .2582, .1820]   # (a) full LatentTSF
-    b = [.4222, .4311, .3562, .2634, .1830]   # (b) w/o L_Align
-    c = [.4274, .5063, .3548, .2595, .1960]   # (c) DLinear + L_Align on observations
-    d = [.4275, .5004, .3578, .2661, .2006]   # (d) DLinear baseline
-    rel = lambda v: [pct(x, y) for x, y in zip(v, d)]
+    """Table 12 (DLinear, MSE averaged over 4 horizons) as bars of -dMSE (%) vs. plain DLinear (d):
+    positive = lower MSE than DLinear, negative = higher. Left bar: full LatentTSF (a), split into latent
+    space with L_Pred only (b vs d) and what L_Align adds (a vs b). Right bar: L_Align on the observation
+    space (c vs d), drawn below zero where it is worse than DLinear."""
+    ds = ["ETTm1", "ETTm2", "ETTh1", "ETTh2", "Electricity"]
+    t12 = {  # dataset: (a) full, (b) w/o L_Align, (c) DLinear + L_Align on obs., (d) DLinear
+        "ETTh1": (.4197, .4222, .4274, .4275), "ETTh2": (.4225, .4311, .5063, .5004),
+        "ETTm1": (.3543, .3562, .3548, .3578), "ETTm2": (.2582, .2634, .2595, .2661),
+        "Electricity": (.1820, .1830, .1960, .2006),
+    }
+    latent = [reduction(t12[d][3], t12[d][1]) for d in ds]
+    align = [reduction(t12[d][3], t12[d][0]) - l for d, l in zip(ds, latent)]
+    obs = [reduction(t12[d][3], t12[d][2]) for d in ds]
     x = np.arange(len(ds))
-    w = 0.26
-    fig, ax = plt.subplots(figsize=(8.0 * CM, 4.8 * CM))
-    ax.bar(x - w, rel(a), w, color=BLUE, label="(a) latent: Pred + Align")
-    ax.bar(x, rel(b), w, color="#8E9BCF", label="(b) latent: Pred only")
-    ax.bar(x + w, rel(c), w, color=ORANGE, label="(c) observation: + Align")
-    ax.axhline(0, color=GREY, lw=0.8)
-    ax.set_xticks(x, ds)
-    ax.set_ylabel("MSE vs. DLinear (%)")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
-    save(fig, "decoupling")
+    w = 0.36
+    with mpl.rc_context(RESULTS_RC):
+        fig, ax = plt.subplots(figsize=(16.9 * CM, FULL_H))
+        kw = dict(edgecolor="white", linewidth=0.8)
+        ax.bar(x - w / 2, latent, w, color=LATENT, label="latent space, $\\mathcal{L}_{Pred}$", **kw)
+        ax.bar(x - w / 2, align, w, bottom=latent, color=THIRD, label="+ $\\mathcal{L}_{Align}$", **kw)
+        ax.bar(x + w / 2, obs, w, color=OBS, label="$\\mathcal{L}_{Align}$ on observations", **kw)
+        ax.axhline(0, color=INK, lw=0.8)
+        handles, labels = ax.get_legend_handles_labels()
+        ax.legend(handles, labels, loc="upper left", handlelength=1.0)
+        ax.set_xticks(x, [ds_label(d) for d in ds])
+        ax.set_xlabel("dataset (channels), DLinear backbone")
+        ax.tick_params(axis="x", length=0)
+        ax.set_ylim(-3, 17)
+        ax.set_ylabel("$-\\Delta$MSE vs. DLinear (%)")
+        save(fig, "decoupling")
+
+
+def fig_latent_dim() -> None:
+    """Table 15 (Traffic, PatchTST, MSE averaged over 4 horizons): the only latent-dimension result.
+    Two settings only (D > 862 ran out of GPU memory), so grouped bars, not a curve. Note the paper
+    reports a different baseline in each row (0.982 vs. 1.297)."""
+    groups = ["D = 512\n(compression, D < C)", "D = 862\n(D = C)"]
+    base, lat = [0.982, 1.297], [0.786, 1.084]
+    x = np.arange(2)
+    w = 0.32
+    with mpl.rc_context(RESULTS_RC):
+        fig, ax = plt.subplots(figsize=(FULL_W, 4.5 * CM))
+        kw = dict(edgecolor="white", linewidth=0.8)
+        ax.bar(x - w / 2, base, w, color=OBS, label="PatchTST (observation space)", **kw)
+        ax.bar(x + w / 2, lat, w, color=LATENT, label="PatchTST + LatentTSF", **kw)
+        ax.set_xticks(x, groups)
+        ax.tick_params(axis="x", length=0)
+        ax.set_xlim(-0.7, 1.7)
+        ax.set_ylim(0, 1.4)
+        ax.set_xlabel("latent dimension D (Traffic, C = 862 channels)")
+        ax.set_ylabel("MSE (avg. over T)")
+        ax.legend(loc="upper left", handlelength=1.0)
+        save(fig, "latent_dim")
+
+
+# Loss-weight studies (paper Fig. 3 and Fig. 4). Values from notes/paper_results_full.md, sections 4 and 5:
+# Fig. 3 decoded exactly from the PDF's vector paths, Fig. 4 read from the heatmap colours (+-0.001).
+SENS_DATASETS = ["ETTh1", "ETTm1", "Electricity"]
+SENS_BACKBONES = [("iTransformer", FOURTH, "o", "-"), ("CMoS", LATENT, "s", "--"), ("DLinear", THIRD, "^", ":")]
+PERC_W = [0, 1, 5, 10]
+PERC_MAE = {  # dataset: backbone: MAE at perceptual weight 0 / 1 / 5 / 10 (Fig. 3, left column)
+    "ETTh1": {"iTransformer": [.421, .441, .430, .441], "CMoS": [.393, .407, .397, .407], "DLinear": [.404, .419, .400, .419]},
+    "ETTm1": {"iTransformer": [.363, .384, .370, .384], "CMoS": [.348, .365, .359, .365], "DLinear": [.360, .375, .350, .375]},
+    "Electricity": {"iTransformer": [.268, .314, .271, .314], "CMoS": [.255, .295, .258, .295], "DLinear": [.336, .372, .262, .372]},
+}
+NAN = float("nan")
+PRED_ALIGN_MAE = {  # (dataset, backbone): rows Pred 0/5/10, cols Align 0/5/10/15 (Fig. 4); NaN = not run
+    ("ETTh1", "iTransformer"): [[NAN, .463, .463, .463], [.464, .460, .459, .457], [.464, .462, .460, .459]],
+    ("ETTh1", "CMoS"): [[NAN, .427, .427, .427], [.420, .420, .421, .422], [.420, .420, .420, .421]],
+    ("ETTh1", "DLinear"): [[NAN, .478, .478, .478], [.434, .430, .428, .427], [.434, .431, .430, .428]],
+    ("ETTm1", "iTransformer"): [[NAN, .394, .394, .394], [.404, .397, .395, .393], [.404, .400, .397, .396]],
+    ("ETTm1", "CMoS"): [[NAN, .378, .378, .378], [.379, .376, .375, .376], [.379, .378, .376, .376]],
+    ("ETTm1", "DLinear"): [[NAN, .406, .406, .406], [.379, .375, .375, .374], [.379, .377, .375, .375]],
+    ("Electricity", "iTransformer"): [[NAN, .324, .322, .322], [.307, .302, .299, .301], [.307, .304, .302, .300]],
+    ("Electricity", "CMoS"): [[NAN, .282, .282, .281], [.284, .284, .284, .284], [.284, .284, .284, .284]],
+    ("Electricity", "DLinear"): [[NAN, .555, .555, .555], [.286, .284, .284, .284], [.286, .284, .284, .284]],
+}
+PRED_ALIGN_BEST = {  # cell marked best (star) in the paper's Fig. 4: (pred index, align index)
+    ("ETTh1", "iTransformer"): (1, 3), ("ETTh1", "CMoS"): (2, 1), ("ETTh1", "DLinear"): (1, 3),
+    ("ETTm1", "iTransformer"): (1, 3), ("ETTm1", "CMoS"): (1, 2), ("ETTm1", "DLinear"): (1, 3),
+    ("Electricity", "iTransformer"): (1, 2), ("Electricity", "CMoS"): (0, 3), ("Electricity", "DLinear"): (1, 2),
+}
+
+
+def fig_perceptual_sensitivity() -> None:
+    """Fig. 3 (left column): MAE vs. weight of the observation-space loss L_Perc, 3 datasets x 3 backbones."""
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(1, 3, figsize=(FULL_W, 4.6 * CM))
+        for ax, d in zip(axes, SENS_DATASETS):
+            for b, col, mk, ls in SENS_BACKBONES:
+                ax.plot(PERC_W, PERC_MAE[d][b], ls, marker=mk, ms=4.5, lw=2, color=col, label=b)
+            ax.set_title(d, fontsize=9, pad=3)
+            ax.set_xticks(PERC_W)
+            ax.yaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
+        axes[0].set_ylabel("MAE")
+        axes[1].set_xlabel("weight of $\\mathcal{L}_{Perc}$ (0 = off, the default)")
+        fig.tight_layout(w_pad=1.0)
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=3)
+        save(fig, "perceptual_sensitivity")
+
+
+def fig_pred_align() -> None:
+    """Fig. 4: MAE over the Pred x Align weight grid; rows = datasets (shared colour scale per row, as in the
+    paper), columns = backbones. Reversed viridis: yellow = lowest MAE. Star = best cell marked in the paper."""
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(3, 3, figsize=(FULL_W, 5.0 * CM), sharex=True, sharey=True)
+        cmap = mpl.colormaps[VIRIDIS].reversed().copy()
+        cmap.set_bad("white")
+        for r, d in enumerate(SENS_DATASETS):
+            vals = [v for b, *_ in SENS_BACKBONES for row in PRED_ALIGN_MAE[(d, b)] for v in row if v == v]
+            norm = mpl.colors.Normalize(min(vals), max(vals))
+            for c, (b, *_) in enumerate(SENS_BACKBONES):
+                ax = axes[r, c]
+                M = np.ma.masked_invalid(np.array(PRED_ALIGN_MAE[(d, b)]))
+                im = ax.imshow(M, cmap=cmap, norm=norm, aspect="auto")
+                i, j = PRED_ALIGN_BEST[(d, b)]
+                ax.plot(j, i, marker="*", ms=7, color="white", mec=INK, mew=0.6)
+                ax.tick_params(length=0, labelsize=7.5)
+                for sp in ax.spines.values():
+                    sp.set_visible(False)
+                if r == 0:
+                    ax.set_title(b, fontsize=9, pad=3)
+                if c == 0:
+                    ax.set_ylabel(d, fontsize=8.5)
+            cb = fig.colorbar(im, ax=axes[r, :].tolist(), fraction=0.03, pad=0.015)
+            cb.ax.tick_params(labelsize=7)
+            cb.locator = mpl.ticker.MaxNLocator(3); cb.update_ticks()
+            cb.outline.set_visible(False)
+        axes[0, 0].set_xticks(range(4), ["0", "5", "10", "15"])
+        axes[0, 0].set_yticks(range(3), ["0", "5", "10"])
+        for ax in axes[2]:
+            ax.set_xlabel("Align weight", fontsize=8)
+        fig.text(0.005, 0.5, "Pred weight", rotation=90, va="center", fontsize=8.5)
+        save(fig, "pred_align")
 
 
 # =========================================================== figure 5 =======
 def fig_robustness() -> None:
-    """Table 14: ETTh1, MSE averaged over horizons, under input corruption."""
+    """Table 14: ETTh1, MSE averaged over horizons, under input corruption.
+    Colour = training space (orange observation, blue LatentTSF); marker/line = backbone."""
     noise = [0, 0.1, 0.2, 0.5]
     miss = [0, 10, 20, 30]
     data = {
@@ -251,43 +419,64 @@ def fig_robustness() -> None:
         "miss": {"DLinear": ([.4275, .4453, .4713, .5125], [.4197, .4369, .4635, .5057]),
                  "PatchTST": ([.4366, .4490, .4698, .5044], [.4174, .4261, .4443, .4761])},
     }
-    fig, axes = plt.subplots(1, 2, figsize=(13.0 * CM, 4.6 * CM), sharey=True)
-    for ax, key, xv, xl in [(axes[0], "noise", noise, "Gaussian noise std $\\sigma$"),
-                            (axes[1], "miss", miss, "Missing values (%)")]:
-        for bb, mk in [("DLinear", "o"), ("PatchTST", "s")]:
-            o, l = data[key][bb]
-            ax.plot(xv, o, "--", marker=mk, ms=3.2, color=ORANGE, lw=1.3, label=f"{bb} original")
-            ax.plot(xv, l, "-", marker=mk, ms=3.2, color=BLUE, lw=1.3, label=f"{bb} + LatentTSF")
-        ax.set_xlabel(xl)
-    axes[0].set_ylabel("ETTh1 MSE (avg. over T)")
-    axes[1].legend(loc="upper left", ncol=1, fontsize=6.5)
-    save(fig, "robustness")
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(1, 2, figsize=(15.2 * CM, 4.85 * CM), sharey=True)
+        for ax, key, xv, xl in [(axes[0], "noise", noise, "noise std $\\sigma$"),
+                                (axes[1], "miss", miss, "missing values (%)")]:
+            for bb, mk, ls in [("DLinear", "o", "-"), ("PatchTST", "s", "--")]:
+                o, l = data[key][bb]
+                ax.plot(xv, o, ls, marker=mk, ms=4.5, color=OBS, lw=2.3, label=f"{bb}")
+                ax.plot(xv, l, ls, marker=mk, ms=4, color=LATENT, lw=1.8, label=f"{bb} + LatentTSF")
+            ax.set_xticks(xv)
+            ax.set_xlabel(xl)
+        axes[0].set_ylabel("MSE (ETTh1)")
+        axes[0].set_yticks([0.42, 0.46, 0.50])
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.tight_layout(w_pad=0.6)
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4,
+                   handlelength=1.8, columnspacing=1.2)
+        save(fig, "robustness")
 
 
 # =========================================================== figure 6 =======
 def fig_ae_ablation() -> None:
-    """Tables 2, 8, 9, 10: avg MSE for AE variants (best cell of each grid)."""
-    settings = ["iTransformer\nElectricity", "iTransformer\nETTh1",
-                "DLinear\nElectricity", "DLinear\nETTh1"]
-    original = [.268, .485, .201, .428]            # Table 1 'Original'
-    default = [.194, .441, .182, .411]             # frozen AE, latent losses only
-    best_ft = [.297, .660, .265, .623]             # pre-trained AE + L_Perc, best LR cell
-    best_scratch = [.351, .832, .325, .700]        # 2-layer MLP from scratch, best cell
+    """Tables 2, 8, 9, 10: avg. MSE of the AutoEncoder variants of Sec. 5.4.
+    'Fine-tuned' = top half of each table (load the pre-trained AE and fine-tune it together with
+    L_Perc); 'Untrained' = bottom half (two randomly initialised 2-layer MLPs, no pre-training).
+    Both: best MSE cell of the 5 x 5 grid (rows 'AE Dec LR', columns 'Enc LR'). For 'fine-tuned' only
+    cells with at least one non-zero learning rate count (the Enc LR = 0 / Dec LR = 0 cell is a frozen
+    AE + L_Perc, not a fine-tuned one). Cells used (MSE / MAE):
+      Tab. 2  iTransformer Electricity: Dec 1e-5, Enc 5e-5  0.297 / 0.397
+      Tab. 8  iTransformer ETTh1:       Dec 0,    Enc 1e-5  0.660 / 0.580  (Dec 0, Enc 0 ties)
+      Tab. 9  DLinear Electricity:      Dec 5e-5, Enc 5e-5  0.265 / 0.365  (Enc 1e-4 ties)
+      Tab. 10 DLinear ETTh1:            Dec 0,    Enc 1e-5  0.624 / 0.596  (Dec 0, Enc 0: 0.623)"""
+    settings = ["iTransformer\nElectricity", "iTransformer\nETTh1", "DLinear\nElectricity", "DLinear\nETTh1"]
+    original = [.268, .485, .201, .428]            # Table 1 'Original': no AE, observation space
+    frozen = [.194, .441, .182, .411]              # LatentTSF default: pre-trained AE, frozen
+    finetuned = [.297, .660, .265, .624]           # top half, best cell with an LR > 0 (see above)
+    untrained = [.351, .832, .325, .700]           # bottom half, best cell
     x = np.arange(len(settings))
     w = 0.2
-    fig, ax = plt.subplots(figsize=(10.5 * CM, 4.9 * CM))
-    ax.bar(x - 1.5 * w, original, w, color=ORANGE, label="Original (observation space)")
-    ax.bar(x - 0.5 * w, default, w, color=BLUE, label="LatentTSF: frozen AE (default)")
-    ax.bar(x + 0.5 * w, best_ft, w, color="#8E9BCF", label="+ $\\mathcal{L}_{Perc}$, pre-trained AE (best LR cell)")
-    ax.bar(x + 1.5 * w, best_scratch, w, color="#C9CEDD", label="+ $\\mathcal{L}_{Perc}$, AE from scratch (best LR cell)")
-    ax.set_xticks(x, settings)
-    ax.set_ylabel("MSE (avg. over T)")
-    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), fontsize=6.3, ncol=2)
-    ax.set_ylim(0, 0.9)
-    save(fig, "ae_ablation")
+    with mpl.rc_context(RESULTS_RC):
+        fig, ax = plt.subplots(figsize=(12.6 * CM, FULL_H))
+        kw = dict(edgecolor="white", linewidth=0.8)
+        series = [(original, OBS, "no AE"),
+                  (frozen, LATENT, "frozen pre-trained AE"),
+                  (finetuned, THIRD, "fine-tuned AE + $\\mathcal{L}_{Perc}$"),
+                  (untrained, FOURTH, "untrained AE + $\\mathcal{L}_{Perc}$")]
+        for k, (vals, col, lab) in enumerate(series):
+            ax.bar(x + (k - 1.5) * w, vals, w, color=col, label=lab, **kw)
+        ax.set_xticks(x, settings)
+        ax.tick_params(axis="x", length=0)
+        ax.set_ylabel("MSE (avg. over T)")
+        ax.set_xlabel("backbone / dataset")
+        ax.set_ylim(0, 0.9)
+        ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), ncol=1, handlelength=1.0)
+        save(fig, "ae_ablation")
 
 
 # =========================================================== figure 7 =======
+@slide_text
 def fig_table_consistency() -> None:
     """Same configuration, different tables (all avg MSE over 4 horizons)."""
     rows = [
@@ -298,27 +487,28 @@ def fig_table_consistency() -> None:
         ("PatchTST / ETTh1", .4366, {"Tab. 1": .409, "Tab. 14": .4174}),
     ]
     marks = {"Tab. 1": "o", "Tab. 12": "s", "Tab. 13": "D", "Tab. 14": "^"}
-    fig, axes = plt.subplots(1, len(rows), figsize=(13.6 * CM, 4.4 * CM))
+    fig, axes = plt.subplots(1, len(rows), figsize=(14.6 * CM, 4.6 * CM))
     for ax, (lab, base, vals) in zip(axes, rows):
         for i, (t, v) in enumerate(vals.items()):
-            ax.scatter(i, v, marker=marks[t], s=22, color=BLUE, zorder=3)
-            ax.annotate(f"{v:.3f}", (i, v), xytext=(0, 5), textcoords="offset points",
-                        ha="center", fontsize=6)
-        ax.axhline(base, color=ORANGE, ls="--", lw=1.1)
-        ax.set_xticks(range(len(vals)), list(vals.keys()), rotation=35, ha="right")
+            ax.scatter(i, v, marker=marks[t], s=36, color=LATENT, zorder=3)
+        ax.axhline(base, color=OBS, ls="--", lw=2.4)
+        ax.set_xticks(range(len(vals)), [t.replace("Tab. ", "") for t in vals])
         ax.set_xlim(-0.6, len(vals) - 0.4)
         lo = min(list(vals.values()) + [base]); hi = max(list(vals.values()) + [base])
-        pad = (hi - lo) * 0.25 + 1e-3
+        pad = (hi - lo) * 0.2 + 1e-3
         ax.set_ylim(lo - pad, hi + pad)
-        ax.set_title(lab, fontsize=7)
-    axes[0].set_ylabel("MSE w/ LatentTSF")
-    handle = mpl.lines.Line2D([], [], ls="--", color=ORANGE, label="observation-space baseline (same table)")
-    fig.legend(handles=[handle], loc="lower center", bbox_to_anchor=(0.5, -0.08), fontsize=6.5)
-    fig.tight_layout(w_pad=0.6)
+        ax.yaxis.set_major_locator(mpl.ticker.MaxNLocator(3))
+        ax.set_title(lab, fontsize=8.5)
+    axes[0].set_ylabel("MSE + LatentTSF")
+    fig.supxlabel("table in the paper", fontsize=8.5, y=0.02)
+    handle = mpl.lines.Line2D([], [], ls="--", color=OBS, lw=2.4, label="baseline (same table)")
+    fig.tight_layout(w_pad=0.5)
+    fig.legend(handles=[handle], loc="upper center", bbox_to_anchor=(0.5, 0.0))
     save(fig, "table_consistency")
 
 
 # =========================================================== figure 8 =======
+@slide_text
 def fig_published_vs_reported() -> None:
     """Paper's 'Original' baselines vs. numbers published by the backbone authors.
 
@@ -328,22 +518,53 @@ def fig_published_vs_reported() -> None:
       DLinear (Zeng et al., 2023, L=336):      ECL 0.166, Traffic 0.434
     LatentTSF paper (Table 1, L=720): Original vs. w/ LatentTSF.
     """
-    labels = ["iTransformer\nElectricity", "iTransformer\nTraffic", "PatchTST\nElectricity",
-              "PatchTST\nTraffic", "DLinear\nElectricity", "DLinear\nTraffic"]
+    backbones = ["iTransformer", "PatchTST", "DLinear"]
     published = [.178, .428, .159, .391, .166, .434]
     original = [.268, .798, .389, .982, .201, .525]
     latent = [.194, .672, .207, .719, .182, .552]
-    x = np.arange(len(labels))
+    x = np.array([0, 1, 2.6, 3.6, 5.2, 6.2])
     w = 0.27
-    fig, ax = plt.subplots(figsize=(13.4 * CM, 4.7 * CM))
-    ax.bar(x - w, published, w, color=GREY, label="Published by backbone authors")
-    ax.bar(x, original, w, color=ORANGE, label="'Original' in LatentTSF paper")
-    ax.bar(x + w, latent, w, color=BLUE, label="w/ LatentTSF")
-    ax.set_xticks(x, labels)
-    ax.set_ylabel("MSE (avg. over T)")
-    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3)
+    fig, ax = plt.subplots(figsize=(11.0 * CM, 4.6 * CM))
+    kw = dict(edgecolor="white", linewidth=0.8)
+    ax.bar(x - w, published, w, color=THIRD, label="published", **kw)
+    ax.bar(x, original, w, color=OBS, label="'Original' in paper", **kw)
+    ax.bar(x + w, latent, w, color=LATENT, label="+ LatentTSF", **kw)
+    ax.set_xticks(x, ["Electricity", "Traffic"] * 3, fontsize=8)
+    ax.tick_params(axis="x", length=0)
+    for k, b in enumerate(backbones):
+        ax.text(x[2 * k] + 0.5, -0.13, b, ha="center", va="top", fontsize=9, fontweight="bold",
+                transform=ax.get_xaxis_transform())
+    ax.set_ylabel("MSE")
     ax.set_ylim(0, 1.05)
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3, handlelength=1.0, columnspacing=1.0)
     save(fig, "published_vs_reported")
+
+
+# =========================================================== figure 9 =======
+def fig_latent_structure() -> None:
+    """Table 3 (= Table 11): effective rank and temporal transition consistency (TTC) of the raw
+    observations vs. the LatentTSF latent states. CKA (latent only) is shown on the slide as text."""
+    ds = ["ETTh1", "Electricity"]
+    eff = {"ETTh1": (2.86, 3.36), "Electricity": (7.89, 34.90)}
+    ttc = {"ETTh1": (0.913, 0.983), "Electricity": (0.894, 0.967)}
+    x = np.arange(len(ds))
+    w = 0.38
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(1, 2, figsize=(15.2 * CM, 4.85 * CM))
+        kw = dict(edgecolor="white", linewidth=0.8)
+        for ax, vals, title, top in [(axes[0], eff, "effective rank", 40),
+                                     (axes[1], ttc, "TTC (cosine)", 1.0)]:
+            ax.bar(x - w / 2, [vals[d][0] for d in ds], w, color=OBS, label="observations", **kw)
+            ax.bar(x + w / 2, [vals[d][1] for d in ds], w, color=LATENT, label="latent states", **kw)
+            ax.set_xticks(x, ds)
+            ax.tick_params(axis="x", length=0)
+            ax.set_ylim(0, top)
+            ax.set_ylabel(title)
+            ax.set_xlabel("dataset")
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.tight_layout(w_pad=1.0)
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2)
+        save(fig, "latent_structure")
 
 
 # ------------------------------------------------------------- motivation ---
@@ -364,7 +585,7 @@ def fig_system_view() -> None:
     fig, (a0, a1) = plt.subplots(1, 2, figsize=(13.0 * CM, 4.6 * CM),
                                  gridspec_kw={"width_ratios": [1, 1.9], "wspace": 0.45})
     n = 25  # one cycle keeps the direction readable
-    for s, c, lab in ((s_a, BLUE, "state path A"), (s_b, ORANGE, "state path B")):
+    for s, c, lab in ((s_a, LATENT, "state path A"), (s_b, OBS, "state path B")):
         a0.plot(s[0, :n], s[1, :n], color=c, lw=1.4, label=lab)
         for k in (2, 9, 16):
             a0.annotate("", xy=(s[0, k + 1], s[1, k + 1]), xytext=(s[0, k], s[1, k]),
@@ -376,8 +597,8 @@ def fig_system_view() -> None:
     a0.set_xticks([-1, 0, 1]); a0.set_yticks([-1, 0, 1])
 
     a1.plot(t[:120], x[:120], color=INK, lw=0.9, label="observed $x_t$")
-    a1.plot(t[:120], s_a[0, :120], color=BLUE, lw=1.6, ls="-", label="$h(s_t)$, path A")
-    a1.plot(t[:120], s_b[0, :120], color=ORANGE, lw=1.2, ls=(0, (3, 2)), label="$h(s_t)$, path B")
+    a1.plot(t[:120], s_a[0, :120], color=LATENT, lw=1.6, ls="-", label="$h(s_t)$, path A")
+    a1.plot(t[:120], s_b[0, :120], color=OBS, lw=1.8, ls=(0, (3, 2)), label="$h(s_t)$, path B")
     a1.set_xlabel("time step $t$"); a1.set_ylabel("$x_t$")
     a1.set_title("observation $x_t = h(s_t) + \\varepsilon_t$, identical for A and B")
     a1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=3)
@@ -398,8 +619,8 @@ def fig_optimisation_view() -> None:
 
     fig, ax = plt.subplots(figsize=(13.0 * CM, 4.6 * CM))
     ax.plot(t, y, color=INK, lw=1.2, label="target $x_t$")
-    ax.plot(t, pred_a, color=BLUE, lw=1.6, label=f"forecast A: coherent dynamics (MSE {mse(pred_a):.3f})")
-    ax.plot(t, pred_b, color=ORANGE, lw=1.1, label=f"forecast B: same errors, shuffled in time (MSE {mse(pred_b):.3f})")
+    ax.plot(t, pred_a, color=LATENT, lw=1.6, label=f"forecast A: coherent dynamics (MSE {mse(pred_a):.3f})")
+    ax.plot(t, pred_b, color=OBS, lw=1.8, label=f"forecast B: same errors, shuffled in time (MSE {mse(pred_b):.3f})")
     ax.set_xlabel("forecast step $t$"); ax.set_ylabel("value")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
     save(fig, "motivation_optimisation_view")
@@ -420,11 +641,12 @@ def _etth1():
 
 
 # Shared layout of the two real-data motivation figures (slides "Why Latent Chaos?"): same size, two equal panels.
-REAL_FIGSIZE = (16.0 * CM, 4.6 * CM)
+REAL_FIGSIZE = (14.3 * CM, 5.0 * CM)
 REAL_GRID = {"width_ratios": [1, 1], "wspace": 0.28}
-REAL_MARGINS = dict(left=0.07, right=0.99, bottom=0.33, top=0.9)
+REAL_MARGINS = dict(left=0.08, right=0.99, bottom=0.38, top=0.88)
 
 
+@slide_text
 def fig_system_view_real() -> None:
     """ETTh1: two days whose observed oil temperature (OT) curves nearly coincide while the six
     load channels (a proxy for the rest of the system state) differ strongly. The pair is found
@@ -449,22 +671,23 @@ def fig_system_view_real() -> None:
     la, lb = df.date[ia].strftime("%d %b %Y"), df.date[ib].strftime("%d %b %Y")
 
     fig, (a0, a1) = plt.subplots(1, 2, figsize=REAL_FIGSIZE, gridspec_kw=REAL_GRID)
-    for i, c, lab in ((ia, BLUE, la), (ib, ORANGE, lb)):
+    for i, c, lab in ((ia, LATENT, la), (ib, OBS, lb)):
         q = proj(i)
         a0.plot(q[:, 0], q[:, 1], color=c, lw=1.4, marker="o", ms=1.8, label=lab)
         a0.plot(q[0, 0], q[0, 1], marker="s", color=c, ms=4)
     a0.set_xlabel("load PC 1"); a0.set_ylabel("load PC 2")
-    a0.set_title(f"6 load channels (PCA), RMSE {d_ld:.2f}")
+    a0.set_title(f"state: 6 loads (PCA), RMSE {d_ld:.2f}")
     h = np.arange(24)
-    a1.plot(h, z[ia:ia + 24, 6], color=BLUE, lw=1.6, label=la)
-    a1.plot(h, z[ib:ib + 24, 6], color=ORANGE, lw=1.2, ls=(0, (3, 2)), label=lb)
+    a1.plot(h, z[ia:ia + 24, 6], color=LATENT, lw=1.6, label=la)
+    a1.plot(h, z[ib:ib + 24, 6], color=OBS, lw=1.8, ls=(0, (3, 2)), label=lb)
     a1.set_xlabel("hour of day"); a1.set_ylabel("OT (z-score)")
-    a1.set_title(f"observed oil temperature OT, RMSE {d_ot:.2f}")
+    a1.set_title(f"observed OT, RMSE {d_ot:.2f}")
     a1.legend(loc="upper center", bbox_to_anchor=(-0.14, -0.3), ncol=2, frameon=False, columnspacing=1.5)
     fig.subplots_adjust(**REAL_MARGINS)
     save(fig, "motivation_system_view_real")
 
 
+@slide_text
 def fig_optimisation_view_real() -> None:
     """ETTh1 test split, OT, 96 h: forecast A = seasonal naive (value 24 h earlier);
     forecast B = the same errors, permuted in time -> identical MSE."""
@@ -482,19 +705,76 @@ def fig_optimisation_view_real() -> None:
     fig, (a0, a1) = plt.subplots(1, 2, figsize=REAL_FIGSIZE, gridspec_kw=REAL_GRID)
     # left: the per-step errors of A and B (same values, different order -> same MSE)
     a0.axhline(0, color=INK, lw=0.6)
-    a0.plot(t, pred_a - y, color=BLUE, lw=1.4, label="A")
-    a0.plot(t, pred_b - y, color=ORANGE, lw=1.0, label="B")
+    a0.plot(t, pred_a - y, color=LATENT, lw=1.4, label="A")
+    a0.plot(t, pred_b - y, color=OBS, lw=1.6, label="B")
     a0.set_xlabel("forecast step $t$ (hours)"); a0.set_ylabel("error $\\hat{x}_t - x_t$")
-    a0.set_title(f"errors: same values, MSE {mse(pred_a):.3f} each")
+    a0.set_title(f"errors, MSE {mse(pred_a):.3f} each")
     # right: target and both forecasts
     a1.plot(t, y, color=INK, lw=1.3, label="target (OT)")
-    a1.plot(t, pred_a, color=BLUE, lw=1.6, label="A: seasonal naive (24 h earlier)")
-    a1.plot(t, pred_b, color=ORANGE, lw=1.1, label="B: errors of A, shuffled in time")
+    a1.plot(t, pred_a, color=LATENT, lw=1.6, label="A: seasonal naive")
+    a1.plot(t, pred_b, color=OBS, lw=1.8, label="B: A's errors shuffled")
     a1.set_xlabel("forecast step $t$ (hours)"); a1.set_ylabel("OT (z-score)")
-    a1.set_title(f"ETTh1 test split, from {df.date[t0]:%d %b %Y}")
+    a1.set_title("forecasts")
     a1.legend(loc="upper center", bbox_to_anchor=(-0.14, -0.3), ncol=3, frameon=False, columnspacing=1.5, handlelength=1.4)
     fig.subplots_adjust(**REAL_MARGINS)
     save(fig, "motivation_optimisation_view_real")
+
+
+# ============================================================ add-on =======
+# Our own runs (not the paper): Experiments/addon_vae_exp2/results/<data>_stage2_mse_mae.csv,
+# seed 42, paper protocol; written by Experiments/addon_vae_exp2/summarize.py.
+ADDON_RESULTS = Path(__file__).resolve().parents[2] / "Experiments" / "addon_vae_exp2" / "results"
+
+
+def _addon_avg_mse(dataset: str) -> dict:
+    """{(variant, model): MSE averaged over horizons}; a variant missing a horizon is left out."""
+    import csv
+    rows = list(csv.DictReader(open(ADDON_RESULTS / f"{dataset}_stage2_mse_mae.csv")))
+    horizons = {(r["model"]): set() for r in rows}
+    for r in rows:
+        if r["variant"] == "Original":
+            horizons[r["model"]].add(r["T"])
+    out = {}
+    for v in {r["variant"] for r in rows}:
+        for m in horizons:
+            vals = {r["T"]: float(r["mse"]) for r in rows if r["variant"] == v and r["model"] == m}
+            if vals and set(vals) == horizons[m]:
+                out[(v, m)] = float(np.mean(list(vals.values())))
+    return out
+
+
+@slide_text
+def fig_vae_addon() -> None:
+    """-dMSE (%) vs. the observation-space original, per dataset x backbone (MSE averaged over the
+    horizons run): frozen AE of the paper, VAE with encode = posterior mean (exp1) and VAE with
+    encode = posterior sample (exp2). Missing bar = variant not run there."""
+    datasets = [("ETTh1", "ETTh1"), ("electricity", "Electricity"), ("traffic", "Traffic")]
+    models = ["DLinear", "iTransformer"]
+    variants = [("Frozen AE", "frozen AE (paper)", LATENT),
+                ("VAE exp1", "VAE, posterior mean", THIRD),
+                ("VAE exp2", "VAE, posterior sample", FOURTH)]
+    groups, vals = [], {v: [] for v, _, _ in variants}
+    for key, name in datasets:
+        avg = _addon_avg_mse(key)
+        for m in models:
+            groups.append(f"{name}\n{m}")
+            base = avg[("Original", m)]
+            for v, _, _ in variants:
+                vals[v].append(reduction(base, avg[(v, m)]) if (v, m) in avg else np.nan)
+    x = np.arange(len(groups))
+    w = 0.26
+    fig, ax = plt.subplots(figsize=(FULL_W, FULL_H))
+    for k, (v, lab, c) in enumerate(variants):
+        ax.bar(x + (k - 1) * w, vals[v], w, color=c, label=lab, edgecolor="white", linewidth=0.8)
+    ax.axhline(0, color=INK, lw=0.8)
+    ax.set_xticks(x, groups)
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylabel("$-\\Delta$MSE vs. original (%)")
+    ax.legend(loc="upper left", handlelength=1.0, ncol=3, frameon=False)
+    lo = np.nanmin([np.nanmin(vals[v]) for v, _, _ in variants])
+    hi = np.nanmax([np.nanmax(vals[v]) for v, _, _ in variants])
+    ax.set_ylim(min(-5, np.floor(lo / 5) * 5), np.ceil(hi / 5) * 5 + 8)
+    save(fig, "vae_addon")
 
 
 if __name__ == "__main__":
@@ -506,7 +786,12 @@ if __name__ == "__main__":
     fig_ae_ablation()
     fig_table_consistency()
     fig_published_vs_reported()
+    fig_latent_structure()
+    fig_latent_dim()
+    fig_perceptual_sensitivity()
+    fig_pred_align()
     fig_system_view()
     fig_optimisation_view()
     fig_system_view_real()
     fig_optimisation_view_real()
+    fig_vae_addon()

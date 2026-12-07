@@ -1,0 +1,35 @@
+% ===================================================================== 03
+% Results, part 1: evaluation setup (opens the Results section). ~2 min
+\section{Results}
+
+\newcommand{\stack}[1]{\begin{tabular}[t]{@{}l@{}}#1\end{tabular}}% names stacked in one cell
+\begin{frame}{Evaluation Setup}
+  \workedby{PR}
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks + 6 backbones\par}
+  \vspace{0.3cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{8.8cm}
+      \begingroup\fontsize{9}{11}\selectfont
+      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4.5pt}
+      \begin{tabular}{@{\hspace{0.15cm}}l r l r@{\hspace{0.15cm}}}
+        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Channels} & \thead{Frequency}
+          & \multicolumn{1}{r}{\color{white}\bfseries Size (train / val / test)} \\
+        ETTh1               &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
+        \altrow ETTh2       &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
+        ETTm1               &   7 & 15 min & 34,465 / 11,521 / 11,521 \\
+        \altrow ETTm2       &   7 & 15 min & 34,465 / 11,521 / 11,521 \\
+        Electricity         & 321 & 1 h    & 18,317 / 2,633 / 5,261 \\
+        \altrow Traffic     & 862 & 1 h    & 12,185 / 1,757 / 3,509 \\
+      \end{tabular}\endgroup\par
+    \column{5.7cm}
+      \begingroup\fontsize{9}{11}\selectfont
+      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4.5pt}
+      \begin{tabular}{@{\hspace{0.15cm}}l l l@{\hspace{0.15cm}}}
+        \headrow \thead{Architecture} & \thead{Classical} & \thead{Recent} \\
+        \textbf{Transformer} & \stack{PatchTST\\iTransformer} & TimeXer \\
+        \altrow \textbf{Linear} & DLinear & \stack{CMoS\\TimeBase} \\
+      \end{tabular}\endgroup\par
+  \end{columns}
+  \vspace{0.5cm}
+  {\fontsize{11}{13}\selectfont\bfseries Lookback $\boldsymbol{L = 720}$,\quad horizons $\boldsymbol{T \in \{96, 192, 336, 720\}}$\par}
+  \end{frame}

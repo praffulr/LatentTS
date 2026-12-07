@@ -5,128 +5,171 @@
 \section{Critical review}
 
 % --------------------------------------------------------------------
-\begin{frame}{Strengths: a simple idea, carefully ablated}
-  \begin{card}{7.25cm}{2.45cm}
-    \cardhead{Simple, backbone-agnostic recipe}
-    \cardtext{Wrap any forecaster with a frozen encoder/decoder; one set of loss weights for 6 backbones and 6 datasets.}
-  \end{card}\hfill
-  \begin{card}{7.25cm}{2.45cm}
-    \cardhead{A useful diagnostic question}
-    \cardtext{``Low error $\neq$ good representation'' gives a concrete lens on what forecasters learn internally.}
-  \end{card}
-
-  \vspace{0.3cm}
-  \begin{card}{7.25cm}{2.45cm}
-    \cardhead{Broad ablations}
-    \cardtext{Loss weights, AE freezing and pre-training, latent vs.\ observation alignment, noise and missing data, latent size.}
-  \end{card}\hfill
-  \begin{card}{7.25cm}{2.45cm}
-    \cardhead{Open and candid}
-    \cardtext{Code and 9 pre-trained AEs released; limitations (surrogate loss, frozen AE, unstructured operator) stated in App.~L.}
-  \end{card}
+% Three strengths side by side, large text (projector). Drawn in one picture so that the
+% headings and the bodies start at the same height in all three cards.
+\newcommand{\nohyph}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+\begin{frame}{Strengths}
   \vfill
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Concern 1: the observation-space baselines look under-tuned}
   \centering
-  \includegraphics[width=11.8cm]{figures/generated/published_vs_reported.pdf}\par
-  \raggedright\vspace{0.1cm}
-  All runs use $L=720$ and one \texttt{d\_model} per dataset for every backbone (Tab.~6). Several \base{Original} scores are 1.2--2.5$\times$ the published ones, and \pro{w/~\latenttsf} still trails the published number in \textbf{all six} cases.
+  \begin{tikzpicture}[
+      hd/.style={anchor=north west,text width=4.15cm,align=left,inner sep=0,
+                 font=\fontsize{13}{15.5}\selectfont\bfseries\color{UniBlue}\nohyph},
+      bd/.style={anchor=north west,text width=4.15cm,align=left,inner sep=0,
+                 font=\fontsize{11}{14}\selectfont\color{Ink}\nohyph}]
+    \foreach \i/\head/\body in {
+      0/{Simple, backbone-agnostic recipe}/{Wrap any forecaster with a frozen encoder and decoder. One set of loss weights for 6 backbones and 6 datasets.},
+      1/{Rigorous ablations}/{Loss weights, frozen vs.\ fine-tuned AutoEncoder, latent vs.\ observation alignment, noise, missing data, latent size.},
+      2/{Mathematically grounded}/{Both losses are motivated by mutual information: $\Lpred$ through a Gaussian likelihood, $\Lalign$ through InfoNCE.}}{
+      \begin{scope}[xshift=\i*5.03cm]
+        \draw[CardLine,fill=white,line width=0.4pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.35);
+        \node[hd] at (0.3,-0.3) {\head};
+        \node[bd] at (0.3,-2.25) {\body};
+      \end{scope}}
+  \end{tikzpicture}
+  \vfill\vfill
+\end{frame}
+
+% Previous strengths slide (four cards), kept for reference:
+% \begin{frame}{Strengths: a simple idea, carefully ablated}
+%   \begin{card}{7.25cm}{2.45cm}
+%     \cardhead{Simple, backbone-agnostic recipe}
+%     \cardtext{Wrap any forecaster with a frozen encoder/decoder; one set of loss weights for 6 backbones and 6 datasets.}
+%   \end{card}\hfill
+%   \begin{card}{7.25cm}{2.45cm}
+%     \cardhead{A useful diagnostic question}
+%     \cardtext{``Low error $\neq$ good representation'' gives a concrete lens on what forecasters learn internally.}
+%   \end{card}
+%
+%   \vspace{0.3cm}
+%   \begin{card}{7.25cm}{2.45cm}
+%     \cardhead{Broad ablations}
+%     \cardtext{Loss weights, AE freezing and pre-training, latent vs.\ observation alignment, noise and missing data, latent size.}
+%   \end{card}\hfill
+%   \begin{card}{7.25cm}{2.45cm}
+%     \cardhead{Open and candid}
+%     \cardtext{Code and 9 pre-trained AEs released; limitations (surrogate loss, frozen AE, unstructured operator) stated by the authors.}
+%   \end{card}
+%   \vfill
+% \end{frame}
+
+% ==================================================================== conceptual concerns
+% Order follows the talk: the evidence for latent chaos, then the method (loss, processing, training).
+\newcommand{\revtext}{\fontsize{10}{13}\selectfont}
+\newcommand{\rstatk}[2]{{\fontsize{19}{21}\selectfont\bfseries #1\par}\vspace{0.08cm}{\fontsize{9.5}{12}\selectfont #2\par}}% black big number
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}% ragged table cells: no stretched word gaps
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 1: Latent Chaos is identified but not quantified}
+  \vspace*{0.15cm}
+  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{\hspace{0.15cm}}L{4.3cm} L{3.9cm} L{4.6cm}@{\hspace{0.15cm}}}
+    \headrow \thead{Property} & \thead{Defined as} & \thead{Measured on baselines?} \\
+    Discontinuous trajectories & $\lVert z_{t+1}-z_t\rVert \gg \lVert x_{t+1}-x_t\rVert$ & 4 settings, t-SNE figures only \\
+    \altrow Unstable neighbourhoods & large local Lipschitz constant & \textbf{never} \\
+    Temporal coherence & structured, predictable transitions & \textbf{never} (TTC only for \latenttsf) \\
+  \end{tabular}\endgroup\par
+  \vspace{0.55cm}
+  {\fontsize{11}{14}\selectfont No chaos score across the 36 settings, and no link from chaos to error.\par}
+  \vspace{0.35cm}
+  {\fontsize{11}{14}\selectfont\bfseries Is less chaos the cause of the gain, or a side effect?\par}
   \vfill
-  \source{Published: \citet{liu2024itransformer,nie2023patchtst,zeng2023dlinear}.}
 \end{frame}
 
-% --------------------------------------------------------------------
-\begin{frame}{\dots and the weaker the baseline, the larger the gain}
+% -------------------------------------------------------------------- Concern 1, part 2 (former Concern 5)
+\begin{frame}{Concern 1: the one number compares distances across spaces}
+  \vspace*{0.1cm}
   \begin{columns}[T,onlytextwidth]
-    \column{7.6cm}
-      \includegraphics[width=7.1cm]{figures/generated/gain_vs_baseline_weakness.pdf}
-    \column{6.7cm}
-      \stat{$-$0.81}{Spearman rank correlation between baseline weakness and gain, 36 settings ($p < 10^{-8}$)}
-      \vspace{0.25cm}
-      \begin{itemize}\setlength{\itemsep}{0.12cm}
-        \item The largest gains ($-47\,\%$, $-50\,\%$) occur where the baseline is 94--142\,\% worse than the best baseline on the same data.
-        \item Baseline errors jump around across horizons, e.g.\ PatchTST on Electricity: 0.214 ($T{=}192$), 0.370 ($T{=}336$), 0.644 ($T{=}720$), a typical sign of failed training.
-      \end{itemize}
-      \vspace{0.1cm}
-      \con{Open question:} does \latenttsf still help a well-tuned baseline?
+    \column{4.6cm}\centering
+      \rstatk{12.94}{observations, 321 per step}
+    \column{0.6cm}\centering
+      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
+    \column{4.6cm}\centering
+      \rstatk{94.03}{iTransformer, 512 features}
+    \column{0.6cm}\centering
+      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
+    \column{4.0cm}\centering
+      \rstatk{9.25}{+ \latenttsf}
   \end{columns}
+  \vspace{0.45cm}
+  \begin{itemize}\setlength{\itemsep}{0.22cm}\revtext
+    \item \textbf{Dimension:} Euclidean distance grows with the number of coordinates; ``normalized'' is never defined.
+    \item \textbf{t-SNE:} keeps neighbours, not distances; spread depends on perplexity and point count ($\approx$5k vs.\ $\approx$25k).
+    \item \textbf{Spaces:} raw inputs vs.\ backbone features vs.\ frozen-encoder states.
+    \item \textbf{Scale-free options:} nearest-neighbour rank of $z_{t+1}$, TTC, trustworthiness. Analysis code not released.
+  \end{itemize}
   \vfill
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Concern 2: the same configuration reports different numbers}
-  \centering
-  \includegraphics[width=11.2cm]{figures/generated/table_consistency.pdf}\par
-  \raggedright\vspace{0.1cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.49\textwidth}
-      \begin{itemize}\setlength{\itemsep}{0.04cm}
-        \item No seeds, standard deviations or significance tests.
-        \item ETTh2 spread (0.363--0.423) exceeds most ETT gains.
-      \end{itemize}
-    \column{0.49\textwidth}
-      \begin{itemize}\setlength{\itemsep}{0.04cm}
-        \item Tab.~13 says all budgets beat the baseline; 60\,\%: 0.2071 vs.\ 0.2006.
-        \item Tab.~15: two baselines for PatchTST/Traffic (0.982, 1.297).
-      \end{itemize}
-  \end{columns}
-  \vfill
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Concern 3: does the ``latent chaos'' evidence compare like with like?}
-  \begin{columns}[T,onlytextwidth]
-    \column{6.4cm}
-      \includegraphics[width=6.4cm]{figures/paper/fig5_paper.png}\par
-      \vspace{0.1cm}
-    \column{8.0cm}
-      \begin{itemize}\setlength{\itemsep}{0.13cm}
-        \item \textbf{Different spaces.} Standard: the backbone's internal tokens. \latenttsf: states from a frozen \emph{point-wise} encoder of the input, so part of the structure is inherited by construction.
-        \item \textbf{Fig.~5:} the \latenttsf spectrum matches the raw-data spectrum peak for peak.
-        \item \textbf{Different point sets:} colour bars reach $\approx$25k vs.\ $\approx$5k time steps (Fig.~1).
-        \item \textbf{Loose metrics:} the ``normalised'' distance is never defined; t-SNE distances are not metric \citep{wattenberg2016tsne}.
-        \item \textbf{Not reproducible yet:} analysis code is not released; the same raw Electricity data has different spectra in Fig.~1 and Fig.~5.
-      \end{itemize}
-  \end{columns}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Concern 4: confounds, theory and attribution}
-  \begin{flagcard}{7.25cm}{2.6cm}
-    \cardhead{Channel mixing for free}
-    \cardtext{PatchTST and DLinear are channel-independent. The AE mixes all $C$ channels into every latent dimension, so part of the gain may simply be cross-channel information. Missing control: a linear (PCA) or random frozen encoder.}
-  \end{flagcard}\hfill
-  \begin{flagcard}{7.25cm}{2.6cm}
-    \cardhead{The MI story is motivation, not proof}
-    \cardtext{Both losses regress onto the same target $\E(Y)$; the cosine term is not a bound. Regression onto a fixed target cannot collapse anyway, so Remark~3.1 adds little.}
-  \end{flagcard}
-
+\begin{frame}{Concern 2: dropping the negatives is asserted, not tested}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering\fontsize{11}{14}\selectfont
+    $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$
+    \quad$\xrightarrow{\text{drop negatives}}$\quad
+    $\Lalign = 1 - \cos(\ZYh, \ZY)$: \textbf{no bound left}
+  \end{infobox}\par
   \vspace{0.3cm}
-  \begin{flagcard}{7.25cm}{2.6cm}
-    \cardhead{Latent-state forecasting is not new}
-    \cardtext{Not discussed or compared: deep state-space models \citep{krishnan2017structured,rangapuram2018deepstate,fraccaro2017kvae}, VRNN \citep{chung2015vrnn}, latent ODEs \citep{rubanova2019latentode}, Koopman models \citep{lusch2018koopman,liu2023koopa}.}
-  \end{flagcard}\hfill
-  \begin{flagcard}{7.25cm}{2.6cm}
-    \cardhead{Reproducibility gaps}
-    \cardtext{Weather is listed (Tab.~4) but never reported. The released \texttt{run\_train.sh} points to AE paths that do not exist. Its \texttt{--step 60} leaves Electricity with 294 training and 87 test windows (stride 1: 17,597 and 5,165).}
-  \end{flagcard}
+  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{\hspace{0.15cm}}L{5.8cm} L{7.8cm}@{\hspace{0.15cm}}}
+    \headrow \thead{Reason given} & \thead{Our objection} \\
+    ``The normalisation is expensive'' & batch 32--256: one $B\times B$ similarity matrix \\
+    \altrow ``Negatives add little'' (SimSiam, BYOL) & shown for image pre-training, not forecasting \\
+    ``A frozen target prevents collapse'' & only excludes a constant output; $\Lpred$ already does \\
+  \end{tabular}\endgroup\par
+  \vspace{0.4cm}
+  {\fontsize{11}{14}\selectfont\bfseries Missing: one ablation, InfoNCE vs.\ cosine.\par}
   \vfill
-  \source{Code: \citet{latenttsf2026code}.}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Verdict: claims versus evidence}
-  \begingroup\fontsize{7.5}{10}\selectfont
-  \renewcommand{\arraystretch}{1.5}
-  \begin{tabular}{@{\hspace{0.15cm}}p{3.3cm} p{7.9cm} p{2.6cm}@{}}
-    \headrow \thead{Claim} & \thead{Evidence in the paper} & \thead{Our verdict} \\
-    \textbf{C1} Latent chaos exists & t-SNE plots and one undefined distance, comparing different spaces and point sets & \con{Partially supported} \\
-    \altrow \textbf{C2} General paradigm & Same recipe improves 6 diverse backbones without tuning & \pro{Supported} \\
-    \textbf{C3} Consistent gains & 35/36 average gains, but under-tuned baselines, no variance, tables disagree & \con{Partially supported} \\
-    \altrow \textbf{C3} Better representations & Higher effective rank and transition consistency, measured on AE states & \con{Partially supported} \\
-    \textbf{Robustness} & Lower MSE under noise and missing values on ETTh1, two backbones & \pro{Supported}, narrow \\
-  \end{tabular}\endgroup
+\begin{frame}{Concern 3: a bottleneck for points, not for sequences}
+  \begin{infobox}{\textwidth}{0pt}
+    \centering\fontsize{11}{14}\selectfont
+    Information bottleneck for forecasting:\quad
+    $\min_{Z}\; I(X_{1:L};\, Z) \;-\; \beta\, I(Z;\, Y_{L+1:L+T})$
+  \end{infobox}\par
+  \vspace{0.3cm}
+  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{\hspace{0.15cm}}L{3.0cm} L{5.0cm} L{5.4cm}@{\hspace{0.15cm}}}
+    \headrow \thead{} & \thead{Sequence bottleneck} & \thead{\latenttsf} \\
+    Encoder input & whole history $X_{1:L}$ & one step: $z_t = \E(x_t)$ \\
+    \altrow What is kept & what predicts the future & what rebuilds $x_t$: $\max I(x_t; z_t)$ \\
+    Compression & $-I(X;Z)$ term & \textbf{none} \\
+    \altrow Targets & the future trajectory & step $t$ matched to step $t$ \\
+  \end{tabular}\endgroup\par
+  \vspace{0.4cm}
+  {\fontsize{11}{14}\selectfont Shuffle the time steps of $X$ and $Y$ together: encoder and losses \textbf{do not change}, so points are i.i.d. \textbf{Sequence structure is left to the backbone, as in observation-space training.}\par}
   \vfill
 \end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Concern 4: states are learned to reconstruct, not to forecast}
+  \vspace*{0.1cm}
+  \begin{infobox}{7.25cm}{3.0cm}
+    {\fontsize{10.5}{13}\selectfont\bfseries Paper: two stages\par}
+    \vspace{0.1cm}
+    {\revtext
+    1.\enspace $\min_{\E,\D}\; \mathcal{L}_{\mathrm{Rec}}$, then freeze\par
+    2.\enspace $\min_{\theta}\; \alpha\Lpred + \beta\Lalign$\par
+    \vspace{0.12cm}
+    States never see the future: chosen to rebuild $x_t$, not to be predictable.\par}
+  \end{infobox}\hfill
+  \begin{infobox}{7.25cm}{3.0cm}
+    {\fontsize{10.5}{13}\selectfont\textbf{Untested: one joint loss}\par}
+    \vspace{0.1cm}
+    {\revtext
+    $\min_{\E,\D,\theta}\; \mathcal{L}_{\mathrm{Rec}} + \alpha\Lpred + \beta\Lalign$\par
+    \vspace{0.12cm}
+    Target $\ZY = \bar{\E}(Y)$ from a slow EMA copy (as in BYOL): still stationary, but states can become predictable.\par}
+  \end{infobox}
+  \vspace{0.4cm}
+  \begin{itemize}\setlength{\itemsep}{0.2cm}\revtext
+    \item The ``fine-tuned AE'' ablation is not this: it adds $\Lperc$ on observations and lets the target drift (11--46\,\% worse).
+    \item The authors themselves list joint encoder--dynamics training as open.
+  \end{itemize}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+% (Concern 5 on distances is now the second slide of Concern 1.)
+

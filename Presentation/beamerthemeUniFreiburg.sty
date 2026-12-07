@@ -44,8 +44,11 @@
 \definecolor{Accent}{HTML}{D2632B}
 \definecolor{Flag}{HTML}{B5173A}
 \definecolor{Ink}{HTML}{000000}
-\definecolor{SubInk}{HTML}{5F6368}
+\definecolor{SubInk}{HTML}{000000}% secondary text is black: grey is unreadable when projected
 \definecolor{RowAlt}{HTML}{EDF1F8}
+% plot colours (viridis samples, see scripts/make_figures.py): LatentTSF and observation space
+\definecolor{VirLatent}{HTML}{355F8D}
+\definecolor{VirObs}{HTML}{7AD151}
 
 \setbeamercolor{normal text}{fg=Ink,bg=white}
 \setbeamercolor{structure}{fg=UniBlue}
@@ -67,8 +70,7 @@
 
 % ---------------------------------------------------------------- fonts
 \setbeamerfont{normal text}{size=\fontsize{8.5}{11.5}\selectfont}
-\setbeamerfont{kicker}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
-\setbeamerfont{frametitle}{size=\fontsize{12}{14}\selectfont,series=\bfseries}
+\setbeamerfont{frametitle}{size=\fontsize{14}{16.5}\selectfont,series=\bfseries}
 \setbeamerfont{footline}{size=\fontsize{5.5}{6.5}\selectfont}
 \setbeamerfont{itemize/enumerate body}{size=\fontsize{8.5}{11.5}\selectfont}
 \setbeamerfont{itemize/enumerate subbody}{size=\fontsize{7.5}{10}\selectfont}
@@ -92,33 +94,30 @@
   \ifUFRownermarks\edef\UFR@tmp{\UFR@framekey}\ifx\UFR@tmp\UFR@ownerkey*\fi\fi}
 \makeatother
 
-% ---------------------------------------------------------------- kicker
-% Default kicker = "<2-digit section no.> · <section name>".
-% Inside the backup part it becomes "Appendix · <section name>".
-% \Kicker{...} overrides it for the next frame title only.
+% ---------------------------------------------------------------- frame title
+% One heading per slide: the title states the point. No section line above it; the section
+% divider slides show where we are.
 \newif\ifUFRappendix
 \newcommand{\UFRsep}{\,\textperiodcentered\,}
-\makeatletter
-\gdef\UFR@kicker{}
-\newcommand{\Kicker}[1]{\gdef\UFR@kicker{#1}}
-\newcommand{\UFR@defaultkicker}{%
-  \ifUFRappendix Appendix\UFRsep\insertsectionhead
-  \else\ifnum\value{section}<10 0\fi\arabic{section}\UFRsep\insertsectionhead\fi}
-% \HookTitle before a frame: no kicker, title centred and blue (opening "hook" slides).
+% \HookTitle before a frame: title centred, larger and blue (opening "hook" slides).
 \newif\ifUFRhook
+% Dark slide (opening questions): inside a group, \UFRdarkslide sets a navy page and white title/footer.
+\definecolor{HookBg}{HTML}{1F2D63}
+\definecolor{HookAnswer}{HTML}{FDE725}% viridis yellow: highest contrast on navy
+\newif\ifUFRdark
+\newcommand{\UFRdarkslide}{\UFRdarktrue
+  \setbeamertemplate{background canvas}{\color{HookBg}\rule{\paperwidth}{\paperheight}}}
 \newcommand{\HookTitle}{\global\UFRhooktrue}
+\makeatletter
 \setbeamertemplate{frametitle}{%
   \vspace*{0.30cm}%
   \ifUFRhook
-    {\centering\usebeamerfont{frametitle}\fontsize{16}{19}\selectfont\color{UniBlue}\insertframetitle\UFR@ownermark\par}%
+    {\centering\usebeamerfont{frametitle}\fontsize{16}{19}\selectfont\ifUFRdark\color{white}\else\color{UniBlue}\fi\insertframetitle\UFR@ownermark\par}%
   \else
-    {\usebeamerfont{kicker}\color{UniBlue}%
-     \ifx\UFR@kicker\@empty\UFR@defaultkicker\else\UFR@kicker\fi\par}%
-    \vspace*{0.05cm}%
     {\usebeamerfont{frametitle}\color{Ink}\insertframetitle\UFR@ownermark\par}%
   \fi
   \vspace*{0.05cm}%
-  \gdef\UFR@kicker{}\global\UFRhookfalse}
+  \global\UFRhookfalse}
 \makeatother
 \addtobeamertemplate{frametitle}{}{\vspace*{0.12cm}}
 
@@ -138,12 +137,25 @@
 \setbeamertemplate{footline}{%
   \usebeamerfont{footline}%
   \hspace*{0.3cm}\begin{minipage}{\dimexpr\paperwidth-0.6cm\relax}
-    {\color{CardLine}\rule{\linewidth}{0.4pt}}\\[0.1cm]
-    \hspace*{0.28cm}{\color{Ink}\bfseries\UFRprogress}\hspace{0.35cm}{\color{Ink}\UFRfootcentre}\hfill
+    \ifUFRdark\colorlet{UFRfootink}{white}\colorlet{UFRfootrule}{UniBlueMid}\else\colorlet{UFRfootink}{Ink}\colorlet{UFRfootrule}{CardLine}\fi
+    {\color{UFRfootrule}\rule{\linewidth}{0.4pt}}\\[0.1cm]
+    \hspace*{0.28cm}{\color{UFRfootink}\bfseries\UFRprogress}\hspace{0.35cm}{\color{UFRfootink}\UFRfootcentre}\hfill
     \ifUFRappendix\hyperlink{bk-overview}{\color{UniBlue}\bfseries$\leftarrow$ Backup overview}\hspace{0.5cm}\fi
-    \raisebox{-0.04cm}{\includegraphics[height=0.24cm]{figures/brand/unifr_wordmark_blue.png}}\hspace*{0.28cm}
+    \raisebox{-0.04cm}{\includegraphics[height=0.24cm]{figures/brand/unifr_wordmark_\ifUFRdark white\else blue\fi.png}}\hspace*{0.28cm}
   \end{minipage}%
   \vspace*{0.22cm}}
+
+% Text-slide helpers (method and theory sections): lead sentence, large display formula,
+% numbered point, centred figure with optional height.
+\newcommand{\lead}[1]{{\fontsize{13}{17}\selectfont\color{Ink}#1\par}}
+\newcommand{\bigmath}[1]{{\fontsize{14}{18}\selectfont\color{Ink}\[#1\]}}
+\newcommand{\point}[2]{%
+  \par\noindent
+  \begin{tabular}{@{}p{1cm}@{}p{\dimexpr\linewidth-1cm\relax}@{}}
+    {\fontsize{20}{22}\selectfont\bfseries\color{UniBlue}#1} &
+    \raggedright\fontsize{14}{18}\selectfont\color{Ink}#2
+  \end{tabular}\par\vspace{0.5cm}}
+\newcommand{\fig}[2][6cm]{{\centering\includegraphics[height=#1]{#2}\par}}
 
 % Backup overview entries: a group heading and a clickable line that jumps to the slide's label
 \newcommand{\bkgroup}[1]{\vspace{0.12cm}{\fontsize{8.5}{10.5}\selectfont\bfseries\color{Ink}#1\par}\vspace{0.03cm}}
@@ -152,7 +164,7 @@
 % Outline ("Today") grid as in the ARL slides: pale big number over a bold blue section title
 \newcommand{\prefaceitem}[2]{%
   \begin{minipage}[t]{0.31\textwidth}
-    {\fontsize{15}{17}\selectfont\bfseries\color{UniBlue!18}#1\par}\vspace{0.04cm}
+    {\fontsize{15}{17}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.04cm}
     {\fontsize{8.5}{10.5}\selectfont\bfseries\color{UniBlue}#2\par}
   \end{minipage}}
 
@@ -246,6 +258,14 @@
   {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.05cm}%
   {\fontsize{7.5}{9.5}\selectfont #2\par}}
 
+% Results slides: one big number + one short line, sized to be read from the back of the room
+\newcommand{\rstat}[2]{%
+  {\fontsize{19}{21}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.08cm}%
+  {\fontsize{9.5}{12}\selectfont #2\par}}
+
+% Results slides: brief caption under a full-width plot (black, readable when projected)
+\newcommand{\rcap}[1]{{\raggedright\fontsize{10}{12.5}\selectfont #1\par}}
+
 % Numbered statements (Takeaways / claims)
 % (tabular p-columns align the first baselines of number and text)
 \newcommand{\numline}[2]{%
@@ -257,9 +277,9 @@
   \end{tabular}\endgroup\par\vspace{0.24cm}}
 
 % Labels in running text
-\newcommand{\pro}[1]{\textcolor{UniBlue}{\bfseries #1}}
+\newcommand{\pro}[1]{\textcolor{VirLatent}{\bfseries #1}}
 \newcommand{\con}[1]{\textcolor{Flag}{\bfseries #1}}
-\newcommand{\base}[1]{\textcolor{Accent}{\bfseries #1}}
+\newcommand{\base}[1]{{\textcolor{VirObs}{\rule{0.6em}{0.6em}}\,\bfseries #1}}% light green is unreadable as text: swatch + black
 
 % Source / citation line under a figure (always present for borrowed content)
 \newcommand{\source}[1]{{\fontsize{7.5}{9}\selectfont\color{Ink}#1\par}}% external references only: black, short
