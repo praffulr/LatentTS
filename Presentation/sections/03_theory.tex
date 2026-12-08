@@ -4,6 +4,18 @@
 % two LatentTSF losses connect to it.
 \section{Theoretical Analysis}
 
+% -------------------------------------------------------------------- information bottleneck picture
+% Image source: Google Images thumbnail (738 x 414 px), retrieved 08.12.2026 from
+%   https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQw1xayDYqCxJK6KPHa48424ru22-l1gQosMN7GoJPOxA&s=10
+% The page that originally published the image is not identified; replace the source line once it is.
+% Saved as figures/web/information_bottleneck.jpg (unchanged).
+\begin{frame}{A good representation is compressed, yet predictive}
+  \vfill
+  \fig[6.2cm]{figures/web/information_bottleneck.jpg}
+  \vfill
+  \source{Image: Google Images; original source not identified.}
+\end{frame}
+
 % --------------------------------------------------------------------
 \begin{frame}{A good representation is compressed, yet predictive}
   \vfill
@@ -79,12 +91,21 @@
   \vfill
 \end{frame}
 
+% Phrase on the left, arrow, explanation of its variables on the right (the two "How it connects" slides)
+\newcommand{\connectrow}[2]{%
+  \par\vspace*{0.45cm}{\centering
+  \begin{tikzpicture}
+    \node[anchor=east, align=right, inner sep=0pt, font=\fontsize{13}{17}\selectfont] at (0,0) {#1};
+    \draw[->, >={Stealth[length=3mm]}, line width=1.3pt, color=UniBlue] (0.35,0) -- (1.55,0);
+    \node[anchor=west, align=left, inner sep=0pt, font=\fontsize{13}{17}\selectfont] at (1.9,0) {#2};
+  \end{tikzpicture}\par}}
+
 % --------------------------------------------------------------------
 \begin{frame}{How it connects to the paper: $\Lpred$}
   \vfill
   \bigmath{\Lpred = \lVert \ZY - \ZYh \rVert_F^2}
   \vspace{0.5cm}
-  \lead{$\Lpred$ is based on $I(\ZY;\ZYh)$: here, $\ZYh$ is the encoding and $\ZY$ is the ``input''.}
+  \connectrow{$\Lpred$ is based on $I(\ZY;\ZYh)$}{$\ZYh$ is the encoding\\$\ZY$ is the ``input''}
   \vfill
 \end{frame}
 
@@ -93,7 +114,7 @@
   \vfill
   \bigmath{\Lalign = 1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}
   \vspace{0.5cm}
-  \lead{$\Lalign$ is based on $I(Y;\ZYh)$: in this case, $\ZYh$ is the encoding and $Y$ is the target.}
+  \connectrow{$\Lalign$ is based on $I(Y;\ZYh)$}{$\ZYh$ is the encoding\\$Y$ is the target}
   \vfill
 \end{frame}
 

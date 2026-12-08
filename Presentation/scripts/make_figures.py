@@ -33,7 +33,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 # Validator (dataviz skill, light mode, all pairs): colour-blind separation passes (worst deutan dE 17.4);
 # its lightness/chroma bands flag viridis's dark and light ends by design, and the light green
 # (OBS) is below 3:1 on white, so every plot using it also has a legend, markers or line styles.
+# Rule on the results slides: OBS (green) only ever means observation space / the plain backbone and
+# LATENT (blue) only ever means latent space / LatentTSF; other series use THIRD, FOURTH or INK.
 LATENT = "#355F8D"    # LatentTSF / latent space
+LATENT_LIGHT = "#9DB2CB"  # LATENT mixed 50 % with white: a partial latent-space variant (e.g. without L_Align)
 OBS = "#7AD151"       # observation space (baseline training, raw observations)
 THIRD = "#1E9C89"     # third series (e.g. an extra loss term, a third variant)
 FOURTH = "#440154"    # fourth series
@@ -173,6 +176,13 @@ RES_W, RES_H = 9.6 * CM, 5.8 * CM   # plot column next to text (review slides)
 FULL_W, FULL_H = 14.3 * CM, 5.4 * CM  # results slides: plot over the whole slide width, caption below
 
 
+def legend_above(fig, handles, labels, ncol=None, **kw) -> None:
+    """Results slides: every legend sits in one row centred ABOVE the plot area (same place on every slide).
+    Observation-space series come first (left), latent / LatentTSF series after them."""
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=ncol or len(labels),
+               frameon=False, handlelength=kw.pop("handlelength", 1.4), columnspacing=kw.pop("columnspacing", 1.6), **kw)
+
+
 def slide_text(fn):
     """Decorator: draw the figure with the large slide text sizes (RESULTS_RC), no gridlines."""
     def wrapped():
@@ -236,7 +246,7 @@ def fig_gain_vs_horizon() -> None:
                    mpl.patches.Patch(color=LATENT, alpha=0.22, label="middle 50 % of backbones")]
         fig.tight_layout(h_pad=0.4, w_pad=0.8, rect=(0.03, 0, 1, 1))
         fig.supylabel("MSE reduction (%)", fontsize=9, x=0.01)
-        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2)
+        legend_above(fig, handles, [h.get_label() for h in handles])
         save(fig, "gain_vs_horizon")
 
 
@@ -271,34 +281,35 @@ def fig_gain_vs_baseline_weakness() -> None:
 # =========================================================== figure 4 =======
 def fig_decoupling() -> None:
     """Table 12 (DLinear, MSE averaged over 4 horizons) as bars of -dMSE (%) vs. plain DLinear (d):
-    positive = lower MSE than DLinear, negative = higher. Left bar: full LatentTSF (a), split into latent
-    space with L_Pred only (b vs d) and what L_Align adds (a vs b). Right bar: L_Align on the observation
-    space (c vs d), drawn below zero where it is worse than DLinear."""
+    positive = lower MSE than DLinear, negative = higher. Three bars per dataset, left to right:
+    L_Align on the observation space (c), latent space with L_Pred only (b), full LatentTSF = latent
+    space with L_Pred + L_Align (a). One legend entry per bar."""
     ds = ["ETTm1", "ETTm2", "ETTh1", "ETTh2", "Electricity"]
     t12 = {  # dataset: (a) full, (b) w/o L_Align, (c) DLinear + L_Align on obs., (d) DLinear
         "ETTh1": (.4197, .4222, .4274, .4275), "ETTh2": (.4225, .4311, .5063, .5004),
         "ETTm1": (.3543, .3562, .3548, .3578), "ETTm2": (.2582, .2634, .2595, .2661),
         "Electricity": (.1820, .1830, .1960, .2006),
     }
-    latent = [reduction(t12[d][3], t12[d][1]) for d in ds]
-    align = [reduction(t12[d][3], t12[d][0]) - l for d, l in zip(ds, latent)]
     obs = [reduction(t12[d][3], t12[d][2]) for d in ds]
+    latent = [reduction(t12[d][3], t12[d][1]) for d in ds]
+    full = [reduction(t12[d][3], t12[d][0]) for d in ds]
     x = np.arange(len(ds))
-    w = 0.36
+    w = 0.26
     with mpl.rc_context(RESULTS_RC):
-        fig, ax = plt.subplots(figsize=(16.9 * CM, FULL_H))
+        fig, ax = plt.subplots(figsize=(FULL_W, FULL_H))
         kw = dict(edgecolor="white", linewidth=0.8)
-        ax.bar(x - w / 2, latent, w, color=LATENT, label="latent space, $\\mathcal{L}_{Pred}$", **kw)
-        ax.bar(x - w / 2, align, w, bottom=latent, color=THIRD, label="+ $\\mathcal{L}_{Align}$", **kw)
-        ax.bar(x + w / 2, obs, w, color=OBS, label="$\\mathcal{L}_{Align}$ on observations", **kw)
+        ax.bar(x - w, obs, w, color=OBS, label="observation space, $\\mathcal{L}_{Align}$", **kw)
+        ax.bar(x, latent, w, color=LATENT_LIGHT, label="latent space, $\\mathcal{L}_{Pred}$", **kw)
+        ax.bar(x + w, full, w, color=LATENT, label="latent space, $\\mathcal{L}_{Pred} + \\mathcal{L}_{Align}$ (LatentTSF)", **kw)
         ax.axhline(0, color=INK, lw=0.8)
         handles, labels = ax.get_legend_handles_labels()
-        ax.legend(handles, labels, loc="upper left", handlelength=1.0)
+        legend_above(fig, handles, labels, handlelength=1.0)
         ax.set_xticks(x, [ds_label(d) for d in ds])
         ax.set_xlabel("dataset (channels), DLinear backbone")
         ax.tick_params(axis="x", length=0)
         ax.set_ylim(-3, 17)
         ax.set_ylabel("$-\\Delta$MSE vs. DLinear (%)")
+        fig.tight_layout()
         save(fig, "decoupling")
 
 
@@ -321,14 +332,15 @@ def fig_latent_dim() -> None:
         ax.set_ylim(0, 1.4)
         ax.set_xlabel("latent dimension D (Traffic, C = 862 channels)")
         ax.set_ylabel("MSE (avg. over T)")
-        ax.legend(loc="upper left", handlelength=1.0)
+        fig.tight_layout()
+        legend_above(fig, *ax.get_legend_handles_labels(), handlelength=1.0)
         save(fig, "latent_dim")
 
 
 # Loss-weight studies (paper Fig. 3 and Fig. 4). Values from notes/paper_results_full.md, sections 4 and 5:
 # Fig. 3 decoded exactly from the PDF's vector paths, Fig. 4 read from the heatmap colours (+-0.001).
 SENS_DATASETS = ["ETTh1", "ETTm1", "Electricity"]
-SENS_BACKBONES = [("iTransformer", FOURTH, "o", "-"), ("CMoS", LATENT, "s", "--"), ("DLinear", THIRD, "^", ":")]
+SENS_BACKBONES = [("iTransformer", FOURTH, "o", "-"), ("CMoS", INK, "s", "--"), ("DLinear", THIRD, "^", ":")]
 PERC_W = [0, 1, 5, 10]
 PERC_MAE = {  # dataset: backbone: MAE at perceptual weight 0 / 1 / 5 / 10 (Fig. 3, left column)
     "ETTh1": {"iTransformer": [.421, .441, .430, .441], "CMoS": [.393, .407, .397, .407], "DLinear": [.404, .419, .400, .419]},
@@ -368,7 +380,7 @@ def fig_perceptual_sensitivity() -> None:
         axes[1].set_xlabel("weight of $\\mathcal{L}_{Perc}$ (0 = off, the default)")
         fig.tight_layout(w_pad=1.0)
         handles, labels = axes[0].get_legend_handles_labels()
-        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=3)
+        legend_above(fig, handles, labels, handlelength=2.2)
         save(fig, "perceptual_sensitivity")
 
 
@@ -440,8 +452,7 @@ def fig_robustness() -> None:
         axes[0, 1].set_yticks([0.42, 0.46, 0.50])
         handles, labels = axes[0, 0].get_legend_handles_labels()
         fig.tight_layout(h_pad=0.4, w_pad=1.0)
-        fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2,
-                   handlelength=1.8, columnspacing=1.6, frameon=False)
+        legend_above(fig, handles, labels, handlelength=1.8)
         save(fig, "robustness")
 
 
@@ -465,7 +476,7 @@ def fig_ae_ablation() -> None:
     x = np.arange(len(settings))
     w = 0.2
     with mpl.rc_context(RESULTS_RC):
-        fig, ax = plt.subplots(figsize=(12.6 * CM, FULL_H))
+        fig, ax = plt.subplots(figsize=(FULL_W, FULL_H))
         kw = dict(edgecolor="white", linewidth=0.8)
         series = [(original, OBS, "no AE"),
                   (frozen, LATENT, "frozen pre-trained AE"),
@@ -478,7 +489,8 @@ def fig_ae_ablation() -> None:
         ax.set_ylabel("MSE (avg. over T)")
         ax.set_xlabel("backbone / dataset")
         ax.set_ylim(0, 0.9)
-        ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), ncol=1, handlelength=1.0)
+        fig.tight_layout()
+        legend_above(fig, *ax.get_legend_handles_labels(), handlelength=1.0, columnspacing=1.2)
         save(fig, "ae_ablation")
 
 
@@ -570,161 +582,8 @@ def fig_latent_structure() -> None:
             ax.set_xlabel("dataset")
         handles, labels = axes[0].get_legend_handles_labels()
         fig.tight_layout(w_pad=1.0)
-        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=2)
+        legend_above(fig, handles, labels)
         save(fig, "latent_structure")
-
-
-# ------------------------------------------------------------- motivation ---
-# Illustrations with synthetic signals (not paper data) for the two "Why Latent Chaos?" slides.
-
-def fig_system_view() -> None:
-    """Two different hidden state trajectories (a circle and a figure-eight) share the first
-    coordinate, so they project to the SAME observation x_t = h(s_t) + eps with h(s) = s_1:
-    fitting x cannot identify the state dynamics."""
-    rng = np.random.default_rng(0)
-    t = np.arange(240)
-    r = 1 + 0.25 * np.sin(2 * np.pi * t / 240)
-    ang = 2 * np.pi * t / 24
-    s_a = np.stack([r * np.cos(ang), r * np.sin(ang)])
-    s_b = np.stack([r * np.cos(ang), 0.6 * np.sin(2 * ang)])
-    x = s_a[0] + 0.08 * rng.standard_normal(t.size)
-
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=(13.0 * CM, 4.6 * CM),
-                                 gridspec_kw={"width_ratios": [1, 1.9], "wspace": 0.45})
-    n = 25  # one cycle keeps the direction readable
-    for s, c, lab in ((s_a, LATENT, "state path A"), (s_b, OBS, "state path B")):
-        a0.plot(s[0, :n], s[1, :n], color=c, lw=1.4, label=lab)
-        for k in (2, 9, 16):
-            a0.annotate("", xy=(s[0, k + 1], s[1, k + 1]), xytext=(s[0, k], s[1, k]),
-                        arrowprops=dict(arrowstyle="-|>", color=c, lw=1.2, mutation_scale=9))
-    a0.set_aspect("equal")
-    a0.set_xlabel("$s_1$"); a0.set_ylabel("$s_2$")
-    a0.set_title("hidden state $s_t$ (unobserved)")
-    a0.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=1)
-    a0.set_xticks([-1, 0, 1]); a0.set_yticks([-1, 0, 1])
-
-    a1.plot(t[:120], x[:120], color=INK, lw=0.9, label="observed $x_t$")
-    a1.plot(t[:120], s_a[0, :120], color=LATENT, lw=1.6, ls="-", label="$h(s_t)$, path A")
-    a1.plot(t[:120], s_b[0, :120], color=OBS, lw=1.8, ls=(0, (3, 2)), label="$h(s_t)$, path B")
-    a1.set_xlabel("time step $t$"); a1.set_ylabel("$x_t$")
-    a1.set_title("observation $x_t = h(s_t) + \\varepsilon_t$, identical for A and B")
-    a1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=3)
-    save(fig, "motivation_system_view")
-
-
-def fig_optimisation_view() -> None:
-    """A forecast with coherent dynamics and the SAME errors shuffled in time:
-    identical MSE (same multiset of errors), very different temporal structure."""
-    rng = np.random.default_rng(1)
-    t = np.arange(96)
-    y = np.sin(2 * np.pi * t / 24) + 0.35 * np.sin(2 * np.pi * t / 8 + 0.6)
-    err = 0.35 * np.sin(2 * np.pi * (t + 3) / 24) + 0.12          # smooth, structured error
-    pred_a = y + err
-    pred_b = y + rng.permutation(err)                               # same errors, shuffled in time
-    mse = lambda p: float(np.mean((p - y) ** 2))
-    assert abs(mse(pred_a) - mse(pred_b)) < 1e-12
-
-    fig, ax = plt.subplots(figsize=(13.0 * CM, 4.6 * CM))
-    ax.plot(t, y, color=INK, lw=1.2, label="target $x_t$")
-    ax.plot(t, pred_a, color=LATENT, lw=1.6, label=f"forecast A: coherent dynamics (MSE {mse(pred_a):.3f})")
-    ax.plot(t, pred_b, color=OBS, lw=1.8, label=f"forecast B: same errors, shuffled in time (MSE {mse(pred_b):.3f})")
-    ax.set_xlabel("forecast step $t$"); ax.set_ylabel("value")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
-    save(fig, "motivation_optimisation_view")
-
-
-# Real-data versions (ETTh1, z-scored with train statistics as in the authors' loader:
-# train = first 12 x 30 x 24 hours, test starts after 16 months).
-ETTH1 = Path(__file__).resolve().parents[2] / "Experiments" / "data" / "ETT-small" / "ETTh1.csv"
-
-
-def _etth1():
-    import pandas as pd
-    df = pd.read_csv(ETTH1, parse_dates=["date"])
-    n_tr = 12 * 30 * 24
-    x = df.iloc[:, 1:].to_numpy(float)
-    z = (x - x[:n_tr].mean(0)) / x[:n_tr].std(0)
-    return df, z, n_tr
-
-
-# Shared layout of the two real-data motivation figures (slides "Why Latent Chaos?"): same size, two equal panels.
-REAL_FIGSIZE = (14.3 * CM, 5.0 * CM)
-REAL_GRID = {"width_ratios": [1, 1], "wspace": 0.28}
-REAL_MARGINS = dict(left=0.08, right=0.99, bottom=0.38, top=0.88)
-
-
-@slide_text
-def fig_system_view_real() -> None:
-    """ETTh1: two days whose observed oil temperature (OT) curves nearly coincide while the six
-    load channels (a proxy for the rest of the system state) differ strongly. The pair is found
-    by search over all training-set days: OT RMSE < 0.12, maximal load RMSE / OT RMSE."""
-    df, z, n_tr = _etth1()
-    starts = [i for i in range(n_tr - 24) if df.date[i].hour == 0]
-    ot = np.stack([z[i:i + 24, 6] for i in starts])
-    load = np.stack([z[i:i + 24, :6] for i in starts])
-    best = None
-    for a in range(len(starts)):
-        d_ot = np.sqrt(((ot - ot[a]) ** 2).mean(1))
-        d_ld = np.sqrt(((load - load[a]) ** 2).mean((1, 2)))
-        for b in range(a + 1, len(starts)):
-            if d_ot[b] < 0.12 and (best is None or d_ld[b] / d_ot[b] > best[0]):
-                best = (d_ld[b] / d_ot[b], a, b, d_ot[b], d_ld[b])
-    _, a, b, d_ot, d_ld = best
-    ia, ib = starts[a], starts[b]
-    # PCA of the six load channels (fit on the training split) for a 2-D view of the "state"
-    L = z[:n_tr, :6]
-    _, _, vt = np.linalg.svd(L - L.mean(0), full_matrices=False)
-    proj = lambda i: (z[i:i + 24, :6] - L.mean(0)) @ vt[:2].T
-    la, lb = df.date[ia].strftime("%d %b %Y"), df.date[ib].strftime("%d %b %Y")
-
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=REAL_FIGSIZE, gridspec_kw=REAL_GRID)
-    for i, c, lab in ((ia, LATENT, la), (ib, OBS, lb)):
-        q = proj(i)
-        a0.plot(q[:, 0], q[:, 1], color=c, lw=1.4, marker="o", ms=1.8, label=lab)
-        a0.plot(q[0, 0], q[0, 1], marker="s", color=c, ms=4)
-    a0.set_xlabel("load PC 1"); a0.set_ylabel("load PC 2")
-    a0.set_title(f"state: 6 loads (PCA), RMSE {d_ld:.2f}")
-    h = np.arange(24)
-    a1.plot(h, z[ia:ia + 24, 6], color=LATENT, lw=1.6, label=la)
-    a1.plot(h, z[ib:ib + 24, 6], color=OBS, lw=1.8, ls=(0, (3, 2)), label=lb)
-    a1.set_xlabel("hour of day"); a1.set_ylabel("OT (z-score)")
-    a1.set_title(f"observed OT, RMSE {d_ot:.2f}")
-    a1.legend(loc="upper center", bbox_to_anchor=(-0.14, -0.3), ncol=2, frameon=False, columnspacing=1.5)
-    fig.subplots_adjust(**REAL_MARGINS)
-    save(fig, "motivation_system_view_real")
-
-
-@slide_text
-def fig_optimisation_view_real() -> None:
-    """ETTh1 test split, OT, 96 h: forecast A = seasonal naive (value 24 h earlier);
-    forecast B = the same errors, permuted in time -> identical MSE."""
-    df, z, n_tr = _etth1()
-    t0 = n_tr + 4 * 30 * 24
-    while df.date[t0].hour != 0:
-        t0 += 1
-    y = z[t0:t0 + 96, 6]
-    pred_a = z[t0 - 24:t0 + 72, 6]
-    err = pred_a - y
-    pred_b = y + np.random.default_rng(1).permutation(err)
-    mse = lambda p: float(np.mean((p - y) ** 2))
-    assert abs(mse(pred_a) - mse(pred_b)) < 1e-12
-    t = np.arange(96)
-    fig, (a0, a1) = plt.subplots(1, 2, figsize=REAL_FIGSIZE, gridspec_kw=REAL_GRID)
-    # left: the per-step errors of A and B (same values, different order -> same MSE)
-    a0.axhline(0, color=INK, lw=0.6)
-    a0.plot(t, pred_a - y, color=LATENT, lw=1.4, label="A")
-    a0.plot(t, pred_b - y, color=OBS, lw=1.6, label="B")
-    a0.set_xlabel("forecast step $t$ (hours)"); a0.set_ylabel("error $\\hat{x}_t - x_t$")
-    a0.set_title(f"errors, MSE {mse(pred_a):.3f} each")
-    # right: target and both forecasts
-    a1.plot(t, y, color=INK, lw=1.3, label="target (OT)")
-    a1.plot(t, pred_a, color=LATENT, lw=1.6, label="A: seasonal naive")
-    a1.plot(t, pred_b, color=OBS, lw=1.8, label="B: A's errors shuffled")
-    a1.set_xlabel("forecast step $t$ (hours)"); a1.set_ylabel("OT (z-score)")
-    a1.set_title("forecasts")
-    a1.legend(loc="upper center", bbox_to_anchor=(-0.14, -0.3), ncol=3, frameon=False, columnspacing=1.5, handlelength=1.4)
-    fig.subplots_adjust(**REAL_MARGINS)
-    save(fig, "motivation_optimisation_view_real")
 
 
 # ============================================================ add-on =======
@@ -784,6 +643,47 @@ def fig_vae_addon() -> None:
     save(fig, "vae_addon")
 
 
+# Add-on 3: structure of the latent spaces. Fill ONLY with numbers from our own runs, computed with one
+# script for every encoder (effective rank: Roy & Vetterli 2007; TTC: mean cosine of consecutive states).
+# Key: (dataset, encoder) -> (effective rank, TTC). Missing entries are drawn as "results pending".
+ADDON_STRUCTURE: dict = {
+    # ("ETTh1", "observations"): (..., ...),
+}
+
+
+def fig_addon_structure() -> None:
+    """Add-on 3: effective rank and TTC of observations vs. the states of the paper's AE, the VAE and the
+    VRNN, laid out like the latent-structure figure of the results section."""
+    ds = ["ETTh1", "Electricity"]
+    enc = [("observations", OBS), ("AE (paper)", LATENT), ("VAE", THIRD), ("VRNN", FOURTH)]
+    x = np.arange(len(ds))
+    w = 0.2
+    with mpl.rc_context(RESULTS_RC):
+        fig, axes = plt.subplots(1, 2, figsize=(15.2 * CM, 4.85 * CM))
+        kw = dict(edgecolor="white", linewidth=0.8)
+        for j, (ax, ylab) in enumerate([(axes[0], "effective rank"), (axes[1], "TTC (cosine)")]):
+            any_bar = False
+            for k, (e, c) in enumerate(enc):
+                vals = [ADDON_STRUCTURE.get((d, e), (np.nan, np.nan))[j] for d in ds]
+                any_bar |= not all(np.isnan(vals))
+                ax.bar(x + (k - 1.5) * w, vals, w, color=c, label=e, **kw)
+            ax.set_xticks(x, ds)
+            ax.set_xlim(-0.6, len(ds) - 0.4)
+            ax.tick_params(axis="x", length=0)
+            ax.set_ylabel(ylab)
+            ax.set_xlabel("dataset")
+            if j == 1:
+                ax.set_ylim(0, 1.0)
+            if not any_bar:
+                ax.set_yticks([])
+                ax.text(0.5, 0.55, "results pending", transform=ax.transAxes, ha="center", va="center",
+                        color=INK, fontsize=10, fontweight="bold")
+        handles = [mpl.patches.Patch(color=c, label=e) for e, c in enc]
+        fig.tight_layout(w_pad=1.0)
+        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4)
+        save(fig, "addon_structure")
+
+
 if __name__ == "__main__":
     fig_gain_heatmap()
     fig_gain_vs_horizon()
@@ -797,8 +697,7 @@ if __name__ == "__main__":
     fig_latent_dim()
     fig_perceptual_sensitivity()
     fig_pred_align()
-    fig_system_view()
-    fig_optimisation_view()
-    fig_system_view_real()
-    fig_optimisation_view_real()
+    import make_motivation_figures   # the two "Why Latent Chaos?" charts (ETTh1 + synthetic)
+    make_motivation_figures.main()
     fig_vae_addon()
+    fig_addon_structure()

@@ -1,31 +1,84 @@
 % ===================================================================== 06
-% Add-on (graded). ~5 min. Add-on 1: a VAE instead of the frozen AE (Experiments/addon_vae_exp1,
-% addon_vae_exp2). Add-on 2: a VRNN as the state space (not run yet: \pending{} placeholder;
-% never fill it with guesses).
+% Add-on (graded). Three parts:
+%   1. Latent Chaos on unseen, higher-dimensional datasets (PatchTST, iTransformer)
+%   2. Same datasets: best latent backbone vs. zero-shot foundation models (MAE)
+%   3. Other autoencoders (VAE: Experiments/addon_vae_exp1/2; VRNN): effective rank and TTC
+% Results that do not exist yet are "--" cells or \pending{} boxes; never fill them with guesses.
 \section{Our add-on}
+\newcommand{\pend}{--}% empty result cell, filled from our runs only
+\newcommand{\addonhead}[2]{{\fontsize{20}{22}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.12cm}{\fontsize{11}{13.5}\selectfont\bfseries #2\par}\vspace{0.12cm}}
 
 % --------------------------------------------------------------------
-\begin{frame}{Our add-on: probabilistic and temporal latent states}
-  \vspace{0.2cm}
-  \begin{infobox}{7.25cm}{3.6cm}
-    {\fontsize{11}{13}\selectfont\bfseries\color{UniBlue}Add-on 1\par}\vspace{0.08cm}
-    \cardhead{Variational AutoEncoder instead of the AutoEncoder}
-    \cardtext{Replace the frozen, deterministic AutoEncoder by a VAE \citep{kingma2014vae}: every state becomes a distribution $q(z_t\mid x_t)$.}
-    \cardtext{Run on ETTh1, Electricity and Traffic with DLinear and iTransformer.}
-  \end{infobox}\hfill
-  \begin{card}{7.25cm}{3.6cm}
-    {\fontsize{11}{13}\selectfont\bfseries\color{UniBlue}Add-on 2\par}\vspace{0.08cm}
-    \cardhead{Variational RNN as the state space}
-    \cardtext{Replace the point-wise encoder by a VRNN \citep{chung2015vrnn}: states carry temporal context through a recurrent hidden state.}
-    \cardtext{Addresses the point-wise encoder of Stage~1.}
+\begin{frame}{Our add-on: three questions}
+  \vspace*{0.3cm}
+  \begin{card}{4.75cm}{4.3cm}
+    \addonhead{1}{Latent Chaos on unseen data?}
+    {\fontsize{10}{13}\selectfont PatchTST, iTransformer on 3 new high-dimensional datasets\par}
+  \end{card}\hfill
+  \begin{card}{4.75cm}{4.3cm}
+    \addonhead{2}{Latent space vs.\ foundation models?}
+    {\fontsize{10}{13}\selectfont Best latent backbone vs.\ zero-shot Chronos models (MAE)\par}
+  \end{card}\hfill
+  \begin{card}{4.75cm}{4.3cm}
+    \addonhead{3}{Other autoencoders?}
+    {\fontsize{10}{13}\selectfont VAE and VRNN states: effective rank and TTC\par}
   \end{card}
-  \vfill
-  \lead{Stage~2 is unchanged in both: same backbones, $\Lpred + \Lalign$, paper hyperparameters.}
   \vfill
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Add-on 1: a VAE replaces the frozen AutoEncoder}
+\begin{frame}{Add-on 1: does Latent Chaos appear on unseen datasets?}
+  \vspace*{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{8.2cm}
+      {\fontsize{11}{14}\selectfont
+      \textbf{Backbones:} PatchTST, iTransformer\par\vspace{0.12cm}
+      \textbf{Data:} 3 new high-dimensional datasets\par\vspace{0.12cm}
+      \textbf{Compare:} observations, standard, \latenttsf\par}
+    \column{6.1cm}
+      \begin{infobox}{6.1cm}{0pt}
+        \centering
+        {\fontsize{10}{12}\selectfont\bfseries Scale-free adjacent distance\par}\vspace{0.1cm}
+        {\fontsize{11}{14}\selectfont $\displaystyle \bar{d} = \frac{\mathbb{E}_t\,\lVert z_{t+1}-z_t\rVert}{\mathbb{E}_{t,s}\,\lVert z_t - z_s\rVert}$\par}
+      \end{infobox}
+  \end{columns}
+  \vspace{0.4cm}
+  \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{\hspace{0.15cm}}l r c c c c c@{\hspace{0.15cm}}}
+    \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries $C$} & \thead{Observations}
+      & \thead{PatchTST} & \thead{+ \latenttsf} & \thead{iTransformer} & \thead{+ \latenttsf} \\
+    Dataset 1 & \pend & \pend & \pend & \pend & \pend & \pend \\
+    \altrow Dataset 2 & \pend & \pend & \pend & \pend & \pend & \pend \\
+    Dataset 3 & \pend & \pend & \pend & \pend & \pend & \pend \\
+  \end{tabular}\endgroup\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont $\bar{d}$ per space; lower = smoother trajectory.\par}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Add-on 2: latent space vs.\ foundation models}
+  \vspace*{0.1cm}
+  {\fontsize{11}{14}\selectfont
+  \textbf{Same 3 datasets}, same test windows and horizons\par\vspace{0.12cm}
+  \textbf{Latent:} best of PatchTST / iTransformer + \latenttsf, trained per dataset\par\vspace{0.12cm}
+  \textbf{Foundation models:} pretrained, zero-shot, no training on these datasets\par}
+  \vspace{0.4cm}
+  \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{\hspace{0.15cm}}l c c c c@{\hspace{0.15cm}}}
+    \headrow \thead{MAE} & \thead{Best latent backbone} & \thead{Chronos} & \thead{Chronos-Bolt} & \thead{Chronos-2} \\
+    Dataset 1 & \pend & \pend & \pend & \pend \\
+    \altrow Dataset 2 & \pend & \pend & \pend & \pend \\
+    Dataset 3 & \pend & \pend & \pend & \pend \\
+  \end{tabular}\endgroup\par
+  \vspace{0.35cm}
+  {\fontsize{11}{14}\selectfont\bfseries Does training in latent space still beat zero-shot forecasting?\par}
+  \vfill
+  \source{Chronos, Chronos-Bolt \citep{ansari2024chronos}; Chronos-2 \citep{ansari2025chronos2}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Add-on 3: a VAE replaces the frozen AutoEncoder}
   \lead{Stage~1: same widths and decoder as the paper's AutoEncoder, plus a variance head and a KL term:}
   \vspace{0.1cm}
   \vspace{-0.15cm}
@@ -46,7 +99,7 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{A sampled VAE helps iTransformer most on Electricity and Traffic}
+\begin{frame}{Add-on 3: a sampled VAE helps iTransformer most on Electricity and Traffic}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/vae_addon.pdf}\par
   \vspace{0.15cm}
@@ -57,7 +110,7 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Add-on 2: giving the state space its own dynamics with a VRNN}
+\begin{frame}{Add-on 3: a VRNN gives the states their own dynamics}
   \begin{columns}[T,onlytextwidth]
     \column{7.4cm}
       \begin{infobox}{7.4cm}{0pt}
@@ -82,7 +135,39 @@
   \end{columns}
 \end{frame}
 
+% --------------------------------------------------------------------
+\begin{frame}{Add-on 3: are VAE and VRNN states better structured?}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/addon_structure.pdf}\par
+  \vspace{0.15cm}
+  \raggedright
+  {\fontsize{10}{13}\selectfont \textbf{Effective rank:} how many directions the states use.\quad \textbf{TTC:} cosine of consecutive states.\par}
+  \vfill
+  \source{Effective rank: \citet{roy2007effrank}.}
+\end{frame}
+
 % ===================================================================== previous add-on slides
+% Overview slide of the VAE/VRNN-only add-on (replaced by the three-question overview):
+% % --------------------------------------------------------------------
+% \begin{frame}{Our add-on: probabilistic and temporal latent states}
+%   \vspace{0.2cm}
+%   \begin{infobox}{7.25cm}{3.6cm}
+%     {\fontsize{11}{13}\selectfont\bfseries\color{UniBlue}Add-on 1\par}\vspace{0.08cm}
+%     \cardhead{Variational AutoEncoder instead of the AutoEncoder}
+%     \cardtext{Replace the frozen, deterministic AutoEncoder by a VAE \citep{kingma2014vae}: every state becomes a distribution $q(z_t\mid x_t)$.}
+%     \cardtext{Run on ETTh1, Electricity and Traffic with DLinear and iTransformer.}
+%   \end{infobox}\hfill
+%   \begin{card}{7.25cm}{3.6cm}
+%     {\fontsize{11}{13}\selectfont\bfseries\color{UniBlue}Add-on 2\par}\vspace{0.08cm}
+%     \cardhead{Variational RNN as the state space}
+%     \cardtext{Replace the point-wise encoder by a VRNN \citep{chung2015vrnn}: states carry temporal context through a recurrent hidden state.}
+%     \cardtext{Addresses the point-wise encoder of Stage~1.}
+%   \end{card}
+%   \vfill
+%   \lead{Stage~2 is unchanged in both: same backbones, $\Lpred + \Lalign$, paper hyperparameters.}
+%   \vfill
+% \end{frame}
+%
 % Commented out: the earlier plan with parts A (latent chaos on other domains), B (VAE vs.
 % alignment, variants V0-V5) and C (VRNN).
 %

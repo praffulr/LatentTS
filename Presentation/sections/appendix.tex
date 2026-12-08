@@ -25,6 +25,9 @@
       \bkitem{bk-latdim}{Latent dimension sweep (Tab.~15)}
     \column{0.48\textwidth}
       \bkgroup{Review details}
+      \bkitem{bk-chaosdefs}{Latent Chaos: defined, but measured only in figures}
+      \bkitem{bk-distance}{The one chaos number compares distances across spaces}
+      \bkitem{bk-joint}{States are learned to reconstruct, not to forecast}
       \bkitem{bk-baselines}{Published baselines we compare against}
       \bkitem{bk-codediff}{Paper vs.\ released code: differences we found}
       \bkgroup{Add-on details}
@@ -309,6 +312,75 @@
 
 % ===================================================================== review
 \section{Review details}
+
+% Former main-talk concern slides (moved here when the review was cut to three concerns)
+\begin{frame}[label=bk-chaosdefs]{Latent Chaos: defined, but measured only in figures}
+  \vspace*{0.15cm}
+  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{\hspace{0.15cm}}L{4.3cm} L{3.9cm} L{4.6cm}@{\hspace{0.15cm}}}
+    \headrow \thead{Property} & \thead{Defined as} & \thead{Measured on baselines?} \\
+    Discontinuous trajectories & $\lVert z_{t+1}-z_t\rVert \gg \lVert x_{t+1}-x_t\rVert$ & 4 settings, t-SNE figures only \\
+    \altrow Unstable neighbourhoods & large local Lipschitz constant & \textbf{never} \\
+    Temporal coherence & structured, predictable transitions & \textbf{never} (TTC only for \latenttsf) \\
+  \end{tabular}\endgroup\par
+  \vspace{0.55cm}
+  {\fontsize{11}{14}\selectfont No chaos score across the 36 settings, and no link from chaos to error.\par}
+  \vspace{0.35cm}
+  {\fontsize{11}{14}\selectfont\bfseries Is less chaos the cause of the gain, or a side effect?\par}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-distance]{The one chaos number compares distances across spaces}
+  \vspace*{0.1cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{4.6cm}\centering
+      \rstatk{12.94}{observations, 321 per step}
+    \column{0.6cm}\centering
+      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
+    \column{4.6cm}\centering
+      \rstatk{94.03}{iTransformer, 512 features}
+    \column{0.6cm}\centering
+      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
+    \column{4.0cm}\centering
+      \rstatk{9.25}{+ \latenttsf}
+  \end{columns}
+  \vspace{0.45cm}
+  \begin{itemize}\setlength{\itemsep}{0.22cm}\revtext
+    \item \textbf{Dimension:} Euclidean distance grows with the number of coordinates; ``normalized'' is never defined.
+    \item \textbf{t-SNE:} keeps neighbours, not distances; spread depends on perplexity and point count ($\approx$5k vs.\ $\approx$25k).
+    \item \textbf{Spaces:} raw inputs vs.\ backbone features vs.\ frozen-encoder states.
+    \item \textbf{Scale-free options:} nearest-neighbour rank of $z_{t+1}$, TTC, trustworthiness. Analysis code not released.
+  \end{itemize}
+  \vfill
+\end{frame}
+
+\begin{frame}[label=bk-joint]{States are learned to reconstruct, not to forecast}
+  \vspace*{0.1cm}
+  \begin{infobox}{7.25cm}{3.0cm}
+    {\fontsize{10.5}{13}\selectfont\bfseries Paper: two stages\par}
+    \vspace{0.1cm}
+    {\revtext
+    1.\enspace $\min_{\E,\D}\; \mathcal{L}_{\mathrm{Rec}}$, then freeze\par
+    2.\enspace $\min_{\theta}\; \alpha\Lpred + \beta\Lalign$\par
+    \vspace{0.12cm}
+    States never see the future: chosen to rebuild $x_t$, not to be predictable.\par}
+  \end{infobox}\hfill
+  \begin{infobox}{7.25cm}{3.0cm}
+    {\fontsize{10.5}{13}\selectfont\textbf{Untested: one joint loss}\par}
+    \vspace{0.1cm}
+    {\revtext
+    $\min_{\E,\D,\theta}\; \mathcal{L}_{\mathrm{Rec}} + \alpha\Lpred + \beta\Lalign$\par
+    \vspace{0.12cm}
+    Target $\ZY = \bar{\E}(Y)$ from a slow EMA copy (as in BYOL): still stationary, but states can become predictable.\par}
+  \end{infobox}
+  \vspace{0.4cm}
+  \begin{itemize}\setlength{\itemsep}{0.2cm}\revtext
+    \item The ``fine-tuned AE'' ablation is not this: it adds $\Lperc$ on observations and lets the target drift (11--46\,\% worse).
+    \item The authors themselves list joint encoder--dynamics training as open.
+  \end{itemize}
+  \vfill
+\end{frame}
 
 \begin{frame}[label=bk-baselines]{Published baselines we compare against}
   \begingroup\fontsize{7.3}{9.5}\selectfont

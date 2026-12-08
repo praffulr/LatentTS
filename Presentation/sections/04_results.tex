@@ -1,19 +1,19 @@
 % ===================================================================== 04
-% Results, part 2: as the paper reports them (we re-plot the tables). ~6 min
-\section{Results}
+% Experimental Analysis: results as the paper reports them (we re-plot the tables). ~6 min
+\section{Experimental Analysis}
 
 % -------------------------------------------------------------------- evaluation setup
 \newcommand{\stack}[1]{\begin{tabular}[t]{@{}l@{}}#1\end{tabular}}% names stacked in one cell
 \begin{frame}{Evaluation Setup}
   \vspace*{0pt}% stops beamer from reading the next {...} as a subtitle
-  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks + 6 backbones\par}
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks + 6 TSF backbones\par}
   \vspace{0.3cm}
   \begin{columns}[T,onlytextwidth]
-    \column{8.8cm}
-      \begingroup\fontsize{9}{11}\selectfont
-      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4.5pt}
-      \begin{tabular}{@{\hspace{0.15cm}}l r l r@{\hspace{0.15cm}}}
-        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Channels} & \thead{Frequency}
+    \column{7.35cm}
+      \begingroup\fontsize{8.5}{10.5}\selectfont
+      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{\hspace{0.1cm}}l r l r@{\hspace{0.1cm}}}
+        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Channels} & \thead{Freq.}
           & \multicolumn{1}{r}{\color{white}\bfseries Size (train / val / test)} \\
         ETTh1               &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
         \altrow ETTh2       &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
@@ -22,13 +22,19 @@
         Electricity         & 321 & 1 h    & 18,317 / 2,633 / 5,261 \\
         \altrow Traffic     & 862 & 1 h    & 12,185 / 1,757 / 3,509 \\
       \end{tabular}\endgroup\par
-    \column{5.7cm}
-      \begingroup\fontsize{9}{11}\selectfont
-      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{4.5pt}
-      \begin{tabular}{@{\hspace{0.15cm}}l l l@{\hspace{0.15cm}}}
-        \headrow \thead{Architecture} & \thead{Classical} & \thead{Recent} \\
-        \textbf{Transformer} & \stack{PatchTST\\iTransformer} & TimeXer \\
-        \altrow \textbf{Linear} & DLinear & \stack{CMoS\\TimeBase} \\
+    \column{7.15cm}
+      % One row per TSF backbone; type and key idea from App. D.2 of the paper.
+      % PatchTST, iTransformer, DLinear: the paper's classical backbones; TimeXer, CMoS, TimeBase: its "latest" ones.
+      \begingroup\fontsize{8.5}{10.5}\selectfont
+      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{\hspace{0.1cm}}l l l@{\hspace{0.1cm}}}
+        \headrow \thead{TSF backbone} & \thead{Type} & \thead{Key idea} \\
+        PatchTST              & Transformer & patches per channel \\
+        \altrow iTransformer  & Transformer & one token per variable \\
+        TimeXer               & Transformer & + exogenous variables \\
+        \altrow DLinear       & Linear      & trend + remainder \\
+        CMoS                  & Linear      & chunk-wise correlations \\
+        \altrow TimeBase      & Linear      & low-rank basis \\
       \end{tabular}\endgroup\par
   \end{columns}
   \vspace{0.5cm}
@@ -64,24 +70,6 @@
   \vfill
 \end{frame}
 
-% -------------------------------------------------------------------- Tab. 2, 8, 9, 10
-\begin{frame}{A frozen, pre-trained AutoEncoder is essential}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/ae_ablation.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Tab. 14
-\begin{frame}{More robust to corrupted inputs}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/robustness.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
-  \vfill
-\end{frame}
-
 % -------------------------------------------------------------------- Tab. 3 / 11
 \begin{frame}{Latent states are not a relabelled copy of the observations}
   \centering
@@ -97,6 +85,24 @@
   \includegraphics[width=\linewidth]{figures/generated/latent_dim.pdf}\par
   \vspace{0.15cm}
   % \rcap{Only two settings reported (D $>$ 862 ran out of GPU memory). D $=$ 512: 0.982 $\rightarrow$ 0.786 ($-$20\,\%). D $=$ 862: 1.297 $\rightarrow$ 1.084 ($-$16\,\%). The baseline differs between the two rows.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 2, 8, 9, 10
+\begin{frame}{A frozen, pre-trained AutoEncoder is essential}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/ae_ablation.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 14
+\begin{frame}{More robust to corrupted inputs}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/robustness.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
   \vfill
 \end{frame}
 

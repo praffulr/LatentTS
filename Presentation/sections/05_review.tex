@@ -17,9 +17,9 @@
       bd/.style={anchor=north west,text width=4.15cm,align=left,inner sep=0,
                  font=\fontsize{11}{14}\selectfont\color{Ink}\nohyph}]
     \foreach \i/\head/\body in {
-      0/{Simple, backbone-agnostic recipe}/{Wrap any forecaster with a frozen encoder and decoder. One set of loss weights for 6 backbones and 6 datasets.},
-      1/{Rigorous ablations}/{Loss weights, frozen vs.\ fine-tuned AutoEncoder, latent vs.\ observation alignment, noise, missing data, latent size.},
-      2/{Mathematically grounded}/{Both losses are motivated by mutual information: $\Lpred$ through a Gaussian likelihood, $\Lalign$ through InfoNCE.}}{
+      0/{Backbone-Agnostic},
+      1/{Rigorous Ablations},
+      2/{Mathematically Grounded}}{
       \begin{scope}[xshift=\i*5.03cm]
         \draw[CardLine,fill=white,line width=0.4pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.35);
         \node[hd] at (0.3,-0.3) {\head};
@@ -56,120 +56,182 @@
 % Order follows the talk: the evidence for latent chaos, then the method (loss, processing, training).
 \newcommand{\revtext}{\fontsize{10}{13}\selectfont}
 \newcommand{\rstatk}[2]{{\fontsize{19}{21}\selectfont\bfseries #1\par}\vspace{0.08cm}{\fontsize{9.5}{12}\selectfont #2\par}}% black big number
+% numbered review point: big blue number, bold heading, one plain line; tops aligned
+\newcommand{\revitem}[3]{%
+  \par\noindent
+  \begin{minipage}[t]{0.8cm}\vspace{0pt}{\fontsize{16}{18}\selectfont\bfseries\color{UniBlue}#1}\end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth-0.8cm\relax}\vspace{0pt}%
+    {\fontsize{11.5}{14}\selectfont\bfseries #2\par}\vspace{0.06cm}{\revtext #3\par}\end{minipage}\par\vspace{0.5cm}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}% ragged table cells: no stretched word gaps
 
-% --------------------------------------------------------------------
-\begin{frame}{Concern 1: Latent Chaos is identified but not quantified}
-  \vspace*{0.15cm}
-  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
-  \begin{tabular}{@{\hspace{0.15cm}}L{4.3cm} L{3.9cm} L{4.6cm}@{\hspace{0.15cm}}}
-    \headrow \thead{Property} & \thead{Defined as} & \thead{Measured on baselines?} \\
-    Discontinuous trajectories & $\lVert z_{t+1}-z_t\rVert \gg \lVert x_{t+1}-x_t\rVert$ & 4 settings, t-SNE figures only \\
-    \altrow Unstable neighbourhoods & large local Lipschitz constant & \textbf{never} \\
-    Temporal coherence & structured, predictable transitions & \textbf{never} (TTC only for \latenttsf) \\
-  \end{tabular}\endgroup\par
-  \vspace{0.55cm}
-  {\fontsize{11}{14}\selectfont No chaos score across the 36 settings, and no link from chaos to error.\par}
-  \vspace{0.35cm}
-  {\fontsize{11}{14}\selectfont\bfseries Is less chaos the cause of the gain, or a side effect?\par}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Concern 1, part 2 (former Concern 5)
-\begin{frame}{Concern 1: the one number compares distances across spaces}
-  \vspace*{0.1cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{4.6cm}\centering
-      \rstatk{12.94}{observations, 321 per step}
-    \column{0.6cm}\centering
-      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
-    \column{4.6cm}\centering
-      \rstatk{94.03}{iTransformer, 512 features}
-    \column{0.6cm}\centering
-      {\fontsize{19}{21}\selectfont\raisebox{-1.3ex}{$\rightarrow$}\par}
-    \column{4.0cm}\centering
-      \rstatk{9.25}{+ \latenttsf}
+% -------------------------------------------------------------------- Concern 1
+% Everything about the t-SNE evidence for Latent Chaos (paper Fig. 1, 5-8). Image: the standard iTransformer
+% panel of Fig. 1 (same crop as on the motivation slides). "Probably" in the 5th point: our reading of the
+% released code (iTransformer keeps one 512-d token per variable; in LatentTSF the input of the frozen decoder,
+% Z_Y hat, is per time step and is what L_Pred / L_Align pull towards E(Y)); the paper does not say.
+\newcommand{\cgroup}[1]{{\fontsize{11.5}{14}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.04cm}}% (not used at the moment)
+% three points per concern slide: one list, large text
+\newenvironment{cbullets}{\begin{itemize}\setlength{\itemsep}{0.45cm}\fontsize{12.5}{15.5}\selectfont}{\end{itemize}}
+% statement (black) and our comment beside it (blue, italic)
+\newcommand{\creply}[1]{\enspace{\color{UniBlue}\itshape$\rightarrow$ #1}}
+\begin{frame}{Concern 1: Latent Chaos rests on t-SNE plots we cannot check}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.34\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
+      \tsnescale{3.7cm}{figures/paper/fig1_tsne_standard_scale.png}
+    \column{0.63\textwidth}
+      \begin{cbullets}
+        \item No plotting code, no perplexity information
+        \item Layer not stated (``decoder-pre embeddings'')
+        \item Limited variance in the datasets: only Electricity and ETTh1
+      \end{cbullets}
+      % Dropped from the slide (say if asked): probably a hidden layer (standard) vs. the loss target Z_Y hat
+      % (LatentTSF); t-SNE axes and global layout carry no meaning; distances compared across spaces,
+      % "normalised" undefined; ETTh1 colour bars end near 1,900 vs. 5,700 time steps; 4 of 36 settings,
+      % no link to the error; iTransformer has one token per variable, so what is a point?
   \end{columns}
-  \vspace{0.45cm}
-  \begin{itemize}\setlength{\itemsep}{0.22cm}\revtext
-    \item \textbf{Dimension:} Euclidean distance grows with the number of coordinates; ``normalized'' is never defined.
-    \item \textbf{t-SNE:} keeps neighbours, not distances; spread depends on perplexity and point count ($\approx$5k vs.\ $\approx$25k).
-    \item \textbf{Spaces:} raw inputs vs.\ backbone features vs.\ frozen-encoder states.
-    \item \textbf{Scale-free options:} nearest-neighbour rank of $z_{t+1}$, TTC, trustworthiness. Analysis code not released.
-  \end{itemize}
   \vfill
 \end{frame}
 
-% --------------------------------------------------------------------
+% Small diagrams on the left of Concerns 2 and 3 (drawn here, no external images)
+\tikzset{
+  rv panel/.style={draw=CardLine,line width=0.4pt,rounded corners=1.3mm},
+  rv title/.style={anchor=north west,inner sep=0,font=\fontsize{9.5}{11}\selectfont\bfseries},
+  rv cap/.style={anchor=north,inner sep=0,font=\fontsize{8.5}{10}\selectfont},
+  rv lab/.style={inner sep=1pt,font=\fontsize{9}{10}\selectfont},
+  rv pt/.style={circle,inner sep=0,minimum size=0.26cm,line width=1pt},
+  rv pull/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},line width=1pt,UniBlue,shorten <=2pt,shorten >=2pt},
+  rv push/.style={-{Stealth[length=2mm]},line width=1pt,Ink},
+  rv box/.style={draw=UniBlue,fill=BoxFill,line width=0.6pt,rounded corners=1pt,minimum width=0.6cm,
+                 minimum height=0.45cm,inner sep=1pt,font=\fontsize{9}{10}\selectfont},
+  rv arrow/.style={-{Stealth[length=1.6mm]},line width=0.7pt,Ink}}
+
+% -------------------------------------------------------------------- Concern 2
+% Left: InfoNCE pulls the matching target z_t and pushes the other steps z_s away (this gives the mutual-information
+% bound); L_Align = 1 - cos keeps only the pull. Paper's reasons and our replies as before, shortened.
 \begin{frame}{Concern 2: dropping the negatives is asserted, not tested}
-  \begin{infobox}{\textwidth}{0pt}
-    \centering\fontsize{11}{14}\selectfont
-    $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$
-    \quad$\xrightarrow{\text{drop negatives}}$\quad
-    $\Lalign = 1 - \cos(\ZYh, \ZY)$: \textbf{no bound left}
-  \end{infobox}\par
-  \vspace{0.3cm}
-  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
-  \begin{tabular}{@{\hspace{0.15cm}}L{5.8cm} L{7.8cm}@{\hspace{0.15cm}}}
-    \headrow \thead{Reason given} & \thead{Our objection} \\
-    ``The normalisation is expensive'' & batch 32--256: one $B\times B$ similarity matrix \\
-    \altrow ``Negatives add little'' (SimSiam, BYOL) & shown for image pre-training, not forecasting \\
-    ``A frozen target prevents collapse'' & only excludes a constant output; $\Lpred$ already does \\
-  \end{tabular}\endgroup\par
-  \vspace{0.4cm}
-  {\fontsize{11}{14}\selectfont\bfseries Missing: one ablation, InfoNCE vs.\ cosine.\par}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.34\textwidth}\centering
+      \begin{tikzpicture}
+        \foreach \y/\ttl/\neg/\cap in {0/InfoNCE/1/{pull $z_t$, push $z_s$: a bound on $I(Y;\ZYh)$},
+                                        -2.7/{$\Lalign = 1 - \cos$}/0/{pull only: no bound}}{
+          \begin{scope}[yshift=\y cm]
+            \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+            \node[rv title] at (0.15,-0.15) {\ttl};
+            \node[rv pt,fill=UniBlue,draw=UniBlue] (a) at (1.75,-1.15) {};
+            \node[rv lab,below=1pt of a] {$\hat z_t$};
+            \node[rv pt,fill=white,draw=UniBlue] (p) at (3.2,-1.15) {};
+            \node[rv lab,below=1pt of p] {$z_t$};
+            \draw[rv pull] (a) -- (p);
+            \ifnum\neg=1
+              \foreach \nx/\ny in {0.6/-0.85, 0.7/-1.6, 4.3/-0.8, 4.35/-1.55}{
+                \node[rv pt,fill=white,draw=Ink] (n) at (\nx,\ny) {};
+                \draw[rv push] (n) -- ($(n)!-0.42cm!(a)$);}
+              \node[rv lab] at (4.45,-0.4) {$z_s$};
+            \fi
+            \node[rv cap] at (2.45,-1.92) {\cap};
+          \end{scope}}
+      \end{tikzpicture}
+    \column{0.63\textwidth}
+      \begin{cbullets}
+        \item Large-batch normalisation is costly\creply{batches of 32--256: one cheap $B\times B$ matrix}
+        \item Negatives add little (SimSiam, BYOL)\creply{shown for images, not for forecasting}
+        \item A frozen target prevents collapse\creply{$\Lpred$ already does; negatives give the bound}
+      \end{cbullets}
+      % Missing experiment (say it): one ablation, InfoNCE vs. cosine.
+  \end{columns}
   \vfill
 \end{frame}
 
-% --------------------------------------------------------------------
+% -------------------------------------------------------------------- Concern 3
+% Left: a sequence bottleneck compresses the whole history into one Z for the future trajectory;
+% LatentTSF's encoder maps each step x_t to z_t on its own.
 \begin{frame}{Concern 3: a bottleneck for points, not for sequences}
-  \begin{infobox}{\textwidth}{0pt}
-    \centering\fontsize{11}{14}\selectfont
-    Information bottleneck for forecasting:\quad
-    $\min_{Z}\; I(X_{1:L};\, Z) \;-\; \beta\, I(Z;\, Y_{L+1:L+T})$
-  \end{infobox}\par
-  \vspace{0.3cm}
-  \begingroup\revtext\renewcommand{\arraystretch}{1.45}
-  \begin{tabular}{@{\hspace{0.15cm}}L{3.0cm} L{5.0cm} L{5.4cm}@{\hspace{0.15cm}}}
-    \headrow \thead{} & \thead{Sequence bottleneck} & \thead{\latenttsf} \\
-    Encoder input & whole history $X_{1:L}$ & one step: $z_t = \E(x_t)$ \\
-    \altrow What is kept & what predicts the future & what rebuilds $x_t$: $\max I(x_t; z_t)$ \\
-    Compression & $-I(X;Z)$ term & \textbf{none} \\
-    \altrow Targets & the future trajectory & step $t$ matched to step $t$ \\
-  \end{tabular}\endgroup\par
-  \vspace{0.4cm}
-  {\fontsize{11}{14}\selectfont Shuffle the time steps of $X$ and $Y$ together: encoder and losses \textbf{do not change}, so points are i.i.d. \textbf{Sequence structure is left to the backbone, as in observation-space training.}\par}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.34\textwidth}\centering
+      \begin{tikzpicture}
+        % sequence bottleneck
+        \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+        \node[rv title] at (0.15,-0.15) {Sequence bottleneck};
+        \foreach \x/\t [count=\k] in {0.55/$x_1$, 1.3/$x_2$, 2.05/$\cdots$, 2.8/$x_L$}{
+          \ifnum\k=3 \node[rv lab] (s\k) at (\x,-0.85) {\t}; \else \node[rv box] (s\k) at (\x,-0.85) {\t}; \fi}
+        \node[rv box,minimum width=0.9cm] (Z) at (1.675,-1.9) {$Z$};
+        \foreach \k in {1,2,4} \draw[rv arrow] (s\k.south) -- (Z.north);
+        \node[rv box,minimum width=1.3cm] (Y) at (3.8,-1.9) {$Y_{L+1:L+T}$};
+        \draw[rv arrow] (Z) -- (Y);
+        % LatentTSF
+        \begin{scope}[yshift=-2.7cm]
+          \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+          \node[rv title] at (0.15,-0.15) {\latenttsf: one step at a time};
+          \foreach \x/\t/\z [count=\k] in {0.55/$x_1$/$z_1$, 1.3/$x_2$/$z_2$, 2.05/$\cdots$/$\cdots$, 2.8/$x_L$/$z_L$}{
+            \ifnum\k=3
+              \node[rv lab] at (\x,-0.85) {\t}; \node[rv lab] at (\x,-1.9) {\z};
+            \else
+              \node[rv box] (u) at (\x,-0.85) {\t}; \node[rv box] (v) at (\x,-1.9) {\z};
+              \draw[rv arrow] (u) -- node[right,rv lab,font=\fontsize{7.5}{8}\selectfont] {$\E$} (v);
+            \fi}
+          \node[rv lab,align=left,anchor=west,font=\fontsize{8.5}{10}\selectfont] at (3.3,-1.37) {step $t$\\ $\leftrightarrow$ step $t$};
+        \end{scope}
+      \end{tikzpicture}
+    \column{0.63\textwidth}
+      \begin{cbullets}
+        \item The bottleneck compresses the whole history\creply{\latenttsf{} encodes one step $x_t$}
+        \item Its target is the future trajectory\creply{losses match step $t$ to step $t$}
+        \item Order of the time steps matters\creply{shuffled steps: same states, same losses}
+      \end{cbullets}
+  \end{columns}
   \vfill
 \end{frame}
 
-% --------------------------------------------------------------------
-\begin{frame}{Concern 4: states are learned to reconstruct, not to forecast}
-  \vspace*{0.1cm}
-  \begin{infobox}{7.25cm}{3.0cm}
-    {\fontsize{10.5}{13}\selectfont\bfseries Paper: two stages\par}
-    \vspace{0.1cm}
-    {\revtext
-    1.\enspace $\min_{\E,\D}\; \mathcal{L}_{\mathrm{Rec}}$, then freeze\par
-    2.\enspace $\min_{\theta}\; \alpha\Lpred + \beta\Lalign$\par
-    \vspace{0.12cm}
-    States never see the future: chosen to rebuild $x_t$, not to be predictable.\par}
-  \end{infobox}\hfill
-  \begin{infobox}{7.25cm}{3.0cm}
-    {\fontsize{10.5}{13}\selectfont\textbf{Untested: one joint loss}\par}
-    \vspace{0.1cm}
-    {\revtext
-    $\min_{\E,\D,\theta}\; \mathcal{L}_{\mathrm{Rec}} + \alpha\Lpred + \beta\Lalign$\par
-    \vspace{0.12cm}
-    Target $\ZY = \bar{\E}(Y)$ from a slow EMA copy (as in BYOL): still stationary, but states can become predictable.\par}
-  \end{infobox}
-  \vspace{0.4cm}
-  \begin{itemize}\setlength{\itemsep}{0.2cm}\revtext
-    \item The ``fine-tuned AE'' ablation is not this: it adds $\Lperc$ on observations and lets the target drift (11--46\,\% worse).
-    \item The authors themselves list joint encoder--dynamics training as open.
-  \end{itemize}
-  \vfill
-\end{frame}
+% Previous Concerns 2 and 3 (table layout), kept for reference:
+% % -------------------------------------------------------------------- Concern 2
+% \begin{frame}{Concern 2: dropping the negatives is asserted, not tested}
+%   \begin{infobox}{\textwidth}{0pt}
+%     \centering\fontsize{10.5}{13}\selectfont
+%     InfoNCE: $I(Y;\ZYh) \ge \log|B| - \mathcal{L}_{\mathrm{NCE}}$
+%     \enspace$\xrightarrow{\text{drop negatives}}$\enspace
+%     $\Lalign = 1 - \cos(\ZYh, \ZY)$: \textbf{no bound}
+%   \end{infobox}\par
+%   \vspace{0.3cm}
+%   \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+%   \begin{tabular}{@{\hspace{0.15cm}}L{1.9cm} L{5.3cm} L{6.4cm}@{\hspace{0.15cm}}}
+%     \headrow \thead{} & \thead{The paper says} & \thead{Our critique} \\
+%     \textbf{Cost} & normalising over large batches is expensive & batches are only 32--256: one $B\times B$ matrix \\
+%     \altrow \textbf{Evidence} & negatives add little (SimSiam, BYOL) & shown for image pre-training, not for forecasting \\
+%     \textbf{Collapse} & a frozen target prevents collapse & $\Lpred$ already excludes a constant output; the negatives make the bound \\
+%   \end{tabular}\endgroup\par
+%   \vspace{0.35cm}
+%   {\fontsize{11}{14}\selectfont\bfseries Missing: one ablation, InfoNCE vs.\ cosine.\par}
+%   \vfill
+% \end{frame}
+%
+% % -------------------------------------------------------------------- Concern 3
+% \begin{frame}{Concern 3: a bottleneck for points, not for sequences}
+%   \begin{infobox}{\textwidth}{0pt}
+%     \centering\fontsize{11}{14}\selectfont
+%     Information bottleneck for forecasting:\quad
+%     $\min_{Z}\; I(X_{1:L};\, Z) \;-\; \beta\, I(Z;\, Y_{L+1:L+T})$
+%   \end{infobox}\par
+%   \vspace{0.35cm}
+%   \begingroup\fontsize{11}{14}\selectfont\renewcommand{\arraystretch}{1.6}
+%   \begin{tabular}{@{\hspace{0.15cm}}L{3.1cm} L{4.2cm} c L{4.6cm}@{\hspace{0.15cm}}}
+%     \headrow \thead{} & \thead{Sequence bottleneck} & & \thead{\latenttsf} \\
+%     \textbf{Encoder input} & whole history $X_{1:L}$ & $\rightarrow$ & one step $x_t$ \\
+%     \altrow \textbf{Targets} & the future trajectory & $\rightarrow$ & step $t$ matched to step $t$ \\
+%   \end{tabular}\endgroup\par
+%   \vspace{0.5cm}
+%   {\fontsize{11}{14}\selectfont
+%   \textbf{Shuffle the time steps:} same states, same losses.\par
+%   \vspace{0.2cm}
+%   \textbf{Sequence structure:} left to the backbone.\par}
+%   \vfill
+% \end{frame}
 
-% --------------------------------------------------------------------
-% (Concern 5 on distances is now the second slide of Concern 1.)
-
+% Previous Concern 3 (key details), merged into Concern 1 (t-SNE), kept for reference:
+% \begin{frame}{Concern 3: key details are unclear or missing}
+%   \vspace*{0.35cm}
+%   \revitem{1}{Latent Chaos is identified, not quantified.}{Defined in words only; one distance number, for 4 of 36 settings; no link to the error.}
+%   \revitem{2}{``iTransformer embeddings'': probed where?}{Layer not stated. iTransformer has one token per \emph{variable}, not per time step: what is a point?}
+%   \revitem{3}{Is t-SNE distance the right metric?}{t-SNE keeps neighbours, not distances. Space and normalisation: not stated.}
+%   \vfill
+% \end{frame}

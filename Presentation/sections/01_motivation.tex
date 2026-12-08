@@ -1,112 +1,127 @@
 % ===================================================================== 01
-% Hook (Omar: open strong, say why it matters to *them*) + preview.
-% ~4 min
-% (\section{Motivation} comes after the hook and the outline)
+% Motivation: latent prediction in other modalities, Latent Chaos in t-SNE (paper Fig. 1 Electricity,
+% Fig. 7 ETTh1), its definition, why it happens (system and optimisation view), the paper's three claims. ~5 min
+% Charts on the two "Why Latent Chaos?" slides: scripts/make_motivation_figures.py
+\section{Motivation}
+
 % t-SNE panel with the paper's own colour bar (time step); crops from the images embedded on p.~2 of the paper
 \newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
 
-
-% -------------------------------------------------------------------- opening question
-% Framing from the abstract and Sec. 1 of the paper: the field's implicit assumption, and why to doubt it.
-% Dark slide: three questions (projector: white on navy, numbers in viridis yellow).
-% The third argument holds the answer; it is not shown (answers are given orally).
-\newcommand{\hookq}[3]{%
-  \begin{minipage}[t]{4.6cm}\raggedright
-    {\fontsize{24}{26}\selectfont\bfseries\color{HookAnswer}#1\par}\vspace{0.2cm}
-    {\fontsize{16}{19.5}\selectfont\bfseries\color{white}#2\par}
-    % \vspace{0.25cm}{\color{UniBlueMid}\rule{1.2cm}{1.2pt}\par}\vspace{0.2cm}
-    % {\fontsize{12}{14.5}\selectfont\color{HookAnswer}#3\par}
-  \end{minipage}}
-{\UFRdarkslide
-\HookTitle
-\begin{frame}{Should we forecast in the observation space?}
+% -------------------------------------------------------------------- latent prediction in other modalities
+% Images and video moved prediction from raw data into a learned latent space; LatentTSF does it for time series.
+% Talking points: Latent Diffusion = pre-trained, frozen AutoEncoder + model trained only in its latent space
+% (the same split as Stage 1 / Stage 2); I-JEPA / V-JEPA predict the embedding of a hidden part, like L_Align's
+% target Z_Y = E(Y). Note: JEPA avoids reconstruction-trained latents, LatentTSF's AE is reconstruction-trained.
+% Icons are drawn here in TikZ (no external images).
+\tikzset{
+  icon frame/.style={draw=UniBlue,line width=1pt,rounded corners=1mm},
+  pics/icon image/.style={code={
+    \draw[icon frame,fill=BoxFill] (-1,-0.65) rectangle (1,0.65);
+    \fill[UniBlue] (-0.9,-0.55) -- (-0.35,0.12) -- (0.02,-0.28) -- (0.38,0.06) -- (0.9,-0.55) -- cycle;
+    \fill[UniBlue] (0.55,0.36) circle (0.13);}},
+  pics/icon video/.style={code={
+    \foreach \d/\f in {0.3/white,0.15/white,0/BoxFill}
+      \draw[icon frame,fill=\f] ({-1+\d},{-0.65+\d}) rectangle ({0.7+\d},{0.35+\d});
+    \fill[UniBlue] (-0.3,-0.45) -- (-0.3,0.15) -- (0.2,-0.15) -- cycle;}},
+  pics/icon series/.style={code={
+    \draw[Ink,line width=0.8pt,-{Stealth[length=1.6mm]}] (-1,-0.62) -- (1.05,-0.62);
+    \draw[Ink,line width=0.8pt,-{Stealth[length=1.6mm]}] (-1,-0.62) -- (-1,0.7);
+    \draw[UniBlue,line width=1.4pt,smooth,domain=-0.9:0.92,samples=60]
+      plot (\x,{0.28*sin(\x*380)+0.1*sin(\x*1150+40)});}}}
+\begin{frame}{Images and video already predict in latent space}
   \vfill
-  \noindent
-  \hookq{1}{Where do forecasters learn today?}{In the observation space: MSE or MAE on the observed future, for every architecture.}\hfill
-  \hookq{2}{Are the observations the system state?}{No. They are noisy, partial projections of a hidden state.}\hfill
-  \hookq{3}{Does a low error mean the dynamics are learned?}{Not necessarily. Accurate forecasters can have chaotic latent states.}
+  \centering
+  \begin{tikzpicture}[
+      hd/.style={anchor=north,text width=4.2cm,align=center,inner sep=0,
+                 font=\fontsize{15}{18}\selectfont\bfseries\color{UniBlue}},
+      mt/.style={anchor=north,text width=4.2cm,align=center,inner sep=0,
+                 font=\fontsize{11}{13.5}\selectfont\bfseries\color{Ink}},
+      bd/.style={anchor=north,text width=4.2cm,align=center,inner sep=0,
+                 font=\fontsize{11}{14}\selectfont\color{Ink},execute at begin node={\hyphenpenalty=10000\relax}}]
+    \foreach \i/\head/\icon/\method/\body in {
+      0/Images/icon image/{Latent Diffusion, I-JEPA}/{Generate and predict in a latent space, not in pixels},
+      1/Video/icon video/{V-JEPA}/{Predict features of hidden regions, not pixels},
+      2/{Time series}/icon series/{LatentTSF (this paper)}/{Forecast latent states, not raw values}}{
+      \begin{scope}[xshift=\i*5.03cm]
+        \ifnum\i=2
+          \draw[UniBlue,fill=BoxFill,line width=0.8pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.0);
+        \else
+          \draw[CardLine,fill=white,line width=0.4pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.0);
+        \fi
+        \node[hd] at (2.375,-0.3) {\head};
+        \pic at (2.375,-1.85) {\icon};
+        \node[mt] at (2.375,-2.95) {\method};
+        \node[bd] at (2.375,-3.6) {\body};
+      \end{scope}}
+  \end{tikzpicture}\par
   \vfill
+  \raggedright
+  \source{\citet{rombach2022ldm}; \citet{assran2023ijepa}; \citet{bardes2024vjepa}.}
 \end{frame}
-}
 
-% Previous version of this slide (explanation cards), kept for reference:
-% \HookTitle
-% \begin{frame}{Should we forecast in the observation space?}
-%   \vspace{0.3cm}
-%   \begin{columns}[T,onlytextwidth]
-%     \column{4.5cm}
-%       \begin{infobox}{4.5cm}{3.2cm}
-%         \cardhead{Standard practice}
-%         \cardtext{Learn $F_\theta:\R^{C\times L}\to\R^{C\times T}$ by minimising MSE or MAE between $F_\theta(X)$ and the observed future $Y$.}
-%         \cardtext{\subtle{RNNs, CNNs, MLPs, Transformers: the architecture changes, the target does not.}}
-%       \end{infobox}
-%     \column{4.5cm}
-%       \begin{card}{4.5cm}{3.2cm}
-%         \cardhead{Implicit assumption}
-%         \cardtext{A low error on the observations means the model has learned the temporal order and the dynamics of the underlying system.}
-%       \end{card}
-%     \column{4.5cm}
-%       \begin{card}{4.5cm}{3.2cm}
-%         \cardhead{Reasons to doubt it}
-%         \cardtext{Observations are noisy, partial projections of a hidden system state.}
-%         \cardtext{Point-wise losses reward the right values, not a coherent evolution over time.}
-%       \end{card}
-%   \end{columns}
-%   \vspace{0.5cm}
-%   \centering
-%   {\fontsize{11}{14}\selectfont\bfseries\color{UniBlue} Can a forecaster be accurate without having learned the dynamics?\par}
-%   \vfill
-%   \raggedright
-%   \source{Framing: abstract and introduction of \citet{yang2026latenttsf}.}
-% \end{frame}
+% -------------------------------------------------------------------- t-SNE slides (paper Fig. 1 and Fig. 7)
+% Panels: the paper's t-SNE images at 100 % training, with their own colour bar (time step), cut from the images
+% embedded in the PDF (Fig. 1: p. 2; Fig. 7: p. 14, scripts/paper_extract/crop_tsne_panels.py).
+% Numbers from notes/paper_results_full.md (Latent Chaos figures): big blue number = mean normalised distance
+% between adjacent time steps; box on top = forecasting MAE, highlighted as in the paper (its brown boxes).
+\definecolor{MAEFill}{HTML}{FBE5D6}% the paper's MAE box colour
+\definecolor{MAELine}{HTML}{A0522D}% darker outline so the box stays visible when projected
+\newcommand{\maebox}[1]{\tikz[baseline=(m.base)]\node[fill=MAEFill,draw=MAELine,line width=0.6pt,rounded corners=1mm,
+  inner xsep=0.16cm,inner ysep=0.07cm,font=\fontsize{9.5}{11}\selectfont\bfseries\color{Ink}](m){MAE: #1};}
+\newcommand{\nomaebox}{\phantom{\maebox{0.000}}}% same height, for the raw-data panel (no model, no MAE)
+% one t-SNE column: {heading}{MAE box or \nomaebox}{image height}{image}{distance}
+\newcommand{\tsnecol}[5]{%
+  {\fontsize{9}{11}\selectfont\bfseries #1\par}\vspace{0.1cm}
+  #2\par\vspace{0.12cm}
+  \tsnescale{#3}{#4}\par\vspace{0.2cm}
+  {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} #5\par}}
 
 % --------------------------------------------------------------------
-\HookTitle
-\begin{frame}{Latent Chaos}
+\begin{frame}{t-SNE plots}
   \centering
   \begin{columns}[c,onlytextwidth]
     \column{0.42\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.12cm}
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.1cm}
+      \nomaebox\par\vspace{0.12cm}
       \tsnescale{3.6cm}{figures/paper/fig1_tsne_raw_scale.png}
     \column{0.16\textwidth}\centering
       {\fontsize{24}{24}\selectfont\color{UniBlue}$\boldsymbol{\longrightarrow}$\par}
     \column{0.42\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.12cm}
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.1cm}
+      \maebox{0.375}\par\vspace{0.12cm}
       \tsnescale{3.6cm}{figures/paper/fig1_tsne_standard_scale.png}
   \end{columns}
-  \vspace{0.1cm}
-  \vspace{0.2cm}
+  \vspace{0.3cm}
   {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 12.94 \enspace$\rightarrow$\enspace 94.03\par}
   \vspace{0.05cm}
   {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
-  % {\fontsize{7.5}{9.5}\selectfont test MAE 0.375\par}
   \vspace{0.05cm}
   % \raggedright
   % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of the raw Electricity data and of iTransformer \citep{liu2024itransformer} embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
 \end{frame}
 
 % --------------------------------------------------------------------
-\HookTitle
-\begin{frame}{Latent Chaos}
+% "Latent Chaos" in the title, with a popup on the next click (drawn in the title's own picture,
+% because the frame title is typeset after the body). Not used at the moment: the definition has its own
+% slide ("Latent Chaos defined"); to bring the popup back, use \begin{frame}{t-SNE plots: \latentchaospopup}.
+\DeclareRobustCommand{\latentchaospopup}{\tikz[baseline=(lc.base)]{%
+  \node[inner sep=0pt](lc){Latent Chaos};
+  \only<2->{\node[rectangle callout, overlay, callout absolute pointer={($(lc.east)+(0.12,0)$)},
+          fill=UniBlue, text=white, rounded corners=1.5mm, inner sep=0.22cm,
+          text width=8.0cm, align=left, font={\fontsize{10}{12.5}\selectfont\bfseries}, execute at begin node={\hyphenpenalty=10000\relax},
+          anchor=west] at ($(lc.east)+(0.9,-0.2)$)
+      {Models with accurate predictions learn latent representations that are temporally disordered.};}}}
+\begin{frame}{t-SNE plots: Electricity}
   \centering
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.12cm}
-      \tsnescale{3.2cm}{figures/paper/fig1_tsne_raw_scale.png}\par\vspace{0.2cm}
-      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 12.94\par}
-      {\fontsize{7.5}{9.5}\selectfont ~\par}
+      \tsnecol{Raw data (Electricity)}{\nomaebox}{3.2cm}{figures/paper/fig1_tsne_raw_scale.png}{12.94}
     \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.12cm}
-      \tsnescale{3.2cm}{figures/paper/fig1_tsne_standard_scale.png}\par\vspace{0.2cm}
-      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 94.03\par}
-      {\fontsize{7.5}{9.5}\selectfont test MAE 0.375\par}
+      \tsnecol{iTransformer (standard)}{\maebox{0.375}}{3.2cm}{figures/paper/fig1_tsne_standard_scale.png}{94.03}
     \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.12cm}
-      \tsnescale{3.2cm}{figures/paper/fig1_tsne_latenttsf_scale.png}\par\vspace{0.2cm}
-      {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} 9.25\par}
-      {\fontsize{7.5}{9.5}\selectfont test MAE 0.299\par}
+      \tsnecol{iTransformer + \latenttsf}{\maebox{0.299}}{3.2cm}{figures/paper/fig1_tsne_latenttsf_scale.png}{9.25}
   \end{columns}
-  \vspace{0.15cm}
+  \vspace{0.1cm}
   {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
   \vspace{0.1cm}
   % \raggedright
@@ -114,30 +129,44 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Latent Time Series Forecasting}
-  % Outline as a pathway: one node per section of the talk, in order.
-  % \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Results}\par
-  % \vspace{0.45cm}
-  % \prefaceitem{04}{Critical review}\hfill\prefaceitem{05}{Add-on}\hfill\prefaceitem{06}{Takeaways}\par
-  \vfill
+% Same analysis on ETTh1 (paper Fig. 7, iTransformer). Note: the standard model's colour bar ends near 1,900
+% time steps, the other two near 5,700 (measured from the tick marks of the printed colour bars).
+\begin{frame}{t-SNE plots: ETTh1}
   \centering
-  \begin{tikzpicture}[
-      stop/.style={circle,fill=UniBlue,minimum size=0.95cm,inner sep=0,
-                   font=\fontsize{14}{16}\selectfont\bfseries\color{white}},
-      lab/.style={text width=2.05cm,align=center,anchor=north,
-                  font=\fontsize{11}{13}\selectfont\bfseries\color{Ink}}]
-    \def\gap{2.1}
-    \draw[UniBlue,line width=2.5pt] (0,0) -- ({6*\gap},0);
-    \foreach \name [count=\i from 0] in {Motivation,Method,Theoretical analysis,Results,Critical review,Add-ons,Takeaways}{
-      \pgfmathtruncatemacro{\n}{\i+1}
-      \node[stop] (s\i) at ({\i*\gap},0) {\n};
-      \node[lab] at ({\i*\gap},-0.7) {\name};
-    }
-  \end{tikzpicture}
-  \vfill\vfill
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      \tsnecol{Raw data (ETTh1)}{\nomaebox}{3.2cm}{figures/paper/fig7_tsne_raw_scale.png}{10.98}
+    \column{0.32\textwidth}\centering
+      \tsnecol{iTransformer (standard)}{\maebox{0.486}}{3.2cm}{figures/paper/fig7_tsne_standard_scale.png}{46.33}
+    \column{0.32\textwidth}\centering
+      \tsnecol{iTransformer + \latenttsf}{\maebox{0.459}}{3.2cm}{figures/paper/fig7_tsne_latenttsf_scale.png}{5.41}
+  \end{columns}
+  \vspace{0.1cm}
+  {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
+  \vspace{0.1cm}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~7 of \citet{yang2026latenttsf}: t-SNE of the raw ETTh1 data and of iTransformer embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
 \end{frame}
 
-\section{Motivation}
+% --------------------------------------------------------------------
+% Definition: paper Sec. 1 (sentence) and App. A (the two properties).
+\begin{frame}{Latent Chaos defined}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.40\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
+      \tsnescale{4.5cm}{figures/paper/fig1_tsne_standard_scale.png}
+    \column{0.56\textwidth}\raggedright
+      {\fontsize{14}{18}\selectfont\bfseries\color{UniBlue} Models with accurate predictions learn latent representations that are temporally disordered.\par}
+      % \vspace{0.6cm}
+      % {\fontsize{11}{14}\selectfont\bfseries Discontinuous trajectories\par}\vspace{0.08cm}
+      % {\fontsize{11}{14}\selectfont $\lVert z_{t+1} - z_t \rVert \gg \lVert x_{t+1} - x_t \rVert$, even when the observations change smoothly\par}
+      % \vspace{0.4cm}
+      % {\fontsize{11}{14}\selectfont\bfseries Unstable neighbourhoods\par}\vspace{0.08cm}
+      % {\fontsize{11}{14}\selectfont Similar inputs map to distant latent states\par}
+  \end{columns}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}, panel (b) at 100\,\% training; definition from the paper.\par}
+\end{frame}
 
 % --------------------------------------------------------------------
 \begin{frame}{Why Latent Chaos?}
@@ -230,9 +259,15 @@
   \end{tabular}\par\vspace{0.6cm}}
 \begin{frame}{Three claims}
   \vspace{0.4cm}
-  \bignumline{\textbf{Latent Chaos exists.} Accurate forecasters learn latent representations that are temporally disordered.}
-  \bignumline{\textbf{Latent Time Series Forecasting fixes it.} Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.}
-  \bignumline{\textbf{Experiments confirm the gains.} Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.}
+  \bignumline{\textbf{Latent Chaos exists.} 
+  % Accurate forecasters learn latent representations that are temporally disordered.
+  }
+  \bignumline{\textbf{Latent Time Series Forecasting fixes it.} 
+  % Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.
+  }
+  \bignumline{\textbf{Experiments confirm the gains.} 
+  % Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.
+  }
   \vspace{0.1cm}
   % \begin{infobox}{\textwidth}{0pt}
   %   \cardhead{Today}

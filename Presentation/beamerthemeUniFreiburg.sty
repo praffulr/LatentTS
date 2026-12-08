@@ -22,7 +22,7 @@
 \RequirePackage{amsmath,amssymb,bm}
 \RequirePackage{graphicx}
 \RequirePackage{tikz}
-\usetikzlibrary{positioning,calc,arrows.meta,shapes.misc}
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.misc,shapes.callouts}
 \RequirePackage{colortbl}
 \RequirePackage{booktabs}
 \RequirePackage{array}
@@ -295,7 +295,7 @@
   \begin{tikzpicture}
     \node[draw=UniBlueMid,dashed,line width=0.6pt,rounded corners=1.3mm,
           minimum width=#1,minimum height=#2,align=center,text width=\dimexpr#1-0.6cm\relax,
-          font=\fontsize{7.5}{9.5}\selectfont,text=SubInk] {#3};
+          font=\fontsize{8.5}{10.5}\selectfont,text=Ink] {#3};
   \end{tikzpicture}}
 
 % ---------------------------------------------------------------- bibliography
