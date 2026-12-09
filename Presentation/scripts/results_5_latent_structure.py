@@ -36,9 +36,11 @@ def main() -> None:
     # CKA: one value per dataset (latent states vs. observations), written as numbers
     ax_cka.axis("off")
     ax_cka.text(0.5, 0.86, "CKA with observations", ha="center", va="center", color=INK, fontsize=11, weight="bold")
-    for y, d in zip([0.55, 0.25], DATASETS):
-        ax_cka.text(0.50, y, ds_label(d), ha="right", va="center", color=INK, fontsize=10)
-        ax_cka.text(0.55, y, f"{CKA[d]:.3f}", ha="left", va="center", color=LATENT, fontsize=14, weight="bold")
+    for y, d in zip([0.55, 0.25], DATASETS):   # dataset name -> value
+        ax_cka.text(0.46, y, ds_label(d), ha="right", va="center", color=INK, fontsize=10)
+        ax_cka.annotate("", xy=(0.62, y), xytext=(0.49, y),
+                        arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.0, mutation_scale=9))
+        ax_cka.text(0.65, y, f"{CKA[d]:.3f}", ha="left", va="center", color=LATENT, fontsize=14, weight="bold")
 
     fig.tight_layout(w_pad=1.6)
     # legend centred over the two bar plots only

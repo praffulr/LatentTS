@@ -26,7 +26,7 @@
     \column{0.48\textwidth}
       \bkgroup{From the main talk}
       \bkitem{bk-sysview-etth1}{System view (3 slides); t-SNE on ETTh1 (1)}
-      \bkitem{bk-percloss}{Observation-space loss; prediction $\times$ alignment (2)}
+      \bkitem{bk-predalign}{Prediction $\times$ alignment (1)}
       \bkitem{bk-concern2}{Concerns 2 and 3: negatives, point bottleneck (2)}
       \bkitem{bk-foundation}{Add-on: foundation models (1); VAE and VRNN (4)}
       \bkgroup{Review details}
@@ -110,15 +110,6 @@
   \vspace{0.1cm}
   % \raggedright
   % {\fontsize{6.5}{8}\selectfont Fig.~7 of \citet{yang2026latenttsf}: t-SNE of the raw ETTh1 data and of iTransformer embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
-\end{frame}
-
-% -------------------------------------------------------------------- Fig. 3 (left column)
-\begin{frame}[label=bk-percloss]{Adding an observation-space loss does not help}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/results_8_perceptual_loss.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
-  \vfill
 \end{frame}
 
 % -------------------------------------------------------------------- Fig. 4

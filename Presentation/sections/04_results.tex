@@ -79,14 +79,27 @@
   \vfill
 \end{frame}
 
+% -------------------------------------------------------------------- Fig. 3 (left column)
+\begin{frame}[label=percloss]{Adding an observation-space loss does not help}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_8_perceptual_loss.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
+  \vfill
+\end{frame}
+
 % -------------------------------------------------------------------- Tab. 2, 8, 9, 10
 \begin{frame}{A frozen, pre-trained AutoEncoder is essential}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/results_4_autoencoder_ablation.pdf}\par
-  \vspace{0.15cm}
-  {\fontsize{9}{11}\selectfont Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par}
+  \includegraphics[width=0.92\linewidth]{figures/generated/results_4_autoencoder_ablation.pdf}\par
   % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
   \vfill
+  % footnote for the asterisk on L_Perc in the legend
+  {\fontsize{9}{11}\selectfont $^{\ast}$\,Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par
+  \vspace{0.05cm}
+  % paper Sec. 5.4: "with all loss weights set to 10 unless otherwise specified"
+  $^{\ast\ast}$\,Loss weights also changed: $\Lpred$, $\Lalign$, $\Lperc$ all 10\quad (default: $\alpha = 10$, $\beta = 15$)\par}
+  \vspace{0.1cm}
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 3 / 11
@@ -115,7 +128,8 @@
 \newcommand{\stackhead}[2]{\begin{tabular}[c]{@{}c@{}}#1\\[-0.05cm]#2\end{tabular}}
 \newcommand{\lat}[1]{\textcolor{UniBlue}{\bfseries #1}}
 \newcommand{\obsval}[1]{#1\enspace$\rightarrow$\enspace}
-\begin{frame}{Latent states are new, richer and smoother than the observations}
+% HIDDEN (duplicate of the slide above; <0>: not typeset, not counted); remove <0> to show it again.
+\begin{frame}<0>{Latent states are new, richer and smoother than the observations}
   \vfill
   \centering
   \begingroup\fontsize{13}{16}\selectfont
@@ -152,7 +166,7 @@
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 15
-\begin{frame}{Latent dimension: compressing Traffic (862) still helps}
+\begin{frame}{Improvements are not due to feature expansion}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/results_6_latent_dim.pdf}\par
   \vspace{0.15cm}

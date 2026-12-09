@@ -7,6 +7,8 @@ Sources (MSE averaged over the 4 horizons):
                          best cell of the 5 x 5 learning-rate grid (AE Dec LR x Enc LR) with at least one
                          LR > 0 (Dec = Enc = 0 is a frozen AE + L_Perc, not a fine-tuned one)
   untrained AE + L_Perc  same tables, bottom half: randomly initialised AE, best cell of the grid
+  ** on both: the grid runs also change the loss weights (Sec. 5.4: "all loss weights set to 10"), i.e.
+     L_Pred 10, L_Align 10, L_Perc 10, vs. the default alpha = 10, beta = 15 without L_Perc
 Cells used for 'fine-tuned' (MSE / MAE):
   Tab. 2  iTransformer Electricity  Dec 1e-5, Enc 5e-5  0.297 / 0.397
   Tab. 8  iTransformer ETTh1        Dec 0,    Enc 1e-5  0.660 / 0.580  (Dec 0, Enc 0 ties)
@@ -24,8 +26,8 @@ SETTINGS = [f"{b}\n{ds_label(d)}" for b, d in
 SERIES = [  # (MSE per setting, colour, legend label), left to right
     ([.268, .485, .201, .428], OBS, "no AE"),
     ([.194, .441, .182, .411], LATENT, "frozen pre-trained AE"),
-    ([.297, .660, .265, .624], THIRD, "fine-tuned AE + $\\mathcal{L}_{Perc}$"),
-    ([.351, .832, .325, .700], FOURTH, "untrained AE + $\\mathcal{L}_{Perc}$"),
+    ([.297, .660, .265, .624], THIRD, "fine-tuned AE$^{\\ast\\ast}$ + $\\mathcal{L}_{Perc}^{\\ast}$"),
+    ([.351, .832, .325, .700], FOURTH, "untrained AE$^{\\ast\\ast}$ + $\\mathcal{L}_{Perc}^{\\ast}$"),
 ]
 
 
