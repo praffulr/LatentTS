@@ -5,28 +5,19 @@
 \section{Critical review}
 
 % --------------------------------------------------------------------
-% Three strengths side by side, large text (projector). Drawn in one picture so that the
-% headings and the bodies start at the same height in all three cards.
-\newcommand{\nohyph}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+% Three strengths as statements, same layout as the "Three claims" slide (\bignumline, 01_motivation.tex).
 \begin{frame}{Strengths}
-  \vfill
-  \centering
-  \begin{tikzpicture}[
-      hd/.style={anchor=north west,text width=4.15cm,align=left,inner sep=0,
-                 font=\fontsize{13}{15.5}\selectfont\bfseries\color{UniBlue}\nohyph},
-      bd/.style={anchor=north west,text width=4.15cm,align=left,inner sep=0,
-                 font=\fontsize{11}{14}\selectfont\color{Ink}\nohyph}]
-    \foreach \i/\head/\body in {
-      0/{Backbone-Agnostic},
-      1/{Rigorous Ablations},
-      2/{Mathematically Grounded}}{
-      \begin{scope}[xshift=\i*5.03cm]
-        \draw[CardLine,fill=white,line width=0.4pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.35);
-        \node[hd] at (0.3,-0.3) {\head};
-        \node[bd] at (0.3,-2.25) {\body};
-      \end{scope}}
-  \end{tikzpicture}
-  \vfill\vfill
+  \vspace{0.4cm}
+  \bignumline{\textbf{Backbone-agnostic}
+  % Wraps any forecaster with a frozen encoder / decoder; one set of loss weights for 6 backbones x 6 datasets.
+  }
+  \bignumline{\textbf{Rigorous ablations}
+  % Loss weights, AE freezing and pre-training, latent vs. observation alignment, noise and missing data, latent size.
+  }
+  \bignumline{\textbf{Mathematically grounded}
+  % L_Pred and L_Align follow from the information bottleneck (theory section).
+  }
+  \vspace{0.1cm}
 \end{frame}
 
 % Previous strengths slide (four cards), kept for reference:
@@ -105,83 +96,6 @@
   rv box/.style={draw=UniBlue,fill=BoxFill,line width=0.6pt,rounded corners=1pt,minimum width=0.6cm,
                  minimum height=0.45cm,inner sep=1pt,font=\fontsize{9}{10}\selectfont},
   rv arrow/.style={-{Stealth[length=1.6mm]},line width=0.7pt,Ink}}
-
-% -------------------------------------------------------------------- Concern 2
-% Left: InfoNCE pulls the matching target z_t and pushes the other steps z_s away (this gives the mutual-information
-% bound); L_Align = 1 - cos keeps only the pull. Paper's reasons and our replies as before, shortened.
-\begin{frame}{Concern 2: dropping the negatives is asserted, not tested}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.34\textwidth}\centering
-      \begin{tikzpicture}
-        \foreach \y/\ttl/\neg/\cap in {0/InfoNCE/1/{pull $z_t$, push $z_s$: a bound on $I(Y;\ZYh)$},
-                                        -2.7/{$\Lalign = 1 - \cos$}/0/{pull only: no bound}}{
-          \begin{scope}[yshift=\y cm]
-            \draw[rv panel] (0,0) rectangle (4.9,-2.45);
-            \node[rv title] at (0.15,-0.15) {\ttl};
-            \node[rv pt,fill=UniBlue,draw=UniBlue] (a) at (1.75,-1.15) {};
-            \node[rv lab,below=1pt of a] {$\hat z_t$};
-            \node[rv pt,fill=white,draw=UniBlue] (p) at (3.2,-1.15) {};
-            \node[rv lab,below=1pt of p] {$z_t$};
-            \draw[rv pull] (a) -- (p);
-            \ifnum\neg=1
-              \foreach \nx/\ny in {0.6/-0.85, 0.7/-1.6, 4.3/-0.8, 4.35/-1.55}{
-                \node[rv pt,fill=white,draw=Ink] (n) at (\nx,\ny) {};
-                \draw[rv push] (n) -- ($(n)!-0.42cm!(a)$);}
-              \node[rv lab] at (4.45,-0.4) {$z_s$};
-            \fi
-            \node[rv cap] at (2.45,-1.92) {\cap};
-          \end{scope}}
-      \end{tikzpicture}
-    \column{0.63\textwidth}
-      \begin{cbullets}
-        \item Large-batch normalisation is costly\creply{batches of 32--256: one cheap $B\times B$ matrix}
-        \item Negatives add little (SimSiam, BYOL)\creply{shown for images, not for forecasting}
-        \item A frozen target prevents collapse\creply{$\Lpred$ already does; negatives give the bound}
-      \end{cbullets}
-      % Missing experiment (say it): one ablation, InfoNCE vs. cosine.
-  \end{columns}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Concern 3
-% Left: a sequence bottleneck compresses the whole history into one Z for the future trajectory;
-% LatentTSF's encoder maps each step x_t to z_t on its own.
-\begin{frame}{Concern 3: a bottleneck for points, not for sequences}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.34\textwidth}\centering
-      \begin{tikzpicture}
-        % sequence bottleneck
-        \draw[rv panel] (0,0) rectangle (4.9,-2.45);
-        \node[rv title] at (0.15,-0.15) {Sequence bottleneck};
-        \foreach \x/\t [count=\k] in {0.55/$x_1$, 1.3/$x_2$, 2.05/$\cdots$, 2.8/$x_L$}{
-          \ifnum\k=3 \node[rv lab] (s\k) at (\x,-0.85) {\t}; \else \node[rv box] (s\k) at (\x,-0.85) {\t}; \fi}
-        \node[rv box,minimum width=0.9cm] (Z) at (1.675,-1.9) {$Z$};
-        \foreach \k in {1,2,4} \draw[rv arrow] (s\k.south) -- (Z.north);
-        \node[rv box,minimum width=1.3cm] (Y) at (3.8,-1.9) {$Y_{L+1:L+T}$};
-        \draw[rv arrow] (Z) -- (Y);
-        % LatentTSF
-        \begin{scope}[yshift=-2.7cm]
-          \draw[rv panel] (0,0) rectangle (4.9,-2.45);
-          \node[rv title] at (0.15,-0.15) {\latenttsf: one step at a time};
-          \foreach \x/\t/\z [count=\k] in {0.55/$x_1$/$z_1$, 1.3/$x_2$/$z_2$, 2.05/$\cdots$/$\cdots$, 2.8/$x_L$/$z_L$}{
-            \ifnum\k=3
-              \node[rv lab] at (\x,-0.85) {\t}; \node[rv lab] at (\x,-1.9) {\z};
-            \else
-              \node[rv box] (u) at (\x,-0.85) {\t}; \node[rv box] (v) at (\x,-1.9) {\z};
-              \draw[rv arrow] (u) -- node[right,rv lab,font=\fontsize{7.5}{8}\selectfont] {$\E$} (v);
-            \fi}
-          \node[rv lab,align=left,anchor=west,font=\fontsize{8.5}{10}\selectfont] at (3.3,-1.37) {step $t$\\ $\leftrightarrow$ step $t$};
-        \end{scope}
-      \end{tikzpicture}
-    \column{0.63\textwidth}
-      \begin{cbullets}
-        \item The bottleneck compresses the whole history\creply{\latenttsf{} encodes one step $x_t$}
-        \item Its target is the future trajectory\creply{losses match step $t$ to step $t$}
-        \item Order of the time steps matters\creply{shuffled steps: same states, same losses}
-      \end{cbullets}
-  \end{columns}
-  \vfill
-\end{frame}
 
 % Previous Concerns 2 and 3 (table layout), kept for reference:
 % % -------------------------------------------------------------------- Concern 2

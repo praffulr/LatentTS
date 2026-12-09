@@ -34,8 +34,8 @@ make                                 # pdflatex + bibtex via latexmk
 open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
 ```
 
-Expected result: **73 pages**, main talk numbered `1/41` … `41/41`, backup slides
-`A1` … `A23`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
+Expected result: **82 pages**, main talk numbered `1/34` … `34/34`, backup slides
+`A1` … `A35`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
 Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
 versions should give the same slides; the only version-specific code is the natbib/hyperref
 work-around in `main.tex`, which is harmless on older releases. The PDF is never byte-identical
@@ -49,27 +49,30 @@ If the build fails or looks different:
 
 ### Regenerating the charts (optional)
 
-Only needed if you change `scripts/make_figures.py`. The committed PDFs in
+Only needed if you change a figure script. The committed PDFs in
 `figures/generated/` are what the slides use; `make figures` overwrites them.
 
 ```bash
 conda activate latentts_env                      # numpy, scipy, matplotlib, pandas
 make figures && make                            # all charts
-make motivation-figures && make                 # only the two "Why Latent Chaos?" charts
+python scripts/results_7_robustness.py && make   # one chart: scripts/<name>.py -> figures/generated/<name>.pdf
 ```
 
-All charts except `motivation_*_real.pdf` and `vae_addon.pdf` use numbers typed in from the paper's
-tables. `vae_addon.pdf` reads our own add-on results from
-`../Experiments/addon_vae_exp2/results/*_stage2_mse_mae.csv` (committed).
-Plot colours are fixed samples of the viridis colour map, defined at the top of the script
-(viridis 0.3 blue = LatentTSF / latent space, 0.8 green = observation space, then 0.55 teal,
-0.0 purple); heatmaps use viridis itself (reversed, yellow = best, as in the paper's Fig. 4).
-The charts on the two "Why Latent Chaos?" slides (`motivation_system_view_real.pdf`,
-`motivation_optimisation_view_real.pdf`, plus unused synthetic versions without `_real`) come from
-`scripts/make_motivation_figures.py`, which reads `data/ETTh1.csv` (a copy of the ETTh1 file,
-see `data/README.md`), so they rebuild from this folder alone; fixed seeds, same output every run. The `figures/paper/fig*_*.png` files are fixed
-crops of the paper's figures; only the ETTh1 t-SNE panels (`fig7_tsne_*_scale.png`) have a script,
-`scripts/paper_extract/crop_tsne_panels.py` (`make tsne-panels`, needs the paper PDF in `../Source/`). `figures/paper/fig2_paper_corrected.png` is
+One script per chart, named after the chart it writes and numbered in slide order:
+`motivation_<n>_*`, `results_<n>_*`, `addon_<n>_*` (on slides), `review_<n>_*` (not on a slide yet).
+Each script's docstring names its slide, the paper table / figure the numbers come from, and what
+is plotted. Shared code: `_style.py` (colours, fonts, `save()`), `_paper_tables.py` (Tab. 1 and 7,
+used by several charts), `_sensitivity.py` (Fig. 3 / 4 layout), `_etth1.py` (ETTh1 loader).
+Numbers are typed in from the paper, except: `motivation_*` compute from `data/ETTh1.csv` (copy of
+the ETTh1 file, see `data/README.md`; fixed seeds) and `addon_1_vae_mse.py` reads our own results in
+`../Experiments/addon_vae_exp2/results/*_stage2_mse_mae.csv`.
+Plot colours are fixed samples of the viridis colour map (viridis 0.3 blue = LatentTSF / latent
+space, 0.8 green = observation space, then 0.55 teal, 0.0 purple); heatmaps use viridis itself
+(reversed, yellow = best, as in the paper's Fig. 4).
+The `figures/paper/fig*_*.png` files are fixed
+crops of the paper's figures; the ETTh1 t-SNE panels (`fig7_tsne_*_scale.png`) and the Fig. 1 spectra (`fig1_spec_*_hr.png`) have scripts,
+`scripts/paper_extract/crop_tsne_panels.py` (`make tsne-panels`) and `scripts/paper_extract/crop_spectrum_panels.py`
+(`make spectrum-panels`), both need the paper PDF in `../Source/`. `figures/paper/fig2_paper_corrected.png` is
 Fig. 2 with the swapped encoder/decoder labels corrected (used on the slides);
 `fig2_paper.png` is the figure as published.
 
@@ -91,7 +94,7 @@ sections/00_opening.tex       before the first section: opening questions (dark 
 sections/01_motivation.tex    "Motivation": latent prediction in images / video / time series,
                               t-SNE of Fig. 1 (Electricity, two slides) and Fig. 7 (ETTh1),
                               Latent Chaos defined, why Latent Chaos
-                              (system view, optimisation view), three claims
+                              (system view: ETTh1, Lorenz, pendulum, ETTh1 3 of 7 channels; optimisation view), three claims
 sections/02_method.tex        Fig. 2 pipeline, Stage 1 (AutoEncoder), Stage 2 (losses)
 sections/03_theory.tex        theoretical analysis: information bottleneck -> L_Pred, L_Align
 sections/04_results.tex       "Results": evaluation setup, then paper results re-plotted from the tables
@@ -103,10 +106,9 @@ sections/07_takeaways.tex     four takeaways, then the "Questions?" slide
 sections/appendix.tex         backup overview, spectra (Fig. 1), method/experiment/review
                               details, references (after "Questions?")
 references.bib                every cited work
-scripts/make_figures.py       all generated charts; numbers transcribed from the paper
-                              (also runs make_motivation_figures.py)
-scripts/make_motivation_figures.py  the two "Why Latent Chaos?" charts, from data/ETTh1.csv
-data/ETTh1.csv                input of make_motivation_figures.py (licence: data/README.md)
+scripts/<name>.py             one chart each -> figures/generated/<name>.pdf (make_all.py runs all)
+scripts/_*.py                 shared style, paper tables and data loader of the chart scripts
+data/ETTh1.csv                input of scripts/motivation_*.py (licence: data/README.md)
 figures/brand/                UniFR wordmark and seal (from the template deck)
 figures/paper/                crops of paper Fig. 1-5 and the Fig. 7 t-SNE panels
 figures/web/                  images from the web (source URL as a comment next to the slide)
@@ -150,15 +152,15 @@ colours (checked against the numbers printed on the figure).
 | Section | Slides | Minutes |
 |---|---|---|
 | 00 Opening (questions; outline slide commented out) | 1 | 1 |
-| 01 Motivation (other modalities, t-SNE Electricity + ETTh1, Latent Chaos defined, why, claims) | 8 | 5 |
+| 01 Motivation (other modalities, system view ETTh1 3-of-7, optimisation view, t-SNE, spectra, Latent Chaos, claims) | 9 | 5 |
 | 02 Method | 3 | 3 |
 | 03 Theoretical analysis | 7 | 4 |
-| 04 Results (incl. setup slide) | 10 | 8 |
-| 05 Critical review (strengths + 3 concerns) | 4 | 6 |
-| 06 Add-on | 7 | 4 |
+| 04 Results (incl. setup slide) | 8 | 8 |
+| 05 Critical review (strengths + Concern 1) | 2 | 6 |
+| 06 Add-on (overview + Add-ons 1, 2) | 3 | 4 |
 | Takeaways | 1 | 1 |
 
-That gives 41 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
+That gives 34 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
 
 ## Before the talk: to-do
 

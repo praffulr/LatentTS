@@ -6,21 +6,25 @@
 \newcommand{\stack}[1]{\begin{tabular}[t]{@{}l@{}}#1\end{tabular}}% names stacked in one cell
 \begin{frame}{Evaluation Setup}
   \vspace*{0pt}% stops beamer from reading the next {...} as a subtitle
-  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks + 6 TSF backbones\par}
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 6 TSF backbones $\times$ \{Original, w/ LatentTSF\}\par}
+  \vspace{0.2cm}
+  {\fontsize{11}{13}\selectfont\bfseries Lookback length $\boldsymbol{L = 720}$,\quad horizons $\boldsymbol{T \in \{96, 192, 336, 720\}}$\par}
   \vspace{0.3cm}
   \begin{columns}[T,onlytextwidth]
     \column{7.35cm}
       \begingroup\fontsize{8.5}{10.5}\selectfont
       \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{3.5pt}
-      \begin{tabular}{@{\hspace{0.1cm}}l r l r@{\hspace{0.1cm}}}
-        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Channels} & \thead{Freq.}
-          & \multicolumn{1}{r}{\color{white}\bfseries Size (train / val / test)} \\
-        ETTh1               &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
-        \altrow ETTh2       &   7 & 1 h    &  8,545 / 2,881 / 2,881 \\
-        ETTm1               &   7 & 15 min & 34,465 / 11,521 / 11,521 \\
-        \altrow ETTm2       &   7 & 15 min & 34,465 / 11,521 / 11,521 \\
-        Electricity         & 321 & 1 h    & 18,317 / 2,633 / 5,261 \\
-        \altrow Traffic     & 862 & 1 h    & 12,185 / 1,757 / 3,509 \\
+      % Dim = channels; d_model from Tab. 6. Duration: span used by the standard splits, from the dataset sources
+      % (not stated in the paper): ETT 12/4/4 months train/val/test; Electricity 26,304 h; Traffic 17,544 h.
+      \begin{tabular}{@{\hspace{0.1cm}}l r r l r@{\hspace{0.1cm}}}
+        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Dim} & \multicolumn{1}{r}{\color{white}\bfseries $\boldsymbol{d_{\mathrm{model}}}$}
+          & \thead{Frequency} & \multicolumn{1}{r}{\color{white}\bfseries Duration} \\
+        ETTh1               &   7 &  32 & 1 h    & 20 months \\
+        \altrow ETTh2       &   7 &  64 & 1 h    & 20 months \\
+        ETTm1               &   7 &  32 & 15 min & 20 months \\
+        \altrow ETTm2       &   7 &  64 & 15 min & 20 months \\
+        Electricity         & 321 & 512 & 1 h    & $\approx$\,3 years \\
+        \altrow Traffic     & 862 & 512 & 1 h    & $\approx$\,2 years \\
       \end{tabular}\endgroup\par
     \column{7.15cm}
       % One row per TSF backbone; type and key idea from App. D.2 of the paper.
@@ -37,25 +41,23 @@
         \altrow TimeBase      & Linear      & low-rank basis \\
       \end{tabular}\endgroup\par
   \end{columns}
-  \vspace{0.5cm}
-  {\fontsize{11}{13}\selectfont\bfseries Lookback $\boldsymbol{L = 720}$,\quad horizons $\boldsymbol{T \in \{96, 192, 336, 720\}}$\par}
   \end{frame}
-% Layout rule for this section: one plot over the whole slide width (scripts/make_figures.py),
+% Layout rule for this section: one plot over the whole slide width (scripts/results_<n>_*.py),
 % then a brief caption that carries the numbers. No citations on these slides.
 
 % -------------------------------------------------------------------- Tab. 1
 \begin{frame}{\latenttsf lowers the average MSE in 35 of 36 settings}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/gain_heatmap.pdf}\par
+  \includegraphics[width=\linewidth]{figures/generated/results_1_avg_mse_heatmap.pdf}\par
   \vspace{0.15cm}
-  % \rcap{Relative MSE $=$ MSE with \latenttsf{} / original MSE; below 1 is better. 35 / 36 settings below 1; geometric mean 0.89; Wilcoxon signed-rank test over the 36 pairs: $p \approx 10^{-6}$. Lowest: 0.50 (TimeXer, Traffic); only loss: 1.05 (DLinear, Traffic).}
+  % \rcap{MSE reduction $=$ (original $-$ \latenttsf{}) / original; above 0 is better. 35 / 36 settings above 0; Wilcoxon signed-rank test over the 36 pairs: $p \approx 10^{-6}$. Largest: 50\,\% (TimeXer, Traffic); only loss: $-5$\,\% (DLinear, Traffic).}
   \vfill
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 7
-\begin{frame}{The gain grows with the horizon on only one benchmark}
+\begin{frame}{Gains stay consistent across horizons}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/gain_vs_horizon.pdf}\par
+  \includegraphics[width=\linewidth]{figures/generated/results_2_gain_vs_horizon.pdf}\par
   \vspace{0.15cm}
   % \rcap{ETTh1: 1.8 $\rightarrow$ 9.2\,\%. Electricity 16--20\,\% and Traffic 8--12\,\% at every $T$; ETTm1 2--3\,\%. Wide bands: baselines whose MSE jumps between horizons.}
   \vfill
@@ -64,64 +66,51 @@
 % -------------------------------------------------------------------- Tab. 12
 \begin{frame}{Ablation: moving to latent space does most of the work}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/decoupling.pdf}\par
+  \includegraphics[width=\linewidth]{figures/generated/results_3_loss_space_ablation.pdf}\par
   \vspace{0.15cm}
   % \rcap{$-\Delta$MSE $=$ MSE reduction vs.\ plain DLinear; below 0 $=$ worse. Latent space with $\Lpred$ alone: 13.8\,\% (ETTh2), 8.8\,\% (Electricity). $\Lalign$ adds 0.5--2.0\,\%. $\Lalign$ on observations: 2.5\,\% better to 1.2\,\% worse.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Tab. 3 / 11
-\begin{frame}{Latent states are not a relabelled copy of the observations}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/latent_structure.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{CKA observations vs.\ latents: 0.015 (ETTh1), 0.023 (Electricity). Effective rank on Electricity: 7.89 $\rightarrow$ 34.90 (4.4$\times$). TTC (cosine of consecutive states): 0.913 $\rightarrow$ 0.983, 0.894 $\rightarrow$ 0.967.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Tab. 15
-\begin{frame}{Latent dimension: compressing Traffic still helps}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/latent_dim.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{Only two settings reported (D $>$ 862 ran out of GPU memory). D $=$ 512: 0.982 $\rightarrow$ 0.786 ($-$20\,\%). D $=$ 862: 1.297 $\rightarrow$ 1.084 ($-$16\,\%). The baseline differs between the two rows.}
   \vfill
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 2, 8, 9, 10
 \begin{frame}{A frozen, pre-trained AutoEncoder is essential}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/ae_ablation.pdf}\par
+  \includegraphics[width=\linewidth]{figures/generated/results_4_autoencoder_ablation.pdf}\par
   \vspace{0.15cm}
+  {\fontsize{9}{11}\selectfont Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par}
   % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
   \vfill
 \end{frame}
 
-% -------------------------------------------------------------------- Tab. 14
-\begin{frame}{More robust to corrupted inputs}
+% -------------------------------------------------------------------- Tab. 3 / 11
+\begin{frame}{Latent states are not a relabelled copy of the observations}
   \centering
-  \includegraphics[width=\linewidth]{figures/generated/robustness.pdf}\par
+  \includegraphics[width=\linewidth]{figures/generated/results_5_latent_structure.pdf}\par
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]% one phrase under each panel
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\textbf{Effective rank:} how many directions are used\par}
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\textbf{TTC:} cosine of consecutive states (1 $=$ smooth)\par}
+  \end{columns}
+  % \rcap{CKA observations vs.\ latents: 0.015 (ETTh1), 0.023 (Electricity). Effective rank on Electricity: 7.89 $\rightarrow$ 34.90 (4.4$\times$). TTC (cosine of consecutive states): 0.913 $\rightarrow$ 0.983, 0.894 $\rightarrow$ 0.967.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 15
+\begin{frame}{Latent dimension: compressing Traffic (862) still helps}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_6_latent_dim.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{Only two settings reported (D $>$ 862 ran out of GPU memory). D $=$ 512: 0.982 $\rightarrow$ 0.786 ($-$20\,\%). D $=$ 862: 1.297 $\rightarrow$ 1.084 ($-$16\,\%). The baseline differs between the two rows.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 14
+\begin{frame}{Robust to Input Corruption}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_7_robustness.pdf}\par
   \vspace{0.15cm}
   % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Fig. 3 (left column)
-\begin{frame}{Adding an observation-space loss does not help}
-  \centering
-  {\fontsize{12}{14}\selectfont Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par}
-  \vspace{0.2cm}
-  \includegraphics[width=\linewidth]{figures/generated/perceptual_sensitivity.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Fig. 4
-\begin{frame}{Prediction $\times$ alignment loss: a broad optimum}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/pred_align.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{MAE; yellow $=$ lowest, $\star$ $=$ best. Default (Pred 10, Align 15) is within 0.003 of the best. Alignment only: worst for DLinear (0.555 vs.\ 0.284), best for CMoS on Electricity (0.281).}
   \vfill
 \end{frame}

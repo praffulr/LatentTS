@@ -44,12 +44,25 @@
 \end{frame}
 
 % --------------------------------------------------------------------
+% Two plain pointers, one per click: the target Z_Y = E(Y) of the frozen encoder ("Stationary Targets"),
+% and the cosine alignment term ("Representation Collapse"). Thin ink arrow + small outlined label.
+% \mathnode{name}{math}: names a piece of an equation for the arrows (plain TikZ, no extra library).
+\newcommand{\mathnode}[2]{\tikz[remember picture,baseline=(#1.base)]\node[inner sep=0pt](#1){$\displaystyle #2$};}
+\tikzset{pointer label/.style={draw=CardLine,line width=0.4pt,fill=white,rounded corners=0.8mm,
+           inner xsep=0.15cm,inner ysep=0.08cm,font=\fontsize{10}{12}\selectfont\color{Ink}},
+         pointer arrow/.style={draw=Ink,line width=0.5pt,-{Stealth[length=1.6mm]}}}
 \begin{frame}{Stage 2: Forecasting is done in the latent space}
   \vfill
   \bigmath{
     \mathcal{L}_{\mathrm{Total}}
-    = \alpha\,\underbrace{\lVert \ZY - \ZYh \rVert_F^2}_{\Lpred}
-    \;+\; \beta\,\underbrace{\left(1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}\right)}_{\Lalign}}
+    = \alpha\,\underbrace{\lVert \mathnode{zy}{\ZY} - \ZYh \rVert_F^2}_{\Lpred}
+    \;+\; \beta\,\underbrace{\left(1 - \mathnode{cos}{\frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}\right)}_{\Lalign}}
+  \begin{tikzpicture}[remember picture,overlay]
+    \only<2->{\node[pointer label,anchor=south] (st) at ($(zy.north)+(-0.9,1.2)$) {Stationary Targets};
+              \draw[pointer arrow] (st.south) -- ($(zy.north)+(0,0.08)$);}
+    \only<3->{\node[pointer label,anchor=south] (rc) at ($(cos.north)+(1.2,1.0)$) {Representation Collapse};
+              \draw[pointer arrow] (rc.south) -- ($(cos.north)+(0,0.08)$);}
+  \end{tikzpicture}
   \vfill
 \end{frame}
 

@@ -688,4 +688,4 @@ Saved images (`notes/paper_figures/`):
 | Weather | Tab. 4 lists it | no results anywhere |
 | Fig. 6 label | panel (c) "iTransformer" | numbers are TimeBase's |
 
-Automatic checks: Tab. 1 = Tab. 7 Avg. rows: ✓. Numbers used on the slides (`scripts/make_figures.py`, T1) match Tab. 1: ✓. Fig. 4 colour reading vs. printed numbers: max error 0.0014.
+Automatic checks: Tab. 1 = Tab. 7 Avg. rows: ✓. Numbers used on the slides (`scripts/_paper_tables.py`, Tab. 1) match Tab. 1: ✓. Fig. 4 colour reading vs. printed numbers: max error 0.0014.

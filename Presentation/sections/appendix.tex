@@ -24,9 +24,14 @@
       \bkitem{bk-horizon}{Per-horizon results on Electricity (MSE)}
       \bkitem{bk-latdim}{Latent dimension sweep (Tab.~15)}
     \column{0.48\textwidth}
+      \bkgroup{From the main talk}
+      \bkitem{bk-sysview-etth1}{System view (3 slides); t-SNE on ETTh1 (1)}
+      \bkitem{bk-percloss}{Observation-space loss; prediction $\times$ alignment (2)}
+      \bkitem{bk-concern2}{Concerns 2 and 3: negatives, point bottleneck (2)}
+      \bkitem{bk-addon3-vae}{Add-on 3: VAE and VRNN (4 slides)}
       \bkgroup{Review details}
       \bkitem{bk-chaosdefs}{Latent Chaos: defined, but measured only in figures}
-      \bkitem{bk-distance}{The one chaos number compares distances across spaces}
+      \bkitem{bk-distance}{The one chaos number: distances across spaces}
       \bkitem{bk-joint}{States are learned to reconstruct, not to forecast}
       \bkitem{bk-baselines}{Published baselines we compare against}
       \bkitem{bk-codediff}{Paper vs.\ released code: differences we found}
@@ -36,6 +41,244 @@
       \bkgroup{References}
       \bkitem{bk-refs}{References}
   \end{columns}
+\end{frame}
+
+% ===================================================================== moved from the main talk
+% Slides taken out of the main talk (kept unchanged; macros come from the section files above):
+% System view 1-3 (01_motivation), Fig. 3 / Fig. 4 results (04_results), Concerns 2-3 (05_review), Add-on 3 (06_addon).
+\section{From the main talk}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-sysview-etth1]{System view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Observations are often noisy, low-dimensional projections\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_1_system_view.pdf}\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont
+  Partial projections do not capture the entire state\par}
+  \vspace{0.1cm}
+\end{frame}
+
+% --------------------------------------------------------------------
+% Same claim on a synthetic system (scripts/motivation_1b_system_view_lorenz.py): Lorenz equations, only x observed.
+% A and B: same observed value now, very different states (x-z plane), so different futures.
+\begin{frame}[label=bk-sysview-lorenz]{System view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Observations are often noisy, low-dimensional projections\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_1b_system_view_lorenz.pdf}\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont
+  Lorenz system, only $x$ observed: same observation, different states, different futures\par}
+  \vspace{0.1cm}
+\end{frame}
+
+% --------------------------------------------------------------------
+% Same claim with a two-number state (scripts/motivation_1c_system_view_oscillator.py): pendulum / oscillator,
+% only the position observed; A and B: same position, opposite velocity, so different futures.
+\begin{frame}[label=bk-sysview-pendulum]{System view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Observations are often noisy, low-dimensional projections\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_1c_system_view_oscillator.pdf}\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont
+  Pendulum, only the position observed: same position, different velocity, different futures\par}
+  \vspace{0.1cm}
+\end{frame}
+
+% --------------------------------------------------------------------
+% Same analysis on ETTh1 (paper Fig. 7, iTransformer). Note: the standard model's colour bar ends near 1,900
+% time steps, the other two near 5,700 (measured from the tick marks of the printed colour bars).
+% Moved to the backup (was hidden in the Motivation section).
+\begin{frame}[label=bk-tsne-etth1]{t-SNE plots: ETTh1}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      \tsnecol{Raw data (ETTh1)}{\nomaebox}{3.2cm}{figures/paper/fig7_tsne_raw_scale.png}{10.98}
+    \column{0.32\textwidth}\centering
+      \tsnecol{iTransformer (standard)}{\maebox{0.486}}{3.2cm}{figures/paper/fig7_tsne_standard_scale.png}{46.33}
+    \column{0.32\textwidth}\centering
+      \tsnecol{iTransformer + \latenttsf}{\maebox{0.459}}{3.2cm}{figures/paper/fig7_tsne_latenttsf_scale.png}{5.41}
+  \end{columns}
+  \vspace{0.1cm}
+  {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
+  \vspace{0.1cm}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~7 of \citet{yang2026latenttsf}: t-SNE of the raw ETTh1 data and of iTransformer embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
+\end{frame}
+
+% -------------------------------------------------------------------- Fig. 3 (left column)
+\begin{frame}[label=bk-percloss]{Adding an observation-space loss does not help}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_8_perceptual_loss.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Fig. 4
+\begin{frame}[label=bk-predalign]{Prediction $\times$ alignment loss: a broad optimum}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_9_pred_align_grid.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{MAE; yellow $=$ lowest, $\star$ $=$ best. Default (Pred 10, Align 15) is within 0.003 of the best. Alignment only: worst for DLinear (0.555 vs.\ 0.284), best for CMoS on Electricity (0.281).}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Concern 2
+% Left: InfoNCE pulls the matching target z_t and pushes the other steps z_s away (this gives the mutual-information
+% bound); L_Align = 1 - cos keeps only the pull. Paper's reasons and our replies as before, shortened.
+\begin{frame}[label=bk-concern2]{Concern 2: dropping the negatives is asserted, not tested}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.34\textwidth}\centering
+      \begin{tikzpicture}
+        \foreach \y/\ttl/\neg/\cap in {0/InfoNCE/1/{pull $z_t$, push $z_s$: a bound on $I(Y;\ZYh)$},
+                                        -2.7/{$\Lalign = 1 - \cos$}/0/{pull only: no bound}}{
+          \begin{scope}[yshift=\y cm]
+            \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+            \node[rv title] at (0.15,-0.15) {\ttl};
+            \node[rv pt,fill=UniBlue,draw=UniBlue] (a) at (1.75,-1.15) {};
+            \node[rv lab,below=1pt of a] {$\hat z_t$};
+            \node[rv pt,fill=white,draw=UniBlue] (p) at (3.2,-1.15) {};
+            \node[rv lab,below=1pt of p] {$z_t$};
+            \draw[rv pull] (a) -- (p);
+            \ifnum\neg=1
+              \foreach \nx/\ny in {0.6/-0.85, 0.7/-1.6, 4.3/-0.8, 4.35/-1.55}{
+                \node[rv pt,fill=white,draw=Ink] (n) at (\nx,\ny) {};
+                \draw[rv push] (n) -- ($(n)!-0.42cm!(a)$);}
+              \node[rv lab] at (4.45,-0.4) {$z_s$};
+            \fi
+            \node[rv cap] at (2.45,-1.92) {\cap};
+          \end{scope}}
+      \end{tikzpicture}
+    \column{0.63\textwidth}
+      \begin{cbullets}
+        \item Large-batch normalisation is costly\creply{batches of 32--256: one cheap $B\times B$ matrix}
+        \item Negatives add little (SimSiam, BYOL)\creply{shown for images, not for forecasting}
+        \item A frozen target prevents collapse\creply{$\Lpred$ already does; negatives give the bound}
+      \end{cbullets}
+      % Missing experiment (say it): one ablation, InfoNCE vs. cosine.
+  \end{columns}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Concern 3
+% Left: a sequence bottleneck compresses the whole history into one Z for the future trajectory;
+% LatentTSF's encoder maps each step x_t to z_t on its own.
+\begin{frame}[label=bk-concern3]{Concern 3: a bottleneck for points, not for sequences}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.34\textwidth}\centering
+      \begin{tikzpicture}
+        % sequence bottleneck
+        \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+        \node[rv title] at (0.15,-0.15) {Sequence bottleneck};
+        \foreach \x/\t [count=\k] in {0.55/$x_1$, 1.3/$x_2$, 2.05/$\cdots$, 2.8/$x_L$}{
+          \ifnum\k=3 \node[rv lab] (s\k) at (\x,-0.85) {\t}; \else \node[rv box] (s\k) at (\x,-0.85) {\t}; \fi}
+        \node[rv box,minimum width=0.9cm] (Z) at (1.675,-1.9) {$Z$};
+        \foreach \k in {1,2,4} \draw[rv arrow] (s\k.south) -- (Z.north);
+        \node[rv box,minimum width=1.3cm] (Y) at (3.8,-1.9) {$Y_{L+1:L+T}$};
+        \draw[rv arrow] (Z) -- (Y);
+        % LatentTSF
+        \begin{scope}[yshift=-2.7cm]
+          \draw[rv panel] (0,0) rectangle (4.9,-2.45);
+          \node[rv title] at (0.15,-0.15) {\latenttsf: one step at a time};
+          \foreach \x/\t/\z [count=\k] in {0.55/$x_1$/$z_1$, 1.3/$x_2$/$z_2$, 2.05/$\cdots$/$\cdots$, 2.8/$x_L$/$z_L$}{
+            \ifnum\k=3
+              \node[rv lab] at (\x,-0.85) {\t}; \node[rv lab] at (\x,-1.9) {\z};
+            \else
+              \node[rv box] (u) at (\x,-0.85) {\t}; \node[rv box] (v) at (\x,-1.9) {\z};
+              \draw[rv arrow] (u) -- node[right,rv lab,font=\fontsize{7.5}{8}\selectfont] {$\E$} (v);
+            \fi}
+          \node[rv lab,align=left,anchor=west,font=\fontsize{8.5}{10}\selectfont] at (3.3,-1.37) {step $t$\\ $\leftrightarrow$ step $t$};
+        \end{scope}
+      \end{tikzpicture}
+    \column{0.63\textwidth}
+      \begin{cbullets}
+        \item The bottleneck compresses the whole history\creply{\latenttsf{} encodes one step $x_t$}
+        \item Its target is the future trajectory\creply{losses match step $t$ to step $t$}
+        \item Order of the time steps matters\creply{shuffled steps: same states, same losses}
+      \end{cbullets}
+  \end{columns}
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-addon3-vae]{Add-on 3: a VAE replaces the frozen AutoEncoder}
+  \lead{Stage~1: same widths and decoder as the paper's AutoEncoder, plus a variance head and a KL term:}
+  \vspace{0.1cm}
+  \vspace{-0.15cm}
+  \bigmath{q(z_t\mid x_t) = \mathcal{N}\big(\mu(x_t),\,\mathrm{diag}\,\sigma^2(x_t)\big)}
+  \vspace{-0.25cm}
+  \bigmath{\mathcal{L}_{\mathrm{Stage\,1}} = \lVert x_t - \D(z_t)\rVert_1 + \beta_{\mathrm{KL}}\,\mathrm{KL}\big(q(z_t\mid x_t)\,\Vert\,\mathcal{N}(0,I)\big)}
+  \vspace{0.05cm}
+  \begin{card}{7.25cm}{2.2cm}
+    \cardhead{Posterior mean}
+    \cardtext{Stage~2 uses $z_t = \mu(x_t)$: deterministic states, as with the AutoEncoder.}
+  \end{card}\hfill
+  \begin{infobox}{7.25cm}{2.2cm}
+    \cardhead{Posterior sample}
+    \cardtext{Stage~2 uses $z_t = \mu(x_t) + \sigma(x_t)\odot\varepsilon$, $\varepsilon\sim\mathcal{N}(0,I)$: a fresh sample for every input and target.}
+  \end{infobox}
+  \vfill
+  \source{$\beta_{\mathrm{KL}} = 0.01$ with a 20-epoch warm-up. Stage~2: $\alpha = 10$, $\beta = 15$, as in the paper.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-addon3-vaemse]{Add-on 3: a sampled VAE helps iTransformer most on Electricity and Traffic}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/addon_1_vae_mse.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{MSE averaged over the horizons; positive = lower MSE than the original. iTransformer with the sampled VAE: 25.9\,\% (Electricity) and 24.2\,\% (Traffic) vs.\ 18.9\,\% and 11.5\,\% with the frozen AE. DLinear: no variant beats the original on Electricity or Traffic. Missing bars: not run.}
+  \vfill
+  \raggedright
+  \source{Our runs, one seed; Traffic: $T\in\{96,720\}$, VAEs trained for 25 epochs.}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-addon3-vrnn]{Add-on 3: a VRNN gives the states their own dynamics}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.4cm}
+      \begin{infobox}{7.4cm}{0pt}
+        \cardhead{VRNN \citep{chung2015vrnn}}
+        {\fontsize{9}{12}\selectfont
+        prior\quad $p(z_t\mid h_{t-1}) = \mathcal{N}(\mu_{0,t}, \mathrm{diag}\,\sigma^2_{0,t})$\\[0.08cm]
+        posterior\quad $q(z_t\mid x_t, h_{t-1}) = \mathcal{N}(\mu_{z,t}, \mathrm{diag}\,\sigma^2_{z,t})$\\[0.08cm]
+        decoder\quad $p(x_t\mid z_t, h_{t-1})$\\[0.08cm]
+        recurrence\quad $h_t = f_\theta\big(\varphi_x(x_t), \varphi_z(z_t), h_{t-1}\big)$\par}
+        \vspace{0.1cm}
+        \cardtext{Trained with the step-wise ELBO (reconstruction $-$ KL to the learned prior).}
+      \end{infobox}
+    \column{6.9cm}
+      \begin{card}{6.9cm}{0pt}
+        \cardhead{How we plug it in}
+        \cardtext{1.~Pre-train the VRNN on the training split; it replaces Stage~1.}
+        \cardtext{2.~States $=$ posterior means $\mu_{z,t}$, which now carry temporal context through $h_t$.}
+        \cardtext{3.~Stage~2 unchanged: the backbone forecasts states, the VRNN decoder maps back.}
+        \cardtext{4.~Extra baseline: roll out the VRNN prior on its own.}
+      \end{card}\par\vspace{0.15cm}
+      \pending{6.9cm}{1.5cm}{\textbf{Results pending:} MSE / MAE vs.\ the AutoEncoder and the VAE}
+  \end{columns}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-addon3-structure]{Add-on 3: are VAE and VRNN states better structured?}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/addon_2_latent_structure.pdf}\par
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]% one phrase under each panel
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\textbf{Effective rank:} how many directions are used\par}
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\textbf{TTC:} cosine of consecutive states (1 $=$ smooth)\par}
+  \end{columns}
+  \raggedright
+  \vfill
+  \source{Effective rank: \citet{roy2007effrank}.}
 \end{frame}
 
 % ===================================================================== motivation

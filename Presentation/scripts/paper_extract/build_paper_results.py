@@ -293,11 +293,11 @@ def build():
     t1_vs_t7 = [(d, b) for d in DATASETS_T7 for b in BACKBONES if t1[d][b] != t7[d]["Avg."][b]]
     sys.path.insert(0, str(PRES / "scripts"))
     try:
-        import make_figures as mf                                               # numbers used for the slides
+        from _paper_tables import TAB1_AVG_MSE                                  # numbers used for the slides
         slide_mismatch = [(d, b) for d in DATASETS_T7 for b in BACKBONES
-                          if (round(mf.T1[d][b][0], 3), round(mf.T1[d][b][1], 3)) != (t1[d][b][0], t1[d][b][2])]
+                          if (round(TAB1_AVG_MSE[d][b][0], 3), round(TAB1_AVG_MSE[d][b][1], 3)) != (t1[d][b][0], t1[d][b][2])]
     except Exception as e:                                                       # pragma: no cover
-        slide_mismatch = [f"could not import make_figures: {e}"]
+        slide_mismatch = [f"could not import _paper_tables: {e}"]
 
     L = []
     w = L.append
@@ -558,7 +558,7 @@ def build():
             ("Fig. 6 label", "panel (c) \"iTransformer\"", "numbers are TimeBase's")]
     w(md_table(["What", "Value A", "Value B"], rows) + "\n")
     w(f"Automatic checks: Tab. 1 = Tab. 7 Avg. rows: {'✓' if not t1_vs_t7 else t1_vs_t7}. "
-      f"Numbers used on the slides (`scripts/make_figures.py`, T1) match Tab. 1: "
+      f"Numbers used on the slides (`scripts/_paper_tables.py`, Tab. 1) match Tab. 1: "
       f"{'✓' if not slide_mismatch else slide_mismatch}. Fig. 4 colour reading vs. printed numbers: "
       f"max error {f4err:.4f}.\n")
 

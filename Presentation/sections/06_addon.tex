@@ -2,27 +2,30 @@
 % Add-on (graded). Three parts:
 %   1. Latent Chaos on unseen, higher-dimensional datasets (PatchTST, iTransformer)
 %   2. Same datasets: best latent backbone vs. zero-shot foundation models (MAE)
-%   3. Other autoencoders (VAE: Experiments/addon_vae_exp1/2; VRNN): effective rank and TTC
+%   3. Other autoencoders (VAE: Experiments/addon_vae_exp1/2; VRNN): effective rank and TTC -> now backup slides
+%      (appendix.tex, section "From the main talk")
 % Results that do not exist yet are "--" cells or \pending{} boxes; never fill them with guesses.
 \section{Our add-on}
 \newcommand{\pend}{--}% empty result cell, filled from our runs only
 \newcommand{\addonhead}[2]{{\fontsize{20}{22}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.12cm}{\fontsize{11}{13.5}\selectfont\bfseries #2\par}\vspace{0.12cm}}
 
 % --------------------------------------------------------------------
-\begin{frame}{Our add-on: three questions}
+\begin{frame}{Our add-on: two questions}
   \vspace*{0.3cm}
+  \centering
   \begin{card}{4.75cm}{4.3cm}
     \addonhead{1}{Latent Chaos on unseen data?}
     {\fontsize{10}{13}\selectfont PatchTST, iTransformer on 3 new high-dimensional datasets\par}
-  \end{card}\hfill
+  \end{card}\hspace{0.8cm}%
   \begin{card}{4.75cm}{4.3cm}
     \addonhead{2}{Latent space vs.\ foundation models?}
     {\fontsize{10}{13}\selectfont Best latent backbone vs.\ zero-shot Chronos models (MAE)\par}
-  \end{card}\hfill
-  \begin{card}{4.75cm}{4.3cm}
-    \addonhead{3}{Other autoencoders?}
-    {\fontsize{10}{13}\selectfont VAE and VRNN states: effective rank and TTC\par}
   \end{card}
+  % Card 3 (Add-on 3, other autoencoders) taken out with its slides, which are now backup (appendix.tex):
+  % \begin{card}{4.75cm}{4.3cm}
+  %   \addonhead{3}{Other autoencoders?}
+  %   {\fontsize{10}{13}\selectfont VAE and VRNN states: effective rank and TTC\par}
+  % \end{card}
   \vfill
 \end{frame}
 
@@ -75,75 +78,6 @@
   {\fontsize{11}{14}\selectfont\bfseries Does training in latent space still beat zero-shot forecasting?\par}
   \vfill
   \source{Chronos, Chronos-Bolt \citep{ansari2024chronos}; Chronos-2 \citep{ansari2025chronos2}.}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Add-on 3: a VAE replaces the frozen AutoEncoder}
-  \lead{Stage~1: same widths and decoder as the paper's AutoEncoder, plus a variance head and a KL term:}
-  \vspace{0.1cm}
-  \vspace{-0.15cm}
-  \bigmath{q(z_t\mid x_t) = \mathcal{N}\big(\mu(x_t),\,\mathrm{diag}\,\sigma^2(x_t)\big)}
-  \vspace{-0.25cm}
-  \bigmath{\mathcal{L}_{\mathrm{Stage\,1}} = \lVert x_t - \D(z_t)\rVert_1 + \beta_{\mathrm{KL}}\,\mathrm{KL}\big(q(z_t\mid x_t)\,\Vert\,\mathcal{N}(0,I)\big)}
-  \vspace{0.05cm}
-  \begin{card}{7.25cm}{2.2cm}
-    \cardhead{Posterior mean}
-    \cardtext{Stage~2 uses $z_t = \mu(x_t)$: deterministic states, as with the AutoEncoder.}
-  \end{card}\hfill
-  \begin{infobox}{7.25cm}{2.2cm}
-    \cardhead{Posterior sample}
-    \cardtext{Stage~2 uses $z_t = \mu(x_t) + \sigma(x_t)\odot\varepsilon$, $\varepsilon\sim\mathcal{N}(0,I)$: a fresh sample for every input and target.}
-  \end{infobox}
-  \vfill
-  \source{$\beta_{\mathrm{KL}} = 0.01$ with a 20-epoch warm-up. Stage~2: $\alpha = 10$, $\beta = 15$, as in the paper.}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Add-on 3: a sampled VAE helps iTransformer most on Electricity and Traffic}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/vae_addon.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{MSE averaged over the horizons; positive = lower MSE than the original. iTransformer with the sampled VAE: 25.9\,\% (Electricity) and 24.2\,\% (Traffic) vs.\ 18.9\,\% and 11.5\,\% with the frozen AE. DLinear: no variant beats the original on Electricity or Traffic. Missing bars: not run.}
-  \vfill
-  \raggedright
-  \source{Our runs, one seed; Traffic: $T\in\{96,720\}$, VAEs trained for 25 epochs.}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Add-on 3: a VRNN gives the states their own dynamics}
-  \begin{columns}[T,onlytextwidth]
-    \column{7.4cm}
-      \begin{infobox}{7.4cm}{0pt}
-        \cardhead{VRNN \citep{chung2015vrnn}}
-        {\fontsize{9}{12}\selectfont
-        prior\quad $p(z_t\mid h_{t-1}) = \mathcal{N}(\mu_{0,t}, \mathrm{diag}\,\sigma^2_{0,t})$\\[0.08cm]
-        posterior\quad $q(z_t\mid x_t, h_{t-1}) = \mathcal{N}(\mu_{z,t}, \mathrm{diag}\,\sigma^2_{z,t})$\\[0.08cm]
-        decoder\quad $p(x_t\mid z_t, h_{t-1})$\\[0.08cm]
-        recurrence\quad $h_t = f_\theta\big(\varphi_x(x_t), \varphi_z(z_t), h_{t-1}\big)$\par}
-        \vspace{0.1cm}
-        \cardtext{Trained with the step-wise ELBO (reconstruction $-$ KL to the learned prior).}
-      \end{infobox}
-    \column{6.9cm}
-      \begin{card}{6.9cm}{0pt}
-        \cardhead{How we plug it in}
-        \cardtext{1.~Pre-train the VRNN on the training split; it replaces Stage~1.}
-        \cardtext{2.~States $=$ posterior means $\mu_{z,t}$, which now carry temporal context through $h_t$.}
-        \cardtext{3.~Stage~2 unchanged: the backbone forecasts states, the VRNN decoder maps back.}
-        \cardtext{4.~Extra baseline: roll out the VRNN prior on its own.}
-      \end{card}\par\vspace{0.15cm}
-      \pending{6.9cm}{1.5cm}{\textbf{Results pending:} MSE / MAE vs.\ the AutoEncoder and the VAE}
-  \end{columns}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Add-on 3: are VAE and VRNN states better structured?}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/addon_structure.pdf}\par
-  \vspace{0.15cm}
-  \raggedright
-  {\fontsize{10}{13}\selectfont \textbf{Effective rank:} how many directions the states use.\quad \textbf{TTC:} cosine of consecutive states.\par}
-  \vfill
-  \source{Effective rank: \citet{roy2007effrank}.}
 \end{frame}
 
 % ===================================================================== previous add-on slides

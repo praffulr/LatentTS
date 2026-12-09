@@ -1,8 +1,9 @@
 % ===================================================================== 01
-% Motivation: latent prediction in other modalities, Latent Chaos in t-SNE (paper Fig. 1 Electricity,
-% Fig. 7 ETTh1), its definition, why it happens (system and optimisation view), the paper's three claims. ~5 min
-% Charts on the two "Why Latent Chaos?" slides: scripts/make_motivation_figures.py
-\section{Motivation}
+% Motivation: latent prediction in other modalities, why observation-space TSF may fail (system and optimisation
+% view), Latent Chaos in t-SNE (paper Fig. 1 Electricity, Fig. 7 ETTh1), its definition, the paper's three claims. ~5 min
+% Charts on the System view / Optimisation view slides: scripts/motivation_1_system_view.py, motivation_1b_system_view_lorenz.py,
+% motivation_1c_system_view_oscillator.py, motivation_1d_system_view_subset.py, motivation_2_optimisation_view.py
+% (\section{Motivation} is in 00_opening.tex, so its divider comes before the opening questions)
 
 % t-SNE panel with the paper's own colour bar (time step); crops from the images embedded on p.~2 of the paper
 \newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
@@ -39,7 +40,7 @@
       bd/.style={anchor=north,text width=4.2cm,align=center,inner sep=0,
                  font=\fontsize{11}{14}\selectfont\color{Ink},execute at begin node={\hyphenpenalty=10000\relax}}]
     \foreach \i/\head/\icon/\method/\body in {
-      0/Images/icon image/{Latent Diffusion, I-JEPA}/{Generate and predict in a latent space, not in pixels},
+      0/Images/icon image/{Latent Diffusion}/{Generate and predict in a latent space, not in pixels},
       1/Video/icon video/{V-JEPA}/{Predict features of hidden regions, not pixels},
       2/{Time series}/icon series/{LatentTSF (this paper)}/{Forecast latent states, not raw values}}{
       \begin{scope}[xshift=\i*5.03cm]
@@ -55,8 +56,43 @@
       \end{scope}}
   \end{tikzpicture}\par
   \vfill
-  \raggedright
-  \source{\citet{rombach2022ldm}; \citet{assran2023ijepa}; \citet{bardes2024vjepa}.}
+  % no source line on the slide; \nocite keeps the three papers in the References at the end
+  \nocite{rombach2022ldm,assran2023ijepa,bardes2024vjepa}%
+\end{frame}
+
+% --------------------------------------------------------------------
+% ETTh1 again, observation = part of the state (scripts/motivation_1d_system_view_subset.py): 3 observed channels
+% vs. all 7 (observed ones included), same RMSE per value. Days 2016-10-10 and 2016-11-13.
+\begin{frame}{System view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Observations are often noisy, low-dimensional projections\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_1d_system_view_subset.pdf}\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont
+  ETTh1, two days: close in 3 channels, far apart in all 7\par}
+  \vspace{0.1cm}
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Optimisation view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Point-wise losses have low inductive bias for temporal dynamics\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_2_optimisation_view_errors.pdf}\par
+  \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}{Optimisation view}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Shuffling the errors in time leaves the loss unchanged\par}
+  \vspace{0.15cm}
+  \centering
+  \includegraphics{figures/generated/motivation_2_optimisation_view_forecasts.pdf}\par
+  \vfill
 \end{frame}
 
 % -------------------------------------------------------------------- t-SNE slides (paper Fig. 1 and Fig. 7)
@@ -129,34 +165,39 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-% Same analysis on ETTh1 (paper Fig. 7, iTransformer). Note: the standard model's colour bar ends near 1,900
-% time steps, the other two near 5,700 (measured from the tick marks of the printed colour bars).
-\begin{frame}{t-SNE plots: ETTh1}
+% Frequency spectra of the same three signals (paper Fig. 1, bottom row, 100 % training). Panels cut from the
+% images embedded on p. 2 of the paper (scripts/paper_extract/crop_spectrum_panels.py): y-axis labels of each
+% strip + its 100 % panel; the raw-data spectrum whole. The three panels have different y-scales.
+\begin{frame}{Frequency spectra: Electricity}
   \centering
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}\centering
-      \tsnecol{Raw data (ETTh1)}{\nomaebox}{3.2cm}{figures/paper/fig7_tsne_raw_scale.png}{10.98}
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.1cm}
+      \nomaebox\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_raw_hr.png}
     \column{0.32\textwidth}\centering
-      \tsnecol{iTransformer (standard)}{\maebox{0.486}}{3.2cm}{figures/paper/fig7_tsne_standard_scale.png}{46.33}
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.1cm}
+      \maebox{0.375}\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_standard_hr.png}
     \column{0.32\textwidth}\centering
-      \tsnecol{iTransformer + \latenttsf}{\maebox{0.459}}{3.2cm}{figures/paper/fig7_tsne_latenttsf_scale.png}{5.41}
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.1cm}
+      \maebox{0.299}\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_latenttsf_hr.png}
   \end{columns}
+  \vspace{0.2cm}
+  {\fontsize{7.5}{9.5}\selectfont amplitude over frequency (cycles per step)\par}
   \vspace{0.1cm}
-  {\fontsize{7.5}{9.5}\selectfont mean distance between adjacent time steps\par}
-  \vspace{0.1cm}
-  % \raggedright
-  % {\fontsize{6.5}{8}\selectfont Fig.~7 of \citet{yang2026latenttsf}: t-SNE of the raw ETTh1 data and of iTransformer embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
 \end{frame}
 
 % --------------------------------------------------------------------
 % Definition: paper Sec. 1 (sentence) and App. A (the two properties).
-\begin{frame}{Latent Chaos defined}
+\begin{frame}{Latent Chaos}
   \begin{columns}[c,onlytextwidth]
     \column{0.40\textwidth}\centering
       {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
       \tsnescale{4.5cm}{figures/paper/fig1_tsne_standard_scale.png}
-    \column{0.56\textwidth}\raggedright
-      {\fontsize{14}{18}\selectfont\bfseries\color{UniBlue} Models with accurate predictions learn latent representations that are temporally disordered.\par}
+    \column{0.56\textwidth}\centering
+      {\fontsize{14}{18}\selectfont\bfseries\color{UniBlue} Models with accurate predictions can learn latent representations that are temporally disordered\par}
       % \vspace{0.6cm}
       % {\fontsize{11}{14}\selectfont\bfseries Discontinuous trajectories\par}\vspace{0.08cm}
       % {\fontsize{11}{14}\selectfont $\lVert z_{t+1} - z_t \rVert \gg \lVert x_{t+1} - x_t \rVert$, even when the observations change smoothly\par}
@@ -168,33 +209,6 @@
   % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}, panel (b) at 100\,\% training; definition from the paper.\par}
 \end{frame}
 
-% --------------------------------------------------------------------
-\begin{frame}{Why Latent Chaos?}
-  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} System view: Observations are noisy, low-dimensional projections\par}
-  \vspace{0.15cm}
-  \centering
-  \includegraphics{figures/generated/motivation_system_view_real.pdf}\par % synthetic version: motivation_system_view.pdf
-  \vspace{0.15cm}
-  \raggedright
-  {\fontsize{9.5}{12}\selectfont
-  Observations are partial projections. \quad Data: ETTh1 \citep{zhou2021informer}\par}
-  \vspace{0.1cm}
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Why Latent Chaos?}
-  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Optimisation view: Point-wise losses have low inductive bias for temporal dynamics\par}
-  \vspace{0.15cm}
-  \centering
-  \includegraphics{figures/generated/motivation_optimisation_view_real.pdf}\par % synthetic version: motivation_optimisation_view.pdf
-  \vspace{0.15cm}
-  \raggedright
-  {\fontsize{9.5}{12}\selectfont
-  Shuffling the errors in time leaves the loss unchanged. \quad Data: ETTh1 \citep{zhou2021informer}\par}
-  \vspace{0.1cm}
-\end{frame}
 
 % --------------------------------------------------------------------
 % Commented out: the two-stage pipeline is shown in the Method section (Fig. 2).
@@ -259,13 +273,13 @@
   \end{tabular}\par\vspace{0.6cm}}
 \begin{frame}{Three claims}
   \vspace{0.4cm}
-  \bignumline{\textbf{Latent Chaos exists.} 
+  \bignumline{\textbf{Latent Chaos exists} 
   % Accurate forecasters learn latent representations that are temporally disordered.
   }
-  \bignumline{\textbf{Latent Time Series Forecasting fixes it.} 
+  \bignumline{\textbf{Latent Time Series Forecasting fixes it} 
   % Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.
   }
-  \bignumline{\textbf{Experiments confirm the gains.} 
+  \bignumline{\textbf{Experiments confirm the gains} 
   % Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.
   }
   \vspace{0.1cm}

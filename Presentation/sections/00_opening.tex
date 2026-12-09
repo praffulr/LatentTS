@@ -1,26 +1,25 @@
 % ===================================================================== 00
-% Opening, before the first section: opening questions (dark slide) and the outline pathway.
+% Opening: Motivation divider, then the opening questions (dark slide); outline pathway commented out.
 % Hook (Omar: open strong, say why it matters to *them*). ~1 min
 
-% -------------------------------------------------------------------- opening question
-% Framing from the abstract and Sec. 1 of the paper: the field's implicit assumption, and why to doubt it.
-% Dark slide: three questions (projector: white on navy, numbers in viridis yellow).
-% The third argument holds the answer; it is not shown (answers are given orally).
+% -------------------------------------------------------------------- opening questions
+% Opens the Motivation section (its divider slide comes first). Dark slide, no title: three questions,
+% one row each, revealed one per click (\uncover keeps the layout fixed). Answers are given orally.
+\section{Motivation}
 \newcommand{\hookq}[3]{%
-  \begin{minipage}[t]{4.6cm}\raggedright
-    {\fontsize{24}{26}\selectfont\bfseries\color{HookAnswer}#1\par}\vspace{0.2cm}
-    {\fontsize{16}{19.5}\selectfont\bfseries\color{white}#2\par}
-    % \vspace{0.25cm}{\color{UniBlueMid}\rule{1.2cm}{1.2pt}\par}\vspace{0.2cm}
-    % {\fontsize{12}{14.5}\selectfont\color{HookAnswer}#3\par}
-  \end{minipage}}
+  \uncover<#1->{%
+    \noindent\begin{minipage}[c]{1.2cm}{\fontsize{30}{30}\selectfont\bfseries\color{HookAnswer}#2}\end{minipage}%
+    \begin{minipage}[c]{\dimexpr\linewidth-1.2cm\relax}\raggedright
+      {\fontsize{19}{23}\selectfont\bfseries\color{white}#3\par}
+    \end{minipage}\par}}
 {\UFRdarkslide
-\HookTitle
-\begin{frame}{Should we forecast in the observation space?}
+\begin{frame}
   \vfill
-  \noindent
-  \hookq{1}{Where do forecasters learn today?}{In the observation space: MSE or MAE on the observed future, for every architecture.}\hfill
-  \hookq{2}{Are the observations the system state?}{No. They are noisy, partial projections of a hidden state.}\hfill
-  \hookq{3}{Does a low error mean the dynamics are learned?}{Not necessarily. Accurate forecasters can have chaotic latent states.}
+  \hookq{1}{1}{TSF in observation space performs well}
+  \vspace{0.9cm}
+  \hookq{2}{2}{But, Observation $=$ System State?}
+  \vspace{0.9cm}
+  \hookq{3}{3}{Do they learn accurate temporal dynamics?}
   \vfill
 \end{frame}
 }
