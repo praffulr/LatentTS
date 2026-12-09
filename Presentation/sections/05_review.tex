@@ -65,22 +65,54 @@
 \newenvironment{cbullets}{\begin{itemize}\setlength{\itemsep}{0.45cm}\fontsize{12.5}{15.5}\selectfont}{\end{itemize}}
 % statement (black) and our comment beside it (blue, italic)
 \newcommand{\creply}[1]{\enspace{\color{UniBlue}\itshape$\rightarrow$ #1}}
-\begin{frame}{Concern 1: Latent Chaos rests on t-SNE plots we cannot check}
+\begin{frame}{Concern 1: Evidence of Latent Chaos}
   \begin{columns}[c,onlytextwidth]
     \column{0.34\textwidth}\centering
       {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
       \tsnescale{3.7cm}{figures/paper/fig1_tsne_standard_scale.png}
     \column{0.63\textwidth}
       \begin{cbullets}
-        \item No plotting code, no perplexity information
+        \item No plotting code, no hyperparameter (Perplexity) information
         \item Layer not stated (``decoder-pre embeddings'')
-        \item Limited variance in the datasets: only Electricity and ETTh1
+        \item Latent Chaos not quantified
+        % colour bars of Fig. 1 (Electricity, iTransformer): raw 4,000 / standard 20,000 / LatentTSF 4,000;
+        % Fig. 7 (ETTh1): 4,000 / 1,500 / 4,000. t-SNE spread depends on the number of points.
+        \item Time steps differ: 20,000 (standard) vs.\ 4,000 (\latenttsf)
+        \item Qualitatively verifed, for only 3/36 combinationss
       \end{cbullets}
       % Dropped from the slide (say if asked): probably a hidden layer (standard) vs. the loss target Z_Y hat
       % (LatentTSF); t-SNE axes and global layout carry no meaning; distances compared across spaces,
       % "normalised" undefined; ETTh1 colour bars end near 1,900 vs. 5,700 time steps; 4 of 36 settings,
       % no link to the error; iTransformer has one token per variable, so what is a point?
   \end{columns}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Concern 2 (main talk)
+% Which datasets / backbones each experiment covers (from notes/paper_results_full.md):
+%   main results (Tab. 1/7): 6 x 6 | loss weights + pred x align (Fig. 3, 4): ETTh1, ETTm1, Electricity; iTransformer, CMoS, DLinear
+%   frozen AE (Tab. 2, 8-10): ETTh1, Electricity; iTransformer, DLinear | loss-space ablation (Tab. 12): 5 datasets (no Traffic); DLinear
+%   pre-training budget (Tab. 13): ETTh1, ETTh2, Electricity; DLinear | latent structure (Tab. 3/11): ETTh1, Electricity; backbone not stated
+%   robustness (Tab. 14): ETTh1; DLinear, PatchTST | latent dimension (Tab. 15): Traffic; PatchTST
+%   Latent Chaos (Fig. 1, 5-8): Electricity, ETTh1; iTransformer, TimeBase = 4 of the 36 settings
+% Two slides, heat plots from scripts/review_4_experiment_coverage.py, rows in the order the experiments are presented
+% (Latent Chaos first, outlined; then the results section; then the two slides now in the backup; then the
+% pre-training budget, which is not on a slide). Latent structure and latent dimension are left out.
+% First slide: cell = number of backbones run on that dataset; second: number of datasets that backbone was run on.
+% Said orally: only the main results use all 6 x 6; each ablation 1-5 datasets, mostly one backbone, so does it
+% generalise?; Latent Chaos: Electricity and ETTh1 x iTransformer and TimeBase = 4 of 36 settings.
+\begin{frame}{Concern 2: Experiments on subsets of data only}
+  \vfill
+  \centering
+  \includegraphics{figures/generated/review_4_experiment_coverage_datasets.pdf}\par
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Concern 2, backbones
+\begin{frame}{Concern 2: Experiments on subsets of data only}
+  \vfill
+  \centering
+  \includegraphics{figures/generated/review_4_experiment_coverage_backbones.pdf}\par
   \vfill
 \end{frame}
 

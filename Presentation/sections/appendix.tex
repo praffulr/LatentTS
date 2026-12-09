@@ -28,7 +28,7 @@
       \bkitem{bk-sysview-etth1}{System view (3 slides); t-SNE on ETTh1 (1)}
       \bkitem{bk-percloss}{Observation-space loss; prediction $\times$ alignment (2)}
       \bkitem{bk-concern2}{Concerns 2 and 3: negatives, point bottleneck (2)}
-      \bkitem{bk-addon3-vae}{Add-on 3: VAE and VRNN (4 slides)}
+      \bkitem{bk-foundation}{Add-on: foundation models (1); VAE and VRNN (4)}
       \bkgroup{Review details}
       \bkitem{bk-chaosdefs}{Latent Chaos: defined, but measured only in figures}
       \bkitem{bk-distance}{The one chaos number: distances across spaces}
@@ -205,6 +205,27 @@
       \end{cbullets}
   \end{columns}
   \vfill
+\end{frame}
+
+% --------------------------------------------------------------------
+\begin{frame}[label=bk-foundation]{Add-on: Latent space vs.\ foundation models}
+  \vspace*{0.1cm}
+  {\fontsize{11}{14}\selectfont
+  \textbf{Same 3 datasets}, same test windows and horizons\par\vspace{0.12cm}
+  \textbf{Latent:} best of PatchTST / iTransformer + \latenttsf, trained per dataset\par\vspace{0.12cm}
+  \textbf{Foundation models:} pretrained, zero-shot, no training on these datasets\par}
+  \vspace{0.4cm}
+  \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{\hspace{0.15cm}}l c c c c@{\hspace{0.15cm}}}
+    \headrow \thead{MAE} & \thead{Best latent backbone} & \thead{Chronos} & \thead{Chronos-Bolt} & \thead{Chronos-2} \\
+    Dataset 1 & -- & -- & -- & -- \\
+    \altrow Dataset 2 & -- & -- & -- & -- \\
+    Dataset 3 & -- & -- & -- & -- \\
+  \end{tabular}\endgroup\par
+  \vspace{0.35cm}
+  {\fontsize{11}{14}\selectfont\bfseries Does training in latent space still beat zero-shot forecasting?\par}
+  \vfill
+  \source{Chronos, Chronos-Bolt \citep{ansari2024chronos}; Chronos-2 \citep{ansari2025chronos2}.}
 \end{frame}
 
 % --------------------------------------------------------------------

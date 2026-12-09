@@ -34,8 +34,8 @@ make                                 # pdflatex + bibtex via latexmk
 open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
 ```
 
-Expected result: **82 pages**, main talk numbered `1/34` … `34/34`, backup slides
-`A1` … `A35`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
+Expected result: **92 pages**, main talk numbered `1/44` … `44/44`, backup slides
+`A1` … `A36`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
 Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
 versions should give the same slides; the only version-specific code is the natbib/hyperref
 work-around in `main.tex`, which is harmless on older releases. The PDF is never byte-identical
@@ -74,7 +74,8 @@ crops of the paper's figures; the ETTh1 t-SNE panels (`fig7_tsne_*_scale.png`) a
 `scripts/paper_extract/crop_tsne_panels.py` (`make tsne-panels`) and `scripts/paper_extract/crop_spectrum_panels.py`
 (`make spectrum-panels`), both need the paper PDF in `../Source/`. `figures/paper/fig2_paper_corrected.png` is
 Fig. 2 with the swapped encoder/decoder labels corrected (used on the slides);
-`fig2_paper.png` is the figure as published.
+`fig2_paper.png` is the figure as published. `fig2_stage2.png` (Stage 2 panel only, on the two "How it connects" slides) is cut from
+the corrected copy by `scripts/paper_extract/crop_fig2_stage2.py`.
 
 ## Who prepared which slide
 
@@ -89,12 +90,9 @@ currently **hidden** (`\UFRownermarksfalse` near the top of `main.tex`); set
 ```
 main.tex                      title, metadata, section order
 beamerthemeUniFreiburg.sty    layout copied from the "Time series - Jaris" deck
-sections/00_opening.tex       before the first section: opening questions (dark slide);
-                              outline pathway (commented out)
-sections/01_motivation.tex    "Motivation": latent prediction in images / video / time series,
-                              t-SNE of Fig. 1 (Electricity, two slides) and Fig. 7 (ETTh1),
-                              Latent Chaos defined, why Latent Chaos
-                              (system view: ETTh1, Lorenz, pendulum, ETTh1 3 of 7 channels; optimisation view), three claims
+sections/01_motivation.tex    "Motivation" (opening included): latent prediction in images / video / time series,
+                              questions 1-2 -> system view (ETTh1, 3 of 7 channels) -> question 3 -> optimisation view,
+                              t-SNE plots, Latent Chaos defined, t-SNE of Fig. 1 (Electricity), spectra, three claims
 sections/02_method.tex        Fig. 2 pipeline, Stage 1 (AutoEncoder), Stage 2 (losses)
 sections/03_theory.tex        theoretical analysis: information bottleneck -> L_Pred, L_Align
 sections/04_results.tex       "Results": evaluation setup, then paper results re-plotted from the tables
@@ -151,16 +149,15 @@ colours (checked against the numbers printed on the figure).
 
 | Section | Slides | Minutes |
 |---|---|---|
-| 00 Opening (questions; outline slide commented out) | 1 | 1 |
-| 01 Motivation (other modalities, system view ETTh1 3-of-7, optimisation view, t-SNE, spectra, Latent Chaos, claims) | 9 | 5 |
+| 01 Motivation (other modalities, questions 1-2, system view, question 3, optimisation view, t-SNE, Latent Chaos, t-SNE Electricity, spectra, claims) | 11 | 6 |
 | 02 Method | 3 | 3 |
-| 03 Theoretical analysis | 7 | 4 |
-| 04 Results (incl. setup slide) | 8 | 8 |
-| 05 Critical review (strengths + Concern 1) | 2 | 6 |
-| 06 Add-on (overview + Add-ons 1, 2) | 3 | 4 |
+| 03 Theoretical analysis | 8 | 4 |
+| 04 Results (incl. 2 setup slides) | 10 | 8 |
+| 05 Critical review (strengths + Concern 1 + Concern 2 on 2 slides) | 4 | 6 |
+| 06 Add-on: Other Backbones (models image, 3 backbones, results, t-SNE per backbone ×3, iTransformer paper vs. ours) | 7 | 4 |
 | Takeaways | 1 | 1 |
 
-That gives 34 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
+That gives 44 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
 
 ## Before the talk: to-do
 

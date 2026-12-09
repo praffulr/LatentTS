@@ -1,0 +1,107 @@
+OriginalV20_long_term_forecast_Orig_SegRNN_ETTh1_pl720_SegRNN_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.5288222432136536, mse:0.567159116268158, rmse:0.7530996799468994, mape:10.658759117126465, mspe:45005.6640625
+
+OriginalV20_long_term_forecast_Orig_SegRNN_ETTh2_pl720_SegRNN_ETTh2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:0.4778918921947479, mse:0.4460027813911438, rmse:0.6678344011306763, mape:2.207066535949707, mspe:647.63916015625
+
+OriginalV20_long_term_forecast_Orig_SegRNN_ETTm1_pl720_SegRNN_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.44648364186286926, mse:0.43724754452705383, rmse:0.6612469553947449, mape:2.486022710800171, mspe:368.7751770019531
+
+OriginalV20_long_term_forecast_Orig_SegRNN_ETTm2_pl720_SegRNN_ETTm2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:0.4123936891555786, mse:0.384313702583313, rmse:0.6199303865432739, mape:1.6233655214309692, mspe:329.9361877441406
+
+OriginalV20_long_term_forecast_Orig_SegRNN_electricity_pl720_SegRNN_custom_ftM_sl720_ll0_pl720_st30_batch8_dm512_nh4_el2_dl1_df1024_lr0.001_lradj1_Exp_0  
+mae:0.3349815607070923, mse:0.23631244897842407, rmse:0.4861197769641876, mape:2.7120704650878906, mspe:215803.03125
+
+OriginalV20_long_term_forecast_Orig_SegRNN_traffic_pl720_SegRNN_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_lradj1_Exp_0  
+mae:0.40797626972198486, mse:0.8173355460166931, rmse:0.9040661454200745, mape:4.640178680419922, mspe:745577.375
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_ETTh1_pl720_SegRNN_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4926968812942505, mse:0.48285746574401855, rmse:0.6948794722557068, mape:8.432260513305664, mspe:25277.341796875
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_ETTh2_pl720_SegRNN_ETTh2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.45399171113967896, mse:0.43431636691093445, rmse:0.6590268611907959, mape:1.9847238063812256, mspe:549.457763671875
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_ETTm1_pl720_SegRNN_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.43982455134391785, mse:0.43472638726234436, rmse:0.6593378186225891, mape:2.1889967918395996, mspe:298.5556640625
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_ETTm2_pl720_SegRNN_ETTm2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.39837029576301575, mse:0.3741067349910736, rmse:0.6116426587104797, mape:1.497243046760559, mspe:282.25518798828125
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_electricity_pl720_SegRNN_custom_ftM_sl720_ll0_pl720_st30_batch8_dm512_nh4_el2_dl1_df1024_lr0.001_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.35556191205978394, mse:0.25188252329826355, rmse:0.5018789768218994, mape:2.9773247241973877, mspe:590453.4375
+
+LatentV20_AE_MAE_long_term_forecast_Latent_SegRNN_traffic_pl720_SegRNN_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4389353096485138, mse:0.8083616495132446, rmse:0.8990893363952637, mape:4.319073677062988, mspe:927118.875
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_ETTh1_pl720_TSMixer_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.6884380578994751, mse:0.7815579175949097, rmse:0.8840576410293579, mape:22.07887840270996, mspe:157101.390625
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_ETTh2_pl720_TSMixer_ETTh2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.6078431010246277, mse:0.7035404443740845, rmse:0.8387731909751892, mape:1.7924911975860596, mspe:435.90673828125
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_ETTm1_pl720_TSMixer_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4933367669582367, mse:0.5137156844139099, rmse:0.7167395949363708, mape:2.2562456130981445, mspe:304.95562744140625
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_ETTm2_pl720_TSMixer_ETTm2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.755427360534668, mse:0.9505693316459656, rmse:0.9749714732170105, mape:3.7596492767333984, mspe:1717.949951171875
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_electricity_pl720_TSMixer_custom_ftM_sl720_ll0_pl720_st30_batch8_dm512_nh4_el2_dl1_df1024_lr0.001_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.33830875158309937, mse:0.24165204167366028, rmse:0.49158117175102234, mape:2.786111354827881, mspe:202936.65625
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TSMixer_traffic_pl720_TSMixer_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4006254971027374, mse:0.6592340469360352, rmse:0.8119322657585144, mape:4.326827526092529, mspe:262529.53125
+
+OriginalV20_long_term_forecast_Orig_TSMixer_ETTh1_pl720_TSMixer_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.6052722930908203, mse:0.6292610764503479, rmse:0.7932597994804382, mape:14.123747825622559, mspe:70995.4765625
+
+OriginalV20_long_term_forecast_Orig_TSMixer_ETTh2_pl720_TSMixer_ETTh2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:1.0093936920166016, mse:1.6093965768814087, rmse:1.2686198949813843, mape:4.52883768081665, mspe:3275.5458984375
+
+OriginalV20_long_term_forecast_Orig_TSMixer_ETTm1_pl720_TSMixer_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.49902886152267456, mse:0.5008015036582947, rmse:0.7076733112335205, mape:2.2201273441314697, mspe:315.818359375
+
+OriginalV20_long_term_forecast_Orig_TSMixer_ETTm2_pl720_TSMixer_ETTm2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:0.6889598965644836, mse:0.9616008400917053, rmse:0.9806124567985535, mape:1.5588487386703491, mspe:230.0342254638672
+
+OriginalV20_long_term_forecast_Orig_TSMixer_electricity_pl720_TSMixer_custom_ftM_sl720_ll0_pl720_st30_batch8_dm512_nh4_el2_dl1_df1024_lr0.001_lradj1_Exp_0  
+mae:0.35475149750709534, mse:0.24658280611038208, rmse:0.49657103419303894, mape:2.9649322032928467, mspe:155431.234375
+
+OriginalV20_long_term_forecast_Orig_TSMixer_traffic_pl720_TSMixer_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_lradj1_Exp_0  
+mae:0.39578232169151306, mse:0.5268230438232422, rmse:0.7258257865905762, mape:4.5799078941345215, mspe:571211.6875
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_ETTh1_pl720_TimeFilter_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.4706612229347229, mse:0.45290476083755493, rmse:0.6729819774627686, mape:11.614272117614746, mspe:46293.1015625
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_ETTh2_pl720_TimeFilter_ETTh2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:0.46980544924736023, mse:0.4455312192440033, rmse:0.6674812436103821, mape:2.3310694694519043, mspe:754.678466796875
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_ETTm1_pl720_TimeFilter_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_lradj1_Exp_0  
+mae:0.42549821734428406, mse:0.43204277753829956, rmse:0.6572996377944946, mape:2.4954283237457275, mspe:416.7633361816406
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_ETTm2_pl720_TimeFilter_ETTm2_ftM_sl720_ll0_pl720_st1_batch256_dm64_nh4_el2_dl1_df128_lr0.0003_lradj1_Exp_0  
+mae:0.3988049030303955, mse:0.36534538865089417, rmse:0.604438066482544, mape:1.5005478858947754, mspe:289.57135009765625
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_electricity_pl720_TimeFilter_custom_ftM_sl720_ll0_pl720_st30_batch8_dm512_nh4_el2_dl1_df1024_lr0.001_lradj1_Exp_0  
+mae:0.33488190174102783, mse:0.2389417141675949, rmse:0.48881664872169495, mape:2.6644933223724365, mspe:223724.5625
+
+OriginalV20_long_term_forecast_Orig_TimeFilter_traffic_pl720_TimeFilter_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_lradj1_Exp_0  
+mae:0.4101693630218506, mse:0.5499402284622192, rmse:0.741579532623291, mape:4.46649694442749, mspe:506399.34375
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_traffic_pl720_TimeFilter_custom_ftM_sl720_ll0_pl720_st30_batch4_dm512_nh4_el2_dl1_df1024_lr0.0005_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.36404991149902344, mse:0.6056643128395081, rmse:0.7782443761825562, mape:3.384089708328247, mspe:152982.28125
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_ETTh1_pl720_TimeFilter_ETTh1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4772067368030548, mse:0.45881250500679016, rmse:0.677357017993927, mape:10.116560935974121, mspe:41086.74609375
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_ETTm1_pl720_TimeFilter_ETTm1_ftM_sl720_ll0_pl720_st1_batch256_dm32_nh4_el2_dl1_df64_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.4133502244949341, mse:0.4103972911834717, rmse:0.6406225562095642, mape:2.3410816192626953, mspe:378.6284484863281
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_ETTh2_pl720_TimeFilter_ETTh2_ftM_sl720_ll0_pl720_st1_batch64_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.44109126925468445, mse:0.40254223346710205, rmse:0.6344621777534485, mape:2.0256025791168213, mspe:620.2078857421875
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_ETTm2_pl720_TimeFilter_ETTm2_ftM_sl720_ll0_pl720_st1_batch64_dm64_nh4_el2_dl1_df128_lr0.0003_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.38034141063690186, mse:0.35397109389305115, rmse:0.5949546694755554, mape:1.3927500247955322, mspe:238.60330200195312
+
+LatentV20_AE_MAE_long_term_forecast_Latent_TimeFilter_electricity_pl720_TimeFilter_custom_ftM_sl720_ll0_pl720_st30_batch2_dm512_nh4_el2_dl1_df1024_lr0.001_pw0.0_mw10.0_cw15.0_rw0.0_lradj1_Exp_0  
+mae:0.3176525831222534, mse:0.21851901710033417, rmse:0.46746018528938293, mape:2.6732101440429688, mspe:243398.71875
+

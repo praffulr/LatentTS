@@ -48,20 +48,24 @@
 % and the cosine alignment term ("Representation Collapse"). Thin ink arrow + small outlined label.
 % \mathnode{name}{math}: names a piece of an equation for the arrows (plain TikZ, no extra library).
 \newcommand{\mathnode}[2]{\tikz[remember picture,baseline=(#1.base)]\node[inner sep=0pt](#1){$\displaystyle #2$};}
-\tikzset{pointer label/.style={draw=CardLine,line width=0.4pt,fill=white,rounded corners=0.8mm,
-           inner xsep=0.15cm,inner ysep=0.08cm,font=\fontsize{10}{12}\selectfont\color{Ink}},
-         pointer arrow/.style={draw=Ink,line width=0.5pt,-{Stealth[length=1.6mm]}}}
+% Popups: orange fill, white bold text, thick orange arrow, so they stand out from the black formula.
+\tikzset{pointer label/.style={fill=Accent,rounded corners=1.2mm,inner xsep=0.22cm,inner ysep=0.12cm,
+           font=\fontsize{11}{13}\selectfont\bfseries\color{white}},
+         pointer arrow/.style={draw=Accent,line width=1.4pt,-{Stealth[length=2.6mm]}}}
 \begin{frame}{Stage 2: Forecasting is done in the latent space}
   \vfill
-  \bigmath{
+  \centering
+  % one line, centred (\bigmath is a display, which the theme sets flush left)
+  {\fontsize{14}{18}\selectfont\color{Ink}$\displaystyle
     \mathcal{L}_{\mathrm{Total}}
     = \alpha\,\underbrace{\lVert \mathnode{zy}{\ZY} - \ZYh \rVert_F^2}_{\Lpred}
-    \;+\; \beta\,\underbrace{\left(1 - \mathnode{cos}{\frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}\right)}_{\Lalign}}
+    \;+\; \beta\,\underbrace{\left(1 - \mathnode{cos}{\frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}\right)}_{\Lalign}$}\par
   \begin{tikzpicture}[remember picture,overlay]
-    \only<2->{\node[pointer label,anchor=south] (st) at ($(zy.north)+(-0.9,1.2)$) {Stationary Targets};
+    % both popups at the same height, above the taller fraction
+    \only<2->{\node[pointer label,anchor=south] (st) at ($(zy.north |- cos.north)+(-0.3,0.75)$) {Stationary Targets};
               \draw[pointer arrow] (st.south) -- ($(zy.north)+(0,0.08)$);}
-    \only<3->{\node[pointer label,anchor=south] (rc) at ($(cos.north)+(1.2,1.0)$) {Representation Collapse};
-              \draw[pointer arrow] (rc.south) -- ($(cos.north)+(0,0.08)$);}
+    \only<3->{\node[pointer label,anchor=south] (rc) at ($(cos.north)+(0.6,0.75)$) {Representation Collapse};
+              \draw[pointer arrow] (rc.south) -- ($(cos.north)+(0.3,0.08)$);}
   \end{tikzpicture}
   \vfill
 \end{frame}

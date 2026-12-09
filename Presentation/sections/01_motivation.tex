@@ -1,12 +1,13 @@
 % ===================================================================== 01
-% Motivation: latent prediction in other modalities, why observation-space TSF may fail (system and optimisation
-% view), Latent Chaos in t-SNE (paper Fig. 1 Electricity, Fig. 7 ETTh1), its definition, the paper's three claims. ~5 min
+% Motivation (opening and motivation in one file), in order: Motivation divider; latent prediction in other
+% modalities (images, video, time series); opening questions 1-2 (dark slide); System view; question 3;
+% Optimisation view (2 slides); Latent Chaos in t-SNE (paper Fig. 1 Electricity), frequency spectra, Latent Chaos
+% defined; the paper's three claims. Outline pathway and the older opening slide: commented out at the end. ~6 min
+% Hook (Omar: open strong, say why it matters to *them*).
 % Charts on the System view / Optimisation view slides: scripts/motivation_1_system_view.py, motivation_1b_system_view_lorenz.py,
 % motivation_1c_system_view_oscillator.py, motivation_1d_system_view_subset.py, motivation_2_optimisation_view.py
-% (\section{Motivation} is in 00_opening.tex, so its divider comes before the opening questions)
 
-% t-SNE panel with the paper's own colour bar (time step); crops from the images embedded on p.~2 of the paper
-\newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
+\section{Motivation}
 
 % -------------------------------------------------------------------- latent prediction in other modalities
 % Images and video moved prediction from raw data into a learned latent space; LatentTSF does it for time series.
@@ -29,7 +30,7 @@
     \draw[Ink,line width=0.8pt,-{Stealth[length=1.6mm]}] (-1,-0.62) -- (-1,0.7);
     \draw[UniBlue,line width=1.4pt,smooth,domain=-0.9:0.92,samples=60]
       plot (\x,{0.28*sin(\x*380)+0.1*sin(\x*1150+40)});}}}
-\begin{frame}{Images and video already predict in latent space}
+\begin{frame}{Images and Videos do better in latent space}
   \vfill
   \centering
   \begin{tikzpicture}[
@@ -40,9 +41,9 @@
       bd/.style={anchor=north,text width=4.2cm,align=center,inner sep=0,
                  font=\fontsize{11}{14}\selectfont\color{Ink},execute at begin node={\hyphenpenalty=10000\relax}}]
     \foreach \i/\head/\icon/\method/\body in {
-      0/Images/icon image/{Latent Diffusion}/{Generate and predict in a latent space, not in pixels},
-      1/Video/icon video/{V-JEPA}/{Predict features of hidden regions, not pixels},
-      2/{Time series}/icon series/{LatentTSF (this paper)}/{Forecast latent states, not raw values}}{
+      0/Images/icon image/{Latent Diffusion}/{Generates images in latent space},
+      1/Videos/icon video/{V-JEPA}/{Predicts spatio-temporal features in latent space},
+      2/{Time series}/icon series/{This paper}/{Forecasting in latent space?}}{
       \begin{scope}[xshift=\i*5.03cm]
         \ifnum\i=2
           \draw[UniBlue,fill=BoxFill,line width=0.8pt,rounded corners=1.3mm] (0,0) rectangle (4.75,-5.0);
@@ -60,6 +61,42 @@
   \nocite{rombach2022ldm,assran2023ijepa,bardes2024vjepa}%
 \end{frame}
 
+% -------------------------------------------------------------------- opening questions
+% Dark slide, no title: three questions, one row each, revealed one per click (\uncover keeps the layout fixed).
+% Answers are given orally. A question that the next slide answers appears already highlighted (yellow box);
+% the box is always laid out, only drawn on the highlight overlay, so nothing moves.
+% \hookq[highlight overlay]{reveal overlay}{number}{text}; highlight 0 = never.
+\newcommand{\hookq}[4][0]{%
+  \alt<#1>{\def\hookdraw{HookAnswer}\def\hookfill{HookBg}}{\def\hookdraw{HookBg}\def\hookfill{HookBg}}%
+  \uncover<#2->{%
+    \noindent\begin{tikzpicture}
+      \node[draw=\hookdraw,fill=\hookfill,line width=1.5pt,rounded corners=2mm,inner sep=0.2cm,
+            text width=\dimexpr\linewidth-0.4cm-1.5pt\relax] {%
+        \begin{minipage}[c]{1.2cm}{\fontsize{30}{30}\selectfont\bfseries\color{HookAnswer}#3}\end{minipage}%
+        \begin{minipage}[c]{\dimexpr\linewidth-1.2cm\relax}\raggedright
+          {\fontsize{19}{23}\selectfont\bfseries\color{white}#4\par}
+        \end{minipage}};
+    \end{tikzpicture}\par}}
+% One frame content, shown in two parts (the overlay range picks the part):
+%   <1-2>: question 1, then question 2 (highlighted)  -> System view
+%   <3>:   question 3 (highlighted)                   -> Optimisation view
+\newcommand{\hookquestions}{%
+  \vfill
+  \hookq{1}{1}{Time Series Forecasting (TSF) in observation space performs well}
+  \vspace{0.5cm}
+  \hookq[2]{2}{2}{But, Observation $=$ True System State?}
+  \vspace{0.5cm}
+  \hookq[3]{3}{3}{Can they perform well without learning accurate temporal dynamics?}
+  \vfill}
+{\UFRdarkslide
+\begin{frame}<1-2>
+  \hookquestions
+\end{frame}
+}
+
+% t-SNE panel with the paper's own colour bar (time step); crops from the images embedded on p.~2 of the paper
+\newcommand{\tsnescale}[2]{\raisebox{0.5\dimexpr#1\relax}{\makebox[0pt][r]{\rotatebox{90}{\makebox[0pt][c]{\fontsize{6.5}{7}\selectfont time step}}\hspace{0.05cm}}}\includegraphics[height=#1]{#2}}
+
 % --------------------------------------------------------------------
 % ETTh1 again, observation = part of the state (scripts/motivation_1d_system_view_subset.py): 3 observed channels
 % vs. all 7 (observed ones included), same RMSE per value. Days 2016-10-10 and 2016-11-13.
@@ -74,6 +111,13 @@
   ETTh1, two days: close in 3 channels, far apart in all 7\par}
   \vspace{0.1cm}
 \end{frame}
+
+% -------------------------------------------------------------------- opening questions, again: question 3
+{\UFRdarkslide
+\begin{frame}<3>
+  \hookquestions
+\end{frame}
+}
 
 % --------------------------------------------------------------------
 \begin{frame}{Optimisation view}
@@ -137,6 +181,26 @@
 \end{frame}
 
 % --------------------------------------------------------------------
+% Definition: paper Sec. 1 (sentence) and App. A (the two properties).
+\begin{frame}{Latent Chaos}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.40\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
+      \tsnescale{4.5cm}{figures/paper/fig1_tsne_standard_scale.png}
+    \column{0.56\textwidth}\centering
+      {\fontsize{14}{18}\selectfont\bfseries\color{UniBlue} Models with accurate predictions can learn latent representations that are temporally disordered\par}
+      % \vspace{0.6cm}
+      % {\fontsize{11}{14}\selectfont\bfseries Discontinuous trajectories\par}\vspace{0.08cm}
+      % {\fontsize{11}{14}\selectfont $\lVert z_{t+1} - z_t \rVert \gg \lVert x_{t+1} - x_t \rVert$, even when the observations change smoothly\par}
+      % \vspace{0.4cm}
+      % {\fontsize{11}{14}\selectfont\bfseries Unstable neighbourhoods\par}\vspace{0.08cm}
+      % {\fontsize{11}{14}\selectfont Similar inputs map to distant latent states\par}
+  \end{columns}
+  % \raggedright
+  % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}, panel (b) at 100\,\% training; definition from the paper.\par}
+\end{frame}
+
+% --------------------------------------------------------------------
 % "Latent Chaos" in the title, with a popup on the next click (drawn in the title's own picture,
 % because the frame title is typeset after the body). Not used at the moment: the definition has its own
 % slide ("Latent Chaos defined"); to bring the popup back, use \begin{frame}{t-SNE plots: \latentchaospopup}.
@@ -168,7 +232,7 @@
 % Frequency spectra of the same three signals (paper Fig. 1, bottom row, 100 % training). Panels cut from the
 % images embedded on p. 2 of the paper (scripts/paper_extract/crop_spectrum_panels.py): y-axis labels of each
 % strip + its 100 % panel; the raw-data spectrum whole. The three panels have different y-scales.
-\begin{frame}{Frequency spectra: Electricity}
+\begin{frame}{Fourier Analysis: Electricity}
   \centering
   \begin{columns}[T,onlytextwidth]
     \column{0.32\textwidth}\centering
@@ -189,25 +253,6 @@
   \vspace{0.1cm}
 \end{frame}
 
-% --------------------------------------------------------------------
-% Definition: paper Sec. 1 (sentence) and App. A (the two properties).
-\begin{frame}{Latent Chaos}
-  \begin{columns}[c,onlytextwidth]
-    \column{0.40\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
-      \tsnescale{4.5cm}{figures/paper/fig1_tsne_standard_scale.png}
-    \column{0.56\textwidth}\centering
-      {\fontsize{14}{18}\selectfont\bfseries\color{UniBlue} Models with accurate predictions can learn latent representations that are temporally disordered\par}
-      % \vspace{0.6cm}
-      % {\fontsize{11}{14}\selectfont\bfseries Discontinuous trajectories\par}\vspace{0.08cm}
-      % {\fontsize{11}{14}\selectfont $\lVert z_{t+1} - z_t \rVert \gg \lVert x_{t+1} - x_t \rVert$, even when the observations change smoothly\par}
-      % \vspace{0.4cm}
-      % {\fontsize{11}{14}\selectfont\bfseries Unstable neighbourhoods\par}\vspace{0.08cm}
-      % {\fontsize{11}{14}\selectfont Similar inputs map to distant latent states\par}
-  \end{columns}
-  % \raggedright
-  % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}, panel (b) at 100\,\% training; definition from the paper.\par}
-\end{frame}
 
 
 % --------------------------------------------------------------------
@@ -271,15 +316,22 @@
     \raisebox{0.02cm}{\color{UniBlue}\rule{0.28cm}{0.28cm}} &
     \raggedright\fontsize{13}{17}\selectfont #1
   \end{tabular}\par\vspace{0.6cm}}
+% Same layout with a blue number instead of the square ("Three claims", takeaways)
+\newcommand{\bignumberline}[2]{%
+  \par\noindent
+  \begin{tabular}{@{}p{0.8cm}@{}p{\dimexpr\linewidth-0.8cm\relax}@{}}
+    \leavevmode{\fontsize{16}{17}\selectfont\bfseries\color{UniBlue}#1} &
+    \raggedright\fontsize{13}{17}\selectfont #2
+  \end{tabular}\par\vspace{0.6cm}}
 \begin{frame}{Three claims}
   \vspace{0.4cm}
-  \bignumline{\textbf{Latent Chaos exists} 
+  \bignumberline{1}{\textbf{Latent Chaos exists} 
   % Accurate forecasters learn latent representations that are temporally disordered.
   }
-  \bignumline{\textbf{Latent Time Series Forecasting fixes it} 
+  \bignumberline{2}{\textbf{Latent Time Series Forecasting (Latent TSF) fixes it} 
   % Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.
   }
-  \bignumline{\textbf{Experiments confirm the gains} 
+  \bignumberline{3}{\textbf{Experiments confirm the gains} 
   % Consistent gains in accuracy and representation quality on 6 benchmarks $\times$ 6 backbones.
   }
   \vspace{0.1cm}
@@ -289,3 +341,60 @@
   % \end{infobox}
   % \vspace{0.12cm}
 \end{frame}
+
+% ===================================================================== formerly 00_opening.tex: older versions
+% Previous version of this slide (explanation cards), kept for reference:
+% \HookTitle
+% \begin{frame}{Should we forecast in the observation space?}
+%   \vspace{0.3cm}
+%   \begin{columns}[T,onlytextwidth]
+%     \column{4.5cm}
+%       \begin{infobox}{4.5cm}{3.2cm}
+%         \cardhead{Standard practice}
+%         \cardtext{Learn $F_\theta:\R^{C\times L}\to\R^{C\times T}$ by minimising MSE or MAE between $F_\theta(X)$ and the observed future $Y$.}
+%         \cardtext{\subtle{RNNs, CNNs, MLPs, Transformers: the architecture changes, the target does not.}}
+%       \end{infobox}
+%     \column{4.5cm}
+%       \begin{card}{4.5cm}{3.2cm}
+%         \cardhead{Implicit assumption}
+%         \cardtext{A low error on the observations means the model has learned the temporal order and the dynamics of the underlying system.}
+%       \end{card}
+%     \column{4.5cm}
+%       \begin{card}{4.5cm}{3.2cm}
+%         \cardhead{Reasons to doubt it}
+%         \cardtext{Observations are noisy, partial projections of a hidden system state.}
+%         \cardtext{Point-wise losses reward the right values, not a coherent evolution over time.}
+%       \end{card}
+%   \end{columns}
+%   \vspace{0.5cm}
+%   \centering
+%   {\fontsize{11}{14}\selectfont\bfseries\color{UniBlue} Can a forecaster be accurate without having learned the dynamics?\par}
+%   \vfill
+%   \raggedright
+%   \source{Framing: abstract and introduction of \citet{yang2026latenttsf}.}
+% \end{frame}
+
+% --------------------------------------------------------------------
+% Outline slide (pathway of the sections), commented out on request; remove the leading %'s to bring it back.
+% \begin{frame}{Latent Time Series Forecasting}
+%   % Outline as a pathway: one node per section of the talk, in order.
+%   % \prefaceitem{01}{Motivation}\hfill\prefaceitem{02}{Method}\hfill\prefaceitem{03}{Results}\par
+%   % \vspace{0.45cm}
+%   % \prefaceitem{04}{Critical review}\hfill\prefaceitem{05}{Add-on}\hfill\prefaceitem{06}{Takeaways}\par
+%   \vfill
+%   \centering
+%   \begin{tikzpicture}[
+%       stop/.style={circle,fill=UniBlue,minimum size=0.95cm,inner sep=0,
+%                    font=\fontsize{14}{16}\selectfont\bfseries\color{white}},
+%       lab/.style={text width=2.15cm,inner sep=0pt,align=center,anchor=north,
+%                   font=\fontsize{9.5}{11.5}\selectfont\bfseries\color{Ink}}]
+%     \def\gap{2.08}
+%     \draw[UniBlue,line width=2.5pt] (0,0) -- ({6*\gap},0);
+%     \foreach \name [count=\i from 0] in {Motivation,Method,Theoretical analysis,Experimental analysis,Critical review,Add-ons,Takeaways}{
+%       \pgfmathtruncatemacro{\n}{\i+1}
+%       \node[stop] (s\i) at ({\i*\gap},0) {\n};
+%       \node[lab] at ({\i*\gap},-0.7) {\name};
+%     }
+%   \end{tikzpicture}
+%   \vfill\vfill
+% \end{frame}

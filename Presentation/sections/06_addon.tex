@@ -1,7 +1,8 @@
 % ===================================================================== 06
 % Add-on (graded). Three parts:
-%   1. Latent Chaos on unseen, higher-dimensional datasets (PatchTST, iTransformer)
-%   2. Same datasets: best latent backbone vs. zero-shot foundation models (MAE)
+%   1. Three backbone types the paper did not test (SegRNN, TSMixer, TimeFilter) in Stage 2: accuracy on the 6
+%      datasets (our runs, data/addon1_new_backbones_T720.txt), and whether they show Latent Chaos
+%   2. Best latent backbone vs. zero-shot foundation models (MAE) -> now a backup slide (appendix.tex)
 %   3. Other autoencoders (VAE: Experiments/addon_vae_exp1/2; VRNN): effective rank and TTC -> now backup slides
 %      (appendix.tex, section "From the main talk")
 % Results that do not exist yet are "--" cells or \pending{} boxes; never fill them with guesses.
@@ -10,74 +11,49 @@
 \newcommand{\addonhead}[2]{{\fontsize{20}{22}\selectfont\bfseries\color{UniBlue}#1\par}\vspace{0.12cm}{\fontsize{11}{13.5}\selectfont\bfseries #2\par}\vspace{0.12cm}}
 
 % --------------------------------------------------------------------
-\begin{frame}{Our add-on: two questions}
-  \vspace*{0.3cm}
+% Add-on 1, slide 1: screenshot of model_dict in the paper's released training code, in two halves (figures/addon/models_*.jpeg, from
+% Source/Addon by scripts/addon_extract/copy_addon_figures.py). The models/ folder of the released code holds 44 models: Autoformer, CMoS, Chronos, Chronos2,
+% Crossformer, DLinear, ETSformer, FEDformer, FiLM, FreTS, Informer, KANAD, Koopa, LightTS, MICN, MSGNet, Mamba,
+% MambaSimple, ModernTCN, Moirai, MultiPatchFormer, Nonstationary_Transformer, PAttn, PatchTST, Pyraformer, Reformer,
+% SCINet, SegRNN, Sundial, TSMixer, TemporalFusionTransformer, TiDE, TiRex, TimeBase, TimeFilter, TimeMixer, TimeMoE,
+% TimeXer, TimesFM, TimesNet, Transformer, WPMixer, iTransformer (+ ModernTCN_Layer); the paper reports 6.
+\begin{frame}{Add-on: Other Backbones}
+  \vfill
   \centering
-  \begin{card}{4.75cm}{4.3cm}
-    \addonhead{1}{Latent Chaos on unseen data?}
-    {\fontsize{10}{13}\selectfont PatchTST, iTransformer on 3 new high-dimensional datasets\par}
-  \end{card}\hspace{0.8cm}%
-  \begin{card}{4.75cm}{4.3cm}
-    \addonhead{2}{Latent space vs.\ foundation models?}
-    {\fontsize{10}{13}\selectfont Best latent backbone vs.\ zero-shot Chronos models (MAE)\par}
-  \end{card}
-  % Card 3 (Add-on 3, other autoencoders) taken out with its slides, which are now backup (appendix.tex):
-  % \begin{card}{4.75cm}{4.3cm}
-  %   \addonhead{3}{Other autoencoders?}
-  %   {\fontsize{10}{13}\selectfont VAE and VRNN states: effective rank and TTC\par}
-  % \end{card}
+  \includegraphics[width=6.9cm]{figures/addon/models_1.jpeg}\hspace{0.3cm}%
+  \includegraphics[width=6.9cm]{figures/addon/models_2.jpeg}\par
   \vfill
+  \source{Screenshot: the model registry (\texttt{model\_dict}) in the paper's released training code.}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Add-on 1: does Latent Chaos appear on unseen datasets?}
-  \vspace*{0.1cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{8.2cm}
-      {\fontsize{11}{14}\selectfont
-      \textbf{Backbones:} PatchTST, iTransformer\par\vspace{0.12cm}
-      \textbf{Data:} 3 new high-dimensional datasets\par\vspace{0.12cm}
-      \textbf{Compare:} observations, standard, \latenttsf\par}
-    \column{6.1cm}
-      \begin{infobox}{6.1cm}{0pt}
-        \centering
-        {\fontsize{10}{12}\selectfont\bfseries Scale-free adjacent distance\par}\vspace{0.1cm}
-        {\fontsize{11}{14}\selectfont $\displaystyle \bar{d} = \frac{\mathbb{E}_t\,\lVert z_{t+1}-z_t\rVert}{\mathbb{E}_{t,s}\,\lVert z_t - z_s\rVert}$\par}
-      \end{infobox}
-  \end{columns}
-  \vspace{0.4cm}
-  \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{\hspace{0.15cm}}l r c c c c c@{\hspace{0.15cm}}}
-    \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries $C$} & \thead{Observations}
-      & \thead{PatchTST} & \thead{+ \latenttsf} & \thead{iTransformer} & \thead{+ \latenttsf} \\
-    Dataset 1 & \pend & \pend & \pend & \pend & \pend & \pend \\
-    \altrow Dataset 2 & \pend & \pend & \pend & \pend & \pend & \pend \\
-    Dataset 3 & \pend & \pend & \pend & \pend & \pend & \pend \\
-  \end{tabular}\endgroup\par
+% Add-on 1, slide 2: the three backbones we add, one phrase each on the key idea (same list style as "Three claims").
+\begin{frame}{Add-on: Other Backbones}
+  \vspace{0.5cm}
+  \bignumline{\textbf{SegRNN} (RNN): recurrence over segments, not single steps}
+  \bignumline{\textbf{TSMixer} (MLP): MLPs mixing time and channels}
+  \bignumline{\textbf{TimeFilter} (graph): filters dependencies between patches}
+  \vfill
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 3 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\},\; $\boldsymbol{T = 720}$\par}
+  \vspace{0.3cm}
+  \source{SegRNN \citep{lin2023segrnn}; TSMixer \citep{chen2023tsmixer}; TimeFilter \citep{hu2025timefilter}.}
+\end{frame}
+
+% --------------------------------------------------------------------
+% Add-on 1, slide 3: LatentTSF on three backbone types the paper did not test (it used Transformers and linear models).
+% Figure: scripts/addon_0_new_backbones_mse.py (our runs; T = 720 only, one seed). 12 of 18 settings improve;
+% SegRNN 5 / 6, TSMixer 3 / 6, TimeFilter 4 / 6. Paper, for comparison: 35 / 36 (averaged over the 4 horizons).
+\begin{frame}{Add-on: Other Backbones}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} MSE reduction with \latenttsf, horizon $T = 720$\par}
   \vspace{0.15cm}
-  {\fontsize{9.5}{12}\selectfont $\bar{d}$ per space; lower = smoother trajectory.\par}
+  \centering
+  \includegraphics{figures/generated/addon_0_new_backbones_mse.pdf}\par
+  \vspace{0.15cm}
+  {\fontsize{9.5}{12}\selectfont Lower MSE in 12 of 18 settings (paper's backbones: 35 of 36)\par}
   \vfill
-\end{frame}
-
-% --------------------------------------------------------------------
-\begin{frame}{Add-on 2: latent space vs.\ foundation models}
-  \vspace*{0.1cm}
-  {\fontsize{11}{14}\selectfont
-  \textbf{Same 3 datasets}, same test windows and horizons\par\vspace{0.12cm}
-  \textbf{Latent:} best of PatchTST / iTransformer + \latenttsf, trained per dataset\par\vspace{0.12cm}
-  \textbf{Foundation models:} pretrained, zero-shot, no training on these datasets\par}
-  \vspace{0.4cm}
-  \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{\hspace{0.15cm}}l c c c c@{\hspace{0.15cm}}}
-    \headrow \thead{MAE} & \thead{Best latent backbone} & \thead{Chronos} & \thead{Chronos-Bolt} & \thead{Chronos-2} \\
-    Dataset 1 & \pend & \pend & \pend & \pend \\
-    \altrow Dataset 2 & \pend & \pend & \pend & \pend \\
-    Dataset 3 & \pend & \pend & \pend & \pend \\
-  \end{tabular}\endgroup\par
-  \vspace{0.35cm}
-  {\fontsize{11}{14}\selectfont\bfseries Does training in latent space still beat zero-shot forecasting?\par}
-  \vfill
-  \source{Chronos, Chronos-Bolt \citep{ansari2024chronos}; Chronos-2 \citep{ansari2025chronos2}.}
+  \raggedright
+  % \source{Our runs, one seed, lookback 720; \latenttsf settings as in the paper ($\alpha = 10$, $\beta = 15$).}  (dropped from the slide)
 \end{frame}
 
 % ===================================================================== previous add-on slides
@@ -195,4 +171,141 @@
 %       \end{card}\par\vspace{0.15cm}
 %       \pending{6.9cm}{1.5cm}{\textbf{Results pending:} MSE / MAE and $\bar{d}$ vs.\ AE (V2) and VAE (V3)}
 %   \end{columns}
+% \end{frame}
+
+% --------------------------------------------------------------------
+% Our own t-SNE of the new backbones: one slide per backbone, in the order of the backbone slide (SegRNN, TSMixer,
+% TimeFilter), panels in the order of the paper's t-SNE slide (raw data, standard, + LatentTSF). Electricity, test split.
+% Panels: Source/Addon/<B>-tsne/*.png, titles cropped by scripts/addon_extract/copy_addon_figures.py; each keeps its own
+% colour bar (time step). Not shown: the 4th panel of each run (AutoEncoder latent states) and the iTransformer run.
+% Points: the pre-decoder embeddings, i.e. the predicted latent states Z_Y hat that go into the frozen decoder.
+% Perplexity used: not known yet (the add-on plan lists 15 / 30 / 50 as options); not shown on the slides.
+% one add-on t-SNE column: {heading}{image}; image height \addontsneh (4.3 cm, 4.6 cm on the two-panel slide)
+\newcommand{\addontsneh}{4.3cm}
+\newcommand{\addontsnecol}[2]{%
+  {\fontsize{9}{11}\selectfont\bfseries #1\par}\vspace{0.15cm}
+  \includegraphics[height=\addontsneh]{#2}}
+% one slide per backbone: {backbone}
+\newcommand{\addontsneslide}[1]{%
+\begin{frame}{Add-on: Other Backbones}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} t-SNE: #1\par}
+  \vspace{0.25cm}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      \addontsnecol{Raw data (Electricity)}{figures/addon/tsne_raw.png}
+    \column{0.32\textwidth}\centering
+      \addontsnecol{#1 (standard)}{figures/addon/tsne_#1_standard.png}
+    \column{0.32\textwidth}\centering
+      \addontsnecol{#1 + \latenttsf}{figures/addon/tsne_#1_latenttsf.png}
+  \end{columns}
+  \vfill
+\end{frame}}
+\addontsneslide{SegRNN}
+\addontsneslide{TSMixer}
+\addontsneslide{TimeFilter}
+
+% --------------------------------------------------------------------
+% Our iTransformer + LatentTSF t-SNE (Source/Addon/iTransformer-tsne, title cropped) next to the paper's own panel
+% (Fig. 1, 100 % training, as on the motivation slides). Same dataset (Electricity); the t-SNE settings of the paper
+% are not known, so the comparison is visual only.
+\begin{frame}{Add-on: Other Backbones}
+  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} t-SNE: iTransformer + \latenttsf\unskip, paper vs.\ our run\par}
+  \vspace{0.25cm}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries Paper (Electricity)\par}\vspace{0.15cm}
+      \tsnescale{4.6cm}{figures/paper/fig1_tsne_latenttsf_scale.png}
+    \column{0.48\textwidth}\centering
+      \renewcommand{\addontsneh}{4.6cm}\addontsnecol{Our run (Electricity)}{figures/addon/tsne_iTransformer_latenttsf.png}
+  \end{columns}
+  \vfill
+\end{frame}
+
+% Previous Add-on 1 (Latent Chaos on unseen datasets), kept for reference:
+% % --------------------------------------------------------------------
+% \begin{frame}{Add-on 1: does Latent Chaos appear on unseen datasets?}
+%   \vspace*{0.1cm}
+%   \begin{columns}[T,onlytextwidth]
+%     \column{8.2cm}
+%       {\fontsize{11}{14}\selectfont
+%       \textbf{Backbones:} PatchTST, iTransformer\par\vspace{0.12cm}
+%       \textbf{Data:} 3 new high-dimensional datasets\par\vspace{0.12cm}
+%       \textbf{Compare:} observations, standard, \latenttsf\par}
+%     \column{6.1cm}
+%       \begin{infobox}{6.1cm}{0pt}
+%         \centering
+%         {\fontsize{10}{12}\selectfont\bfseries Scale-free adjacent distance\par}\vspace{0.1cm}
+%         {\fontsize{11}{14}\selectfont $\displaystyle \bar{d} = \frac{\mathbb{E}_t\,\lVert z_{t+1}-z_t\rVert}{\mathbb{E}_{t,s}\,\lVert z_t - z_s\rVert}$\par}
+%       \end{infobox}
+%   \end{columns}
+%   \vspace{0.4cm}
+%   \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+%   \begin{tabular}{@{\hspace{0.15cm}}l r c c c c c@{\hspace{0.15cm}}}
+%     \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries $C$} & \thead{Observations}
+%       & \thead{PatchTST} & \thead{+ \latenttsf} & \thead{iTransformer} & \thead{+ \latenttsf} \\
+%     Dataset 1 & \pend & \pend & \pend & \pend & \pend & \pend \\
+%     \altrow Dataset 2 & \pend & \pend & \pend & \pend & \pend & \pend \\
+%     Dataset 3 & \pend & \pend & \pend & \pend & \pend & \pend \\
+%   \end{tabular}\endgroup\par
+%   \vspace{0.15cm}
+%   {\fontsize{9.5}{12}\selectfont $\bar{d}$ per space; lower = smoother trajectory.\par}
+%   \vfill
+% \end{frame}
+
+% Overview slide (two questions), dropped from the talk:
+% % --------------------------------------------------------------------
+% \begin{frame}{Our add-on: two questions}
+%   \vspace*{0.3cm}
+%   \centering
+%   \begin{card}{4.75cm}{4.3cm}
+%     \addonhead{1}{New backbone types?}
+%     {\fontsize{10}{13}\selectfont SegRNN, TSMixer, TimeFilter in Stage~2: accuracy and Latent Chaos\par}
+%   \end{card}\hspace{0.8cm}%
+%   \begin{card}{4.75cm}{4.3cm}
+%     \addonhead{2}{Latent space vs.\ foundation models?}
+%     {\fontsize{10}{13}\selectfont Best latent backbone vs.\ zero-shot Chronos models (MAE)\par}
+%   \end{card}
+%   % Card 3 (Add-on 3, other autoencoders) taken out with its slides, which are now backup (appendix.tex):
+%   % \begin{card}{4.75cm}{4.3cm}
+%   %   \addonhead{3}{Other autoencoders?}
+%   %   {\fontsize{10}{13}\selectfont VAE and VRNN states: effective rank and TTC\par}
+%   % \end{card}
+%   \vfill
+% \end{frame}
+
+% Latent Chaos check for the new backbones (results pending), dropped from the talk:
+% % --------------------------------------------------------------------
+% % Add-on 1, slide 4: do the new backbones show Latent Chaos? Same check as the paper (Electricity, ETTh1), with a
+% % scale-free distance instead of the paper's undefined "normalised" one. Results pending: "--" until we have them.
+% \begin{frame}{Add-on: Other Backbones}
+%   \vspace*{0.1cm}
+%   \begin{columns}[T,onlytextwidth]
+%     \column{8.2cm}
+%       {\fontsize{11}{14}\selectfont
+%       \textbf{Backbones:} SegRNN, TSMixer, TimeFilter\par\vspace{0.12cm}
+%       \textbf{Data:} Electricity, ETTh1, as in the paper\par\vspace{0.12cm}
+%       \textbf{Compare:} observations, standard, \latenttsf\par}
+%     \column{6.1cm}
+%       \begin{infobox}{6.1cm}{0pt}
+%         \centering
+%         {\fontsize{10}{12}\selectfont\bfseries Scale-free adjacent distance\par}\vspace{0.1cm}
+%         {\fontsize{11}{14}\selectfont $\displaystyle \bar{d} = \frac{\mathbb{E}_t\,\lVert z_{t+1}-z_t\rVert}{\mathbb{E}_{t,s}\,\lVert z_t - z_s\rVert}$\par}
+%       \end{infobox}
+%   \end{columns}
+%   \vspace{0.4cm}
+%   \begingroup\fontsize{10}{12.5}\selectfont\renewcommand{\arraystretch}{1.4}
+%   \begin{tabular}{@{\hspace{0.15cm}}l c c c c@{\hspace{0.15cm}}}
+%     \headrow \thead{$\bar{d}$} & \thead{Electricity: standard} & \thead{+ \latenttsf} & \thead{ETTh1: standard} & \thead{+ \latenttsf} \\
+%     Observations        & \multicolumn{2}{c}{\pend} & \multicolumn{2}{c}{\pend} \\
+%     \altrow SegRNN      & \pend & \pend & \pend & \pend \\
+%     TSMixer             & \pend & \pend & \pend & \pend \\
+%     \altrow TimeFilter  & \pend & \pend & \pend & \pend \\
+%   \end{tabular}\endgroup\par
+%   \vspace{0.15cm}
+%   {\fontsize{9.5}{12}\selectfont Lower $=$ smoother trajectory.\par}
+%   \vfill
 % \end{frame}

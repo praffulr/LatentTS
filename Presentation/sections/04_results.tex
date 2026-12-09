@@ -2,46 +2,53 @@
 % Experimental Analysis: results as the paper reports them (we re-plot the tables). ~6 min
 \section{Experimental Analysis}
 
-% -------------------------------------------------------------------- evaluation setup
+% -------------------------------------------------------------------- evaluation setup: datasets
 \newcommand{\stack}[1]{\begin{tabular}[t]{@{}l@{}}#1\end{tabular}}% names stacked in one cell
-\begin{frame}{Evaluation Setup}
+\begin{frame}{Evaluation Setup: Datasets}
   \vspace*{0pt}% stops beamer from reading the next {...} as a subtitle
-  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 6 TSF backbones $\times$ \{Original, w/ LatentTSF\}\par}
-  \vspace{0.2cm}
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks\par}
+  \vspace{0.15cm}
   {\fontsize{11}{13}\selectfont\bfseries Lookback length $\boldsymbol{L = 720}$,\quad horizons $\boldsymbol{T \in \{96, 192, 336, 720\}}$\par}
-  \vspace{0.3cm}
-  \begin{columns}[T,onlytextwidth]
-    \column{7.35cm}
-      \begingroup\fontsize{8.5}{10.5}\selectfont
-      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{3.5pt}
-      % Dim = channels; d_model from Tab. 6. Duration: span used by the standard splits, from the dataset sources
-      % (not stated in the paper): ETT 12/4/4 months train/val/test; Electricity 26,304 h; Traffic 17,544 h.
-      \begin{tabular}{@{\hspace{0.1cm}}l r r l r@{\hspace{0.1cm}}}
-        \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Dim} & \multicolumn{1}{r}{\color{white}\bfseries $\boldsymbol{d_{\mathrm{model}}}$}
-          & \thead{Frequency} & \multicolumn{1}{r}{\color{white}\bfseries Duration} \\
-        ETTh1               &   7 &  32 & 1 h    & 20 months \\
-        \altrow ETTh2       &   7 &  64 & 1 h    & 20 months \\
-        ETTm1               &   7 &  32 & 15 min & 20 months \\
-        \altrow ETTm2       &   7 &  64 & 15 min & 20 months \\
-        Electricity         & 321 & 512 & 1 h    & $\approx$\,3 years \\
-        \altrow Traffic     & 862 & 512 & 1 h    & $\approx$\,2 years \\
-      \end{tabular}\endgroup\par
-    \column{7.15cm}
-      % One row per TSF backbone; type and key idea from App. D.2 of the paper.
-      % PatchTST, iTransformer, DLinear: the paper's classical backbones; TimeXer, CMoS, TimeBase: its "latest" ones.
-      \begingroup\fontsize{8.5}{10.5}\selectfont
-      \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{3.5pt}
-      \begin{tabular}{@{\hspace{0.1cm}}l l l@{\hspace{0.1cm}}}
-        \headrow \thead{TSF backbone} & \thead{Type} & \thead{Key idea} \\
-        PatchTST              & Transformer & patches per channel \\
-        \altrow iTransformer  & Transformer & one token per variable \\
-        TimeXer               & Transformer & + exogenous variables \\
-        \altrow DLinear       & Linear      & trend + remainder \\
-        CMoS                  & Linear      & chunk-wise correlations \\
-        \altrow TimeBase      & Linear      & low-rank basis \\
-      \end{tabular}\endgroup\par
-  \end{columns}
-  \end{frame}
+  \vspace{0.45cm}
+  \centering
+  % Dim = channels; d_model from Tab. 6. Duration: span used by the standard splits, from the dataset sources
+  % (not stated in the paper): ETT 12/4/4 months train/val/test; Electricity 26,304 h; Traffic 17,544 h.
+  \begingroup\fontsize{11}{14}\selectfont
+  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{8pt}
+  \begin{tabular}{@{\hspace{0.15cm}}l r r l r@{\hspace{0.15cm}}}
+    \headrow \thead{Dataset} & \multicolumn{1}{r}{\color{white}\bfseries Dim} & \multicolumn{1}{r}{\color{white}\bfseries $\boldsymbol{d_{\mathrm{model}}}$}
+      & \thead{Frequency} & \multicolumn{1}{r}{\color{white}\bfseries Duration} \\
+    ETTh1               &   7 &  32 & 1 h    & 20 months \\
+    \altrow ETTh2       &   7 &  64 & 1 h    & 20 months \\
+    ETTm1               &   7 &  32 & 15 min & 20 months \\
+    \altrow ETTm2       &   7 &  64 & 15 min & 20 months \\
+    Electricity         & 321 & 512 & 1 h    & $\approx$\,3 years \\
+    \altrow Traffic     & 862 & 512 & 1 h    & $\approx$\,2 years \\
+  \end{tabular}\endgroup\par
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- evaluation setup: backbones
+\begin{frame}{Evaluation Setup: TSF Backbones}
+  \vspace*{0pt}% stops beamer from reading the next {...} as a subtitle
+  {\fontsize{12}{15}\selectfont\bfseries 6 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\}\par}
+  \vspace{0.45cm}
+  \centering
+  % One row per TSF backbone; type and key idea from App. D.2 of the paper.
+  % PatchTST, iTransformer, DLinear: the paper's classical backbones; TimeXer, CMoS, TimeBase: its "latest" ones.
+  \begingroup\fontsize{11}{14}\selectfont
+  \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{8pt}
+  \begin{tabular}{@{\hspace{0.15cm}}l l l@{\hspace{0.15cm}}}
+    \headrow \thead{TSF backbone} & \thead{Type} & \thead{Key idea} \\
+    PatchTST              & Transformer & patches per channel \\
+    \altrow iTransformer  & Transformer & one token per variable \\
+    TimeXer               & Transformer & + exogenous variables \\
+    \altrow DLinear       & Linear      & trend + remainder \\
+    CMoS                  & Linear      & chunk-wise correlations \\
+    \altrow TimeBase      & Linear      & low-rank basis \\
+  \end{tabular}\endgroup\par
+  \vfill
+\end{frame}
 % Layout rule for this section: one plot over the whole slide width (scripts/results_<n>_*.py),
 % then a brief caption that carries the numbers. No citations on these slides.
 
@@ -83,17 +90,64 @@
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 3 / 11
+% metric number (blue), used on this slide and on the compact version after it
+\newcommand{\metricno}[1]{{\fontsize{12}{13}\selectfont\bfseries\color{UniBlue}#1}\enspace}
 \begin{frame}{Latent states are not a relabelled copy of the observations}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/results_5_latent_structure.pdf}\par
   \vspace{0.15cm}
-  \begin{columns}[T,onlytextwidth]% one phrase under each panel
-    \column{0.5\textwidth}\centering
-      {\fontsize{10}{13}\selectfont\textbf{Effective rank:} how many directions are used\par}
-    \column{0.5\textwidth}\centering
-      {\fontsize{10}{13}\selectfont\textbf{TTC:} cosine of consecutive states (1 $=$ smooth)\par}
+  % one numbered phrase under each panel, in the figure's order: CKA | effective rank | TTC
+  \begin{columns}[T,onlytextwidth]
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{1}\textbf{CKA:} similarity to the observations (1 $=$ copy)\par}
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{2}\textbf{Effective rank:} how many directions are used\par}
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{3}\textbf{TTC:} cosine of consecutive states (1 $=$ smooth)\par}
   \end{columns}
   % \rcap{CKA observations vs.\ latents: 0.015 (ETTh1), 0.023 (Electricity). Effective rank on Electricity: 7.89 $\rightarrow$ 34.90 (4.4$\times$). TTC (cosine of consecutive states): 0.913 $\rightarrow$ 0.983, 0.894 $\rightarrow$ 0.967.}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 3 / 11, compact version (one table)
+% Same numbers as the slide above; latent values in blue. CKA has one value per dataset (latents vs. observations).
+\newcommand{\metrichead}[3]{\multicolumn{1}{c}{\color{white}\stackhead{{\fontsize{12}{13}\selectfont\bfseries #1}\enspace\bfseries #2}{\fontsize{9}{11}\selectfont #3}}}
+\newcommand{\stackhead}[2]{\begin{tabular}[c]{@{}c@{}}#1\\[-0.05cm]#2\end{tabular}}
+\newcommand{\lat}[1]{\textcolor{UniBlue}{\bfseries #1}}
+\newcommand{\obsval}[1]{#1\enspace$\rightarrow$\enspace}
+\begin{frame}{Latent states are new, richer and smoother than the observations}
+  \vfill
+  \centering
+  \begingroup\fontsize{13}{16}\selectfont
+  \renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{10pt}
+  \begin{tabular}{@{\hspace{0.15cm}}l c c c@{\hspace{0.15cm}}}
+    \headrow \thead{Dataset}
+      & \metrichead{1}{CKA $\downarrow$}{with observations}
+      & \metrichead{2}{Effective rank $\uparrow$}{observations $\rightarrow$ latents}
+      & \metrichead{3}{TTC $\uparrow$}{observations $\rightarrow$ latents} \\
+    ETTh1 (7)                & \lat{0.015} & \obsval{2.86}\lat{3.36}  & \obsval{0.913}\lat{0.983} \\
+    \altrow Electricity (321) & \lat{0.023} & \obsval{7.89}\lat{34.90} & \obsval{0.894}\lat{0.967} \\
+  \end{tabular}\endgroup\par
+  \vspace{0.6cm}
+  % one numbered phrase per metric, same format as the slide above (CKA | effective rank | TTC); edit the text freely
+  % \metricno{1}not a copy\qquad\metricno{2}more directions used\qquad\metricno{3}smoother in time (previous one-line version)
+  \begin{columns}[T,onlytextwidth]
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{1}\textbf{CKA:} similarity to the observations (1 $=$ copy)\par}
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{2}\textbf{Effective rank:} how many directions are used\par}
+    \column{0.333\textwidth}\centering
+      {\fontsize{10}{13}\selectfont\metricno{3}\textbf{TTC:} cosine of consecutive states (1 $=$ smooth)\par}
+  \end{columns}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 14
+\begin{frame}{Robust to Input Corruption}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_7_robustness.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
   \vfill
 \end{frame}
 
@@ -106,11 +160,3 @@
   \vfill
 \end{frame}
 
-% -------------------------------------------------------------------- Tab. 14
-\begin{frame}{Robust to Input Corruption}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/results_7_robustness.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
-  \vfill
-\end{frame}
