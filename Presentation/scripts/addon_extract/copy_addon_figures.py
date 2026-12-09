@@ -10,7 +10,8 @@ Outputs (figures/addon/):
   models_1.jpeg, models_2.jpeg: the code (left 600 px; the right half is empty editor) split after line 50 into
     two halves, shown side by side on the slide; tsne_raw.png (the raw panel is the same file for every backbone),
   tsne_<B>_standard.png, tsne_<B>_latenttsf.png;
-  tsne_iTransformer_latenttsf.png (our run of the paper's backbone, compared with the paper's Fig. 1 panel)
+  tsne_iTransformer_standard.png, tsne_iTransformer_latenttsf.png (our run of the paper's backbone, compared with
+    the paper's Fig. 1 panels)
 The t-SNE panels lose their matplotlib title (rows 0-51; the slide gives the headings); the colour bar stays.
 Needs Pillow; macOS and Linux.
 """
@@ -45,6 +46,7 @@ for b in BACKBONES:
     crop(Path(f"{stem}{b}-orig.png"), OUT / f"tsne_{b}_standard.png")
     crop(Path(f"{stem}{b}-latent.png"), OUT / f"tsne_{b}_latenttsf.png")
 
-# our iTransformer + LatentTSF panel, for the comparison with the paper's Fig. 1 (last add-on slide)
-crop(SRC / "iTransformer-tsne" / "tsne_electricity_test_iTransformer-latent_iTransformer-orig_iTransformer-latent.png",
-     OUT / "tsne_iTransformer_latenttsf.png")
+# our iTransformer run, standard and + LatentTSF, for the comparison with the paper's Fig. 1 (last add-on slide)
+stem = SRC / "iTransformer-tsne" / "tsne_electricity_test_iTransformer-latent_iTransformer-orig_"
+crop(Path(f"{stem}iTransformer-orig.png"), OUT / "tsne_iTransformer_standard.png")
+crop(Path(f"{stem}iTransformer-latent.png"), OUT / "tsne_iTransformer_latenttsf.png")

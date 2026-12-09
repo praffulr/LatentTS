@@ -8,6 +8,7 @@ Presenters: Prafful Ravuri, Ali Jafari; supervisor: Omar Swelam.
 ```bash
 cd Presentation
 make            # -> build/main.pdf, copied to LatentTSF_slides.pdf
+make nobackup   # -> build/main_nobackup.pdf: same slides, no backup slides (main_nobackup.tex)
 make figures    # regenerate figures/generated/*.pdf (needs `conda activate latentts_env`)
 make watch      # rebuild on save
 ```
@@ -34,8 +35,9 @@ make                                 # pdflatex + bibtex via latexmk
 open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
 ```
 
-Expected result: **90 pages**, main talk numbered `1/42` … `42/42`, backup slides
-`A1` … `A35`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing).
+Expected result: **77 pages**, main talk numbered `1/41` … `41/41`, backup slides
+`A1` … `A23`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing). The trimmed
+version (`make nobackup`) has **54 pages**: the same main talk, ending at "Questions?".
 Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
 versions should give the same slides; the only version-specific code is the natbib/hyperref
 work-around in `main.tex`, which is harmless on older releases. The PDF is never byte-identical
@@ -96,7 +98,7 @@ sections/01_motivation.tex    "Motivation" (opening included): latent prediction
 sections/02_method.tex        Fig. 2 pipeline, Stage 1 (AutoEncoder), Stage 2 (losses)
 sections/03_theory.tex        theoretical analysis: information bottleneck -> L_Pred, L_Align
 sections/04_results.tex       "Results": evaluation setup, then paper results re-plotted from the tables
-sections/05_review.tex        strengths; Concern 1 experiments on subsets, Concern 2 t-SNE evidence of Latent Chaos
+sections/05_review.tex        strengths; Concern 1 t-SNE evidence of Latent Chaos, Concern 2 limited combinations (backbone coverage)
 sections/06_addon.tex         add-on 1: VAE instead of the AE (results); add-on 2: VRNN
                               (dashed placeholder); the earlier A/B/C plan is commented out
 sections/0*_backup.tex        earlier method / evaluation sections, not part of the build
@@ -149,15 +151,15 @@ colours (checked against the numbers printed on the figure).
 
 | Section | Slides | Minutes |
 |---|---|---|
-| 01 Motivation (other modalities, questions 1-2, system view, question 3, optimisation view, t-SNE, Latent Chaos, t-SNE Electricity, spectra, claims) | 11 | 6 |
+| 01 Motivation (other modalities, questions 1-2, system view, question 3, optimisation view, question 4, t-SNE, Latent Chaos, t-SNE Electricity, spectra, claims) | 12 | 6 |
 | 02 Method | 3 | 3 |
 | 03 Theoretical analysis (IB picture + three-point slide hidden) | 6 | 4 |
-| 04 Results (incl. 2 setup slides and the observation-space loss; table version of latent structure hidden) | 10 | 8 |
-| 05 Critical review (strengths + Concern 1 on 2 slides + Concern 2) | 4 | 6 |
+| 04 Results (incl. 2 setup slides and the observation-space loss; table version of latent structure hidden; latent dimension in the backup) | 9 | 8 |
+| 05 Critical review (strengths + Concern 1 Latent Chaos + Concern 2 coverage; dataset-coverage slide hidden) | 3 | 6 |
 | 06 Add-on: Other Backbones (models image, 3 backbones, results, t-SNE per backbone ×3, iTransformer paper vs. ours) | 7 | 4 |
 | Takeaways | 1 | 1 |
 
-That gives 42 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
+That gives 41 numbered slides for 30 minutes; trim results or review if a rehearsal runs long.
 
 ## Before the talk: to-do
 

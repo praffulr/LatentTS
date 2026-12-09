@@ -36,7 +36,7 @@
   \vfill
   {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 3 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\},\; $\boldsymbol{T = 720}$\par}
   \vspace{0.3cm}
-  \source{SegRNN \citep{lin2023segrnn}; TSMixer \citep{chen2023tsmixer}; TimeFilter \citep{hu2025timefilter}.}
+  % \source{SegRNN \citep{lin2023segrnn}; TSMixer \citep{chen2023tsmixer}; TimeFilter \citep{hu2025timefilter}.}  (dropped from the slide)
 \end{frame}
 
 % --------------------------------------------------------------------
@@ -207,21 +207,27 @@
 \addontsneslide{TimeFilter}
 
 % --------------------------------------------------------------------
-% Our iTransformer + LatentTSF t-SNE (Source/Addon/iTransformer-tsne, title cropped) next to the paper's own panel
-% (Fig. 1, 100 % training, as on the motivation slides). Same dataset (Electricity); the t-SNE settings of the paper
-% are not known, so the comparison is visual only.
+% Our iTransformer t-SNE (Source/Addon/iTransformer-tsne, titles cropped) next to the paper's own panels (Fig. 1,
+% 100 % training, as on the motivation slides): observation-space (standard) training on top, LatentTSF below.
+% Same dataset (Electricity); the t-SNE settings of the paper are not known, so the comparison is visual only.
+% 2x2 grid: column headings (Paper | Our run) on top, row labels (standard | + LatentTSF) rotated on the left,
+% so only one heading line is spent and the images can be taller (\cmpimgh).
+\newcommand{\cmphead}[1]{{\fontsize{9}{10.5}\selectfont\bfseries #1}}
+\newcommand{\cmprow}[1]{\rotatebox{90}{\makebox[\cmpimgh][c]{\cmphead{#1}}}}
+\newlength{\cmpimgh}\setlength{\cmpimgh}{3.05cm}
 \begin{frame}{Add-on: Other Backbones}
   \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} t-SNE: iTransformer + \latenttsf\unskip, paper vs.\ our run\par}
-  \vspace{0.25cm}
+  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} t-SNE: iTransformer, paper vs.\ our run (Electricity)\par}
+  \vspace{0cm}
   \centering
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries Paper (Electricity)\par}\vspace{0.15cm}
-      \tsnescale{4.6cm}{figures/paper/fig1_tsne_latenttsf_scale.png}
-    \column{0.48\textwidth}\centering
-      \renewcommand{\addontsneh}{4.6cm}\addontsnecol{Our run (Electricity)}{figures/addon/tsne_iTransformer_latenttsf.png}
-  \end{columns}
+  \setlength{\tabcolsep}{0.25cm}\renewcommand{\arraystretch}{1}
+  \begin{tabular}{@{}c c c@{}}
+    & \cmphead{Paper} & \cmphead{Our run} \\[-0.05cm]
+    \cmprow{Standard} & \hspace{0.35cm}\tsnescale{\cmpimgh}{figures/paper/fig1_tsne_standard_scale.png}
+      & \includegraphics[height=\cmpimgh]{figures/addon/tsne_iTransformer_standard.png} \\[0cm]
+    \cmprow{+ \latenttsf} & \hspace{0.35cm}\tsnescale{\cmpimgh}{figures/paper/fig1_tsne_latenttsf_scale.png}
+      & \includegraphics[height=\cmpimgh]{figures/addon/tsne_iTransformer_latenttsf.png} \\
+  \end{tabular}
   \vfill
 \end{frame}
 

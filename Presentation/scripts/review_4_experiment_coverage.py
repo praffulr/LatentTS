@@ -1,12 +1,12 @@
-"""Two "Concern 2: Experiments on subsets of data only" slides (sections/05_review.tex). Counted from the paper.
+"""Two "Concern 2: Experiments only on limited combinations" slides (only the backbone one is shown) (sections/05_review.tex). Counted from the paper.
 
 Rows: the experiments in the order they are presented (Latent Chaos first, outlined), from notes/paper_results_full.md:
   Latent Chaos (Fig. 1, 5-8)          Electricity, ETTh1           x iTransformer, TimeBase
   Main results (Tab. 1, 7)            all 6                        x all 6
   Loss-space ablation (Tab. 12)       ETTh1, ETTh2, ETTm1, ETTm2, Electricity  x DLinear
   Frozen AutoEncoder (Tab. 2, 8-10)   ETTh1, Electricity           x iTransformer, DLinear
-  Input corruption (Tab. 14)          ETTh1                        x DLinear, PatchTST
   Loss weights (Fig. 3, 4)            ETTh1, ETTm1, Electricity    x iTransformer, CMoS, DLinear
+  Input corruption (Tab. 14)          ETTh1                        x DLinear, PatchTST
   Pre-training budget (Tab. 13)       ETTh1, ETTh2, Electricity    x DLinear
   (Every experiment runs the same backbones on each of its datasets, so the counts below are exact.)
 _datasets:  columns = datasets;  cell = number of backbones run on that dataset (white = not used)
@@ -29,8 +29,8 @@ EXPERIMENTS = [  # (label, datasets, backbones)
     ("Main results", DS, BB),
     ("Loss-space ablation", ["ETTh1", "ETTh2", "ETTm1", "ETTm2", "Electricity"], ["DLinear"]),
     ("Frozen AutoEncoder", ["ETTh1", "Electricity"], ["iTransformer", "DLinear"]),
-    ("Input corruption", ["ETTh1"], ["DLinear", "PatchTST"]),
     ("Loss weights", ["ETTh1", "ETTm1", "Electricity"], ["iTransformer", "CMoS", "DLinear"]),
+    ("Input corruption", ["ETTh1"], ["DLinear", "PatchTST"]),
     ("Pre-training budget", ["ETTh1", "ETTh2", "Electricity"], ["DLinear"]),
 ]
 assert set(DS) == set(DATASETS) and set(BB) == set(BACKBONES)

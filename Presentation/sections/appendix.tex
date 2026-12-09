@@ -11,12 +11,8 @@
       \bkgroup{Motivation details}
       \bkitem{bk-spectra}{Spectral distortions in the signals}
       \bkgroup{Method details}
-      \bkitem{bk-defs}{Formal definitions behind ``latent chaos''}
       \bkitem{bk-bounds}{Derivations: what is (and is not) a bound}
-      \bkitem{bk-method}{Pipeline overview with the paper's Fig.~2}
       \bkitem{bk-stage1}{Stage 1: the point-wise AutoEncoder in detail}
-      \bkitem{bk-stage2}{Stage 2: the full training objective}
-      \bkitem{bk-mim}{Both losses as mutual-information surrogates (one slide)}
       \bkgroup{Experimental details}
       \bkitem{bk-hparams}{Hyperparameters: paper vs.\ released code}
       \bkitem{bk-data}{Datasets: sources and splits}
@@ -26,18 +22,11 @@
     \column{0.48\textwidth}
       \bkgroup{From the main talk}
       \bkitem{bk-sysview-etth1}{System view (3 slides); t-SNE on ETTh1 (1)}
-      \bkitem{bk-predalign}{Prediction $\times$ alignment (1)}
+      \bkitem{bk-predalign}{Prediction $\times$ alignment; latent dimension (2)}
       \bkitem{bk-concern2}{Concerns 2 and 3: negatives, point bottleneck (2)}
-      \bkitem{bk-foundation}{Add-on: foundation models (1); VAE and VRNN (4)}
+      \bkitem{bk-foundation}{Add-on: foundation models (1); VAE (2)}
       \bkgroup{Review details}
-      \bkitem{bk-chaosdefs}{Latent Chaos: defined, but measured only in figures}
-      \bkitem{bk-distance}{The one chaos number: distances across spaces}
-      \bkitem{bk-joint}{States are learned to reconstruct, not to forecast}
       \bkitem{bk-baselines}{Published baselines we compare against}
-      \bkitem{bk-codediff}{Paper vs.\ released code: differences we found}
-      \bkgroup{Add-on details}
-      \bkitem{bk-vae}{Add-on B: the VAE objective in detail}
-      \bkitem{bk-runs}{Add-on: run matrix and compute budget}
       \bkgroup{References}
       \bkitem{bk-refs}{References}
   \end{columns}
@@ -118,6 +107,15 @@
   \includegraphics[width=\linewidth]{figures/generated/results_9_pred_align_grid.pdf}\par
   \vspace{0.15cm}
   % \rcap{MAE; yellow $=$ lowest, $\star$ $=$ best. Default (Pred 10, Align 15) is within 0.003 of the best. Alignment only: worst for DLinear (0.555 vs.\ 0.284), best for CMoS on Electricity (0.281).}
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Tab. 15 (moved from the results section)
+\begin{frame}[label=bk-featexp]{Improvements are not due to feature expansion}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_6_latent_dim.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{Only two settings reported (D $>$ 862 ran out of GPU memory). D $=$ 512: 0.982 $\rightarrow$ 0.786 ($-$20\,\%). D $=$ 862: 1.297 $\rightarrow$ 1.084 ($-$16\,\%). The baseline differs between the two rows.}
   \vfill
 \end{frame}
 
@@ -252,7 +250,8 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-addon3-vrnn]{Add-on 3: a VRNN gives the states their own dynamics}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-addon3-vrnn]{Add-on 3: a VRNN gives the states their own dynamics}
   \begin{columns}[T,onlytextwidth]
     \column{7.4cm}
       \begin{infobox}{7.4cm}{0pt}
@@ -278,7 +277,8 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-addon3-structure]{Add-on 3: are VAE and VRNN states better structured?}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-addon3-structure]{Add-on 3: are VAE and VRNN states better structured?}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/addon_2_latent_structure.pdf}\par
   \vspace{0.15cm}
@@ -323,7 +323,8 @@
 % ===================================================================== method
 \section{Method details}
 
-\begin{frame}[label=bk-defs]{Formal definitions behind ``latent chaos''}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-defs]{Formal definitions behind ``latent chaos''}
   \begin{card}{4.8cm}{3.6cm}
     \cardhead{Discontinuous trajectories}
     \cardtext{Consecutive latent states jump although observations move smoothly:}
@@ -370,7 +371,8 @@
 
 % Former main-talk method slides (replaced by the loss-motivation slides in 02_method.tex)
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-method]{\latenttsf: forecast latent states, decode at the very end}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-method]{\latenttsf: forecast latent states, decode at the very end}
   \begin{columns}[T,onlytextwidth]
     \column{6.7cm}
       \includegraphics[width=6.7cm]{figures/paper/fig2_paper_corrected.png}\par
@@ -421,7 +423,8 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-stage2]{Stage 2: train the backbone on latent targets only}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-stage2]{Stage 2: train the backbone on latent targets only}
   \begin{infobox}{\textwidth}{0pt}
     \centering
     $\displaystyle
@@ -448,7 +451,8 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-mim]{Why these two losses? An information-theoretic motivation}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-mim]{Why these two losses? An information-theoretic motivation}
   \begin{card}{7.25cm}{3.15cm}
     \cardhead{$\Lpred$ \;$\leftrightarrow$\; $I(\ZY;\ZYh)$}
     \cardtext{Variational lower bound with $q_\theta(\ZY\mid\ZYh)=\mathcal{N}(\ZYh,\sigma^2 I)$:}
@@ -569,7 +573,8 @@
 \section{Review details}
 
 % Former main-talk concern slides (moved here when the review was cut to three concerns)
-\begin{frame}[label=bk-chaosdefs]{Latent Chaos: defined, but measured only in figures}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-chaosdefs]{Latent Chaos: defined, but measured only in figures}
   \vspace*{0.15cm}
   \begingroup\revtext\renewcommand{\arraystretch}{1.45}
   \begin{tabular}{@{\hspace{0.15cm}}L{4.3cm} L{3.9cm} L{4.6cm}@{\hspace{0.15cm}}}
@@ -586,7 +591,8 @@
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}[label=bk-distance]{The one chaos number compares distances across spaces}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-distance]{The one chaos number compares distances across spaces}
   \vspace*{0.1cm}
   \begin{columns}[T,onlytextwidth]
     \column{4.6cm}\centering
@@ -610,7 +616,8 @@
   \vfill
 \end{frame}
 
-\begin{frame}[label=bk-joint]{States are learned to reconstruct, not to forecast}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-joint]{States are learned to reconstruct, not to forecast}
   \vspace*{0.1cm}
   \begin{infobox}{7.25cm}{3.0cm}
     {\fontsize{10.5}{13}\selectfont\bfseries Paper: two stages\par}
@@ -655,7 +662,8 @@
   \vfill
 \end{frame}
 
-\begin{frame}[label=bk-codediff]{Paper vs.\ released code: differences we found}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-codediff]{Paper vs.\ released code: differences we found}
   \begin{itemize}\setlength{\itemsep}{0.06cm}\fontsize{7.5}{9.8}\selectfont
     \item \textbf{Window stride.} \texttt{run\_train.sh} sets \texttt{--step 60} for Electricity, Traffic, Solar, and the loaders apply it to \emph{every} split: at $T{=}96$ Electricity has 294 / 43 / 87 train / val / test windows instead of 17,597 / 2,537 / 5,165 (Traffic: 192 / 28 / 57). If the baselines were trained this way, it could explain their weakness on exactly these datasets.
     \item \textbf{Broken entry point.} \texttt{run\_train.sh} builds \texttt{..\_MAE\_ETTh1\_ETTh1\_AE\_..} but the shipped folder is \texttt{..\_MAE\_ETTh1\_AE\_..}, so the advertised one-line reproduction stops with ``pretrained AE not found''. (Also: \texttt{torch.backends.mps.empty\_cache} does not exist; new \texttt{wandb} rejects \texttt{start\_method}.)
@@ -671,7 +679,8 @@
 % ===================================================================== add-on
 \section{Add-on details}
 
-\begin{frame}[label=bk-vae]{Add-on B: the VAE objective in detail}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-vae]{Add-on B: the VAE objective in detail}
   \begin{columns}[T,onlytextwidth]
     \column{7.2cm}
       \begin{infobox}{7.2cm}{0pt}
@@ -695,7 +704,8 @@
   \vfill
 \end{frame}
 
-\begin{frame}[label=bk-runs]{Add-on: run matrix and compute budget}
+% DROPPED from the backup (remove <0> to restore)
+\begin{frame}<0>[label=bk-runs]{Add-on: run matrix and compute budget}
   \begingroup\fontsize{7.3}{9.5}\selectfont
   \renewcommand{\arraystretch}{1.35}
   \begin{tabular}{@{\hspace{0.15cm}}l l l l r@{\hspace{0.15cm}}}

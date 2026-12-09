@@ -1,7 +1,7 @@
 % =====================================================================
 %  LatentTSF seminar talk  --  build with `make` (or `latexmk`) in this folder
-%  Layout: beamerthemeUniFreiburg.sty (mirrors the "Time series - Jaris" deck)
-%  Slide rules: "How to give a good presentation" (Omar C.)
+%  Layout: beamerthemeUniFr  eiburg.sty (mirrors the "Time series - Jaris" deck)
+%  Slide rules: "How to give a  good presentation" (Omar C.)
 %    - hook -> preview -> details -> recap; no outline/thank-you/reference
 %      slide at the end of the main part (references live in the backup)
 %    - one heading per slide that states the point (section dividers show where we are)
@@ -65,6 +65,12 @@
 
 % ------------------------------------------------------------ backup / appendix
 \UFRendmaintalk   % stores the main-talk total for "n/N"; backup slides count A1, A2, ...
-\input{sections/appendix}
+\ifdefined\UFRnobackup
+  % trimmed version (main_nobackup.tex): no backup slides. The bibliography is still read, into a box
+  % that is never shown, so the citations on the main-talk slides resolve.
+  \setbox0=\vbox{\bibliography{references}}
+\else
+  \input{sections/appendix}
+\fi
 
 \end{document}

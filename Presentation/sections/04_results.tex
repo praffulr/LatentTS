@@ -34,18 +34,24 @@
   {\fontsize{12}{15}\selectfont\bfseries 6 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\}\par}
   \vspace{0.45cm}
   \centering
-  % One row per TSF backbone; type and key idea from App. D.2 of the paper.
+  % One row per TSF backbone; type and key idea checked against the authors' code (models/*.py), not App. D.2:
+  %   TimeXer: run with --features M, so there are no exogenous variables; each variable gets patch tokens plus
+  %     a global token that cross-attends to all variables (App. D.2: "incorporating exogenous variables").
+  %   CMoS: linear chunk-to-chunk maps mixed by an input-dependent softmax gate, so not strictly linear; channel-
+  %     independent (App. D.2: "inter-variable spatial dependencies"; "spatial" = chunk positions along time).
+  %   DLinear: one linear map (App. D.2 says "MLP-based"); TimeBase: rank-8 linear map over 24-step periods.
   % PatchTST, iTransformer, DLinear: the paper's classical backbones; TimeXer, CMoS, TimeBase: its "latest" ones.
   \begingroup\fontsize{11}{14}\selectfont
   \renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{8pt}
-  \begin{tabular}{@{\hspace{0.15cm}}l l l@{\hspace{0.15cm}}}
+  % Key idea column wraps (TimeBase's text is two lines)
+  \begin{tabular}{@{\hspace{0.15cm}}l l >{\raggedright\arraybackslash}p{6.6cm}@{\hspace{0.15cm}}}
     \headrow \thead{TSF backbone} & \thead{Type} & \thead{Key idea} \\
     PatchTST              & Transformer & patches per channel \\
     \altrow iTransformer  & Transformer & one token per variable \\
-    TimeXer               & Transformer & + exogenous variables \\
+    TimeXer               & Transformer & patches + global token per variable \\
     \altrow DLinear       & Linear      & trend + remainder \\
-    CMoS                  & Linear      & chunk-wise correlations \\
-    \altrow TimeBase      & Linear      & low-rank basis \\
+    CMoS                  & Linear, gated & chunk-to-chunk maps, mixed by a gate \\
+    \altrow TimeBase      & Linear      & compressed to low-rank basis components, then expanded \\
   \end{tabular}\endgroup\par
   \vfill
 \end{frame}
@@ -71,7 +77,7 @@
 \end{frame}
 
 % -------------------------------------------------------------------- Tab. 12
-\begin{frame}{Ablation: moving to latent space does most of the work}
+\begin{frame}{Prediction Loss helps the most}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/results_3_loss_space_ablation.pdf}\par
   \vspace{0.15cm}
@@ -79,33 +85,10 @@
   \vfill
 \end{frame}
 
-% -------------------------------------------------------------------- Fig. 3 (left column)
-\begin{frame}[label=percloss]{Adding an observation-space loss does not help}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/results_8_perceptual_loss.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Tab. 2, 8, 9, 10
-\begin{frame}{A frozen, pre-trained AutoEncoder is essential}
-  \centering
-  \includegraphics[width=0.92\linewidth]{figures/generated/results_4_autoencoder_ablation.pdf}\par
-  % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
-  \vfill
-  % footnote for the asterisk on L_Perc in the legend
-  {\fontsize{9}{11}\selectfont $^{\ast}$\,Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par
-  \vspace{0.05cm}
-  % paper Sec. 5.4: "with all loss weights set to 10 unless otherwise specified"
-  $^{\ast\ast}$\,Loss weights also changed: $\Lpred$, $\Lalign$, $\Lperc$ all 10\quad (default: $\alpha = 10$, $\beta = 15$)\par}
-  \vspace{0.1cm}
-\end{frame}
-
 % -------------------------------------------------------------------- Tab. 3 / 11
 % metric number (blue), used on this slide and on the compact version after it
 \newcommand{\metricno}[1]{{\fontsize{12}{13}\selectfont\bfseries\color{UniBlue}#1}\enspace}
-\begin{frame}{Latent states are not a relabelled copy of the observations}
+\begin{frame}{Latent states are not mere copies of observations}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/results_5_latent_structure.pdf}\par
   \vspace{0.15cm}
@@ -156,21 +139,38 @@
   \vfill
 \end{frame}
 
+% -------------------------------------------------------------------- Tab. 2, 8, 9, 10
+\begin{frame}{Frozen, pre-trained AutoEncoder is essential}
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/generated/results_4_autoencoder_ablation.pdf}\par
+  % \rcap{Every variant with $\Lperc$ has 11--46\,\% higher MSE than no AE at all. Fine-tuned / untrained: best cell of a $5\times5$ learning-rate grid.}
+  \vfill
+  % footnote for the asterisk on L_Perc in the legend
+  {\fontsize{9}{11}\selectfont $^{\ast}$\,Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par
+  \vspace{0.05cm}
+  % paper Sec. 5.4: "with all loss weights set to 10 unless otherwise specified"
+  $^{\ast\ast}$\,Loss weights also changed: $\Lpred$, $\Lalign$, $\Lperc$ all 10\quad (default: $\alpha = 10$, $\beta = 15$)\par}
+  \vspace{0.1cm}
+\end{frame}
+
+% -------------------------------------------------------------------- Fig. 3 (left column)
+\begin{frame}[label=percloss]{Perceptual Loss does not help}
+  \centering
+  \includegraphics[width=\linewidth]{figures/generated/results_8_perceptual_loss.pdf}\par
+  \vspace{0.15cm}
+  % \rcap{$\Lperc$ raises MAE in every case except DLinear at weight 5 (Electricity 0.336 $\rightarrow$ 0.262). Weights 1 and 10 give identical values in all 9 curves. Default: $\Lperc$ off.}
+  \vfill
+  % footnote for the asterisk on L_Perc in the x-axis label (same line as on the AutoEncoder slide)
+  {\fontsize{9}{11}\selectfont $^{\ast}$\,Observation-space loss on the decoded forecast:\quad $\Lperc = \lVert \D(\ZYh) - Y \rVert_2^2$\par}
+  \vspace{0.1cm}
+\end{frame}
+
 % -------------------------------------------------------------------- Tab. 14
 \begin{frame}{Robust to Input Corruption}
   \centering
   \includegraphics[width=\linewidth]{figures/generated/results_7_robustness.pdf}\par
   \vspace{0.15cm}
   % \rcap{Lower MSE at all 14 corruption levels. PatchTST gap: 4.4\,\% (clean) $\rightarrow$ 7.7\,\% ($\sigma{=}0.5$), 5.6\,\% (30\,\% missing). DLinear gap: 1.3--1.9\,\%, flat.}
-  \vfill
-\end{frame}
-
-% -------------------------------------------------------------------- Tab. 15
-\begin{frame}{Improvements are not due to feature expansion}
-  \centering
-  \includegraphics[width=\linewidth]{figures/generated/results_6_latent_dim.pdf}\par
-  \vspace{0.15cm}
-  % \rcap{Only two settings reported (D $>$ 862 ran out of GPU memory). D $=$ 512: 0.982 $\rightarrow$ 0.786 ($-$20\,\%). D $=$ 862: 1.297 $\rightarrow$ 1.084 ($-$16\,\%). The baseline differs between the two rows.}
   \vfill
 \end{frame}
 

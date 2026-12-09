@@ -80,13 +80,16 @@
 % One frame content, shown in two parts (the overlay range picks the part):
 %   <1-2>: question 1, then question 2 (highlighted)  -> System view
 %   <3>:   question 3 (highlighted)                   -> Optimisation view
+%   <4>:   question 4 (highlighted)                   -> t-SNE plots: from the two arguments to evidence in trained models
 \newcommand{\hookquestions}{%
   \vfill
   \hookq{1}{1}{Time Series Forecasting (TSF) in observation space performs well}
-  \vspace{0.5cm}
+  \vspace{0.25cm}
   \hookq[2]{2}{2}{But, Observation $=$ True System State?}
-  \vspace{0.5cm}
-  \hookq[3]{3}{3}{Can they perform well without learning accurate temporal dynamics?}
+  \vspace{0.25cm}
+  \hookq[3]{3}{3}{Can they forecast well without learning accurate temporal dynamics?}
+  \vspace{0.25cm}
+  \hookq[4]{4}{4}{Does this happen inside trained forecasters?}
   \vfill}
 {\UFRdarkslide
 \begin{frame}<1-2>
@@ -100,10 +103,7 @@
 % --------------------------------------------------------------------
 % ETTh1 again, observation = part of the state (scripts/motivation_1d_system_view_subset.py): 3 observed channels
 % vs. all 7 (observed ones included), same RMSE per value. Days 2016-10-10 and 2016-11-13.
-\begin{frame}{System view}
-  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Observations are often noisy, low-dimensional projections\par}
-  \vspace{0.15cm}
+\begin{frame}{Observations are often noisy, low-dimensional projections}
   \centering
   \includegraphics{figures/generated/motivation_1d_system_view_subset.pdf}\par
   \vspace{0.15cm}
@@ -120,24 +120,27 @@
 }
 
 % --------------------------------------------------------------------
-\begin{frame}{Optimisation view}
-  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Point-wise losses have low inductive bias for temporal dynamics\par}
-  \vspace{0.15cm}
+\begin{frame}{Shuffling the errors in time leaves the loss unchanged}
   \centering
   \includegraphics{figures/generated/motivation_2_optimisation_view_errors.pdf}\par
   \vfill
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{Optimisation view}
-  \vspace*{0pt}% (a {...} group right after the title would be read as a subtitle)
-  {\fontsize{9.5}{11.5}\selectfont\bfseries\color{UniBlue} Shuffling the errors in time leaves the loss unchanged\par}
-  \vspace{0.15cm}
+\begin{frame}{Point-wise losses have low inductive bias for temporal dynamics}
   \centering
   \includegraphics{figures/generated/motivation_2_optimisation_view_forecasts.pdf}\par
   \vfill
 \end{frame}
+
+% -------------------------------------------------------------------- opening questions, again: question 4
+% Transition from the two arguments (system view, optimisation view: it *can* happen) to the evidence (t-SNE of a
+% trained model: it *does* happen).
+{\UFRdarkslide
+\begin{frame}<4>
+  \hookquestions
+\end{frame}
+}
 
 % -------------------------------------------------------------------- t-SNE slides (paper Fig. 1 and Fig. 7)
 % Panels: the paper's t-SNE images at 100 % training, with their own colour bar (time step), cut from the images
@@ -328,7 +331,7 @@
   \bignumberline{1}{\textbf{Latent Chaos exists} 
   % Accurate forecasters learn latent representations that are temporally disordered.
   }
-  \bignumberline{2}{\textbf{Latent Time Series Forecasting (Latent TSF) fixes it} 
+  \bignumberline{2}{\textbf{Latent Time Series Forecasting (LatentTSF) fixes it} 
   % Forecast in the latent space of a frozen, pre-trained AutoEncoder; works with any backbone.
   }
   \bignumberline{3}{\textbf{Experiments confirm the gains} 

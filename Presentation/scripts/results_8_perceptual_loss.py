@@ -28,7 +28,7 @@ def main() -> None:
         ax.set_xticks(WEIGHTS)
         ax.yaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
     axes[0].set_ylabel("MAE")
-    axes[1].set_xlabel("weight of $\\mathcal{L}_{Perc}$ (0 = off, the default)")
+    axes[1].set_xlabel("weight of $\\mathcal{L}_{Perc}^{\\ast}$ (0 = off, the default)")
     fig.tight_layout(w_pad=1.0)
     legend_above(fig, *axes[0].get_legend_handles_labels(), handlelength=2.2)
     save(fig)
