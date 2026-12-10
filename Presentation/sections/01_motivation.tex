@@ -160,7 +160,7 @@
   {\fontsize{17}{19}\selectfont\bfseries\color{UniBlue} #5\par}}
 
 % --------------------------------------------------------------------
-\begin{frame}{t-SNE plots}
+\begin{frame}{Paper's Evidence: t-SNE plots}
   \centering
   \begin{columns}[c,onlytextwidth]
     \column{0.42\textwidth}\centering
@@ -231,30 +231,8 @@
   % {\fontsize{6.5}{8}\selectfont Fig.~1 of \citet{yang2026latenttsf}: t-SNE \citep{vandermaaten2008tsne} of the raw Electricity data and of iTransformer \citep{liu2024itransformer} embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
 \end{frame}
 
-% --------------------------------------------------------------------
-% Frequency spectra of the same three signals (paper Fig. 1, bottom row, 100 % training). Panels cut from the
-% images embedded on p. 2 of the paper (scripts/paper_extract/crop_spectrum_panels.py): y-axis labels of each
-% strip + its 100 % panel; the raw-data spectrum whole. The three panels have different y-scales.
-\begin{frame}{Fourier Analysis: Electricity}
-  \centering
-  \begin{columns}[T,onlytextwidth]
-    \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.1cm}
-      \nomaebox\par\vspace{0.12cm}
-      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_raw_hr.png}
-    \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.1cm}
-      \maebox{0.375}\par\vspace{0.12cm}
-      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_standard_hr.png}
-    \column{0.32\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.1cm}
-      \maebox{0.299}\par\vspace{0.12cm}
-      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_latenttsf_hr.png}
-  \end{columns}
-  \vspace{0.2cm}
-  {\fontsize{7.5}{9.5}\selectfont amplitude over frequency (cycles per step)\par}
-  \vspace{0.1cm}
-\end{frame}
+% Fourier Analysis: Electricity: moved to the backup (appendix.tex, label bk-fourier).
+
 
 
 

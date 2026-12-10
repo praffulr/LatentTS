@@ -35,9 +35,9 @@ make                                 # pdflatex + bibtex via latexmk
 open LatentTSF_slides.pdf            # Linux: xdg-open LatentTSF_slides.pdf
 ```
 
-Expected result: **77 pages**, main talk numbered `1/41` … `41/41`, backup slides
-`A1` … `A23`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing). The trimmed
-version (`make nobackup`) has **54 pages**: the same main talk, ending at "Questions?".
+Expected result: **79 pages**, main talk numbered `1/40` … `40/40`, backup slides
+`A1` … `A26`, no LaTeX errors (`grep -n '^!' build/main.log` prints nothing). The trimmed
+version (`make nobackup`) has **53 pages**: the same main talk, ending at "Questions?".
 Built and checked with TeX Live 2026 (pdfTeX 1.40.29, latexmk 4.88). Older TeX Live
 versions should give the same slides; the only version-specific code is the natbib/hyperref
 work-around in `main.tex`, which is harmless on older releases. The PDF is never byte-identical

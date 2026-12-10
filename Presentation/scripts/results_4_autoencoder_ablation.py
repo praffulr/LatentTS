@@ -26,7 +26,7 @@ SETTINGS = [f"{b}\n{ds_label(d)}" for b, d in
 SERIES = [  # (MSE per setting, colour, legend label), left to right
     ([.268, .485, .201, .428], OBS, "no AE"),
     ([.194, .441, .182, .411], LATENT, "frozen pre-trained AE"),
-    ([.297, .660, .265, .624], THIRD, "fine-tuned AE$^{\\ast\\ast}$ + $\\mathcal{L}_{Perc}^{\\ast}$"),
+    ([.297, .660, .265, .624], THIRD, "fine-tuned Enc/Dec$^{\\ast\\ast}$ + $\\mathcal{L}_{Perc}^{\\ast}$"),
 ]
 
 

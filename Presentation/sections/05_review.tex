@@ -90,7 +90,7 @@
       \begin{cbullets}
         \item No plotting code, no hyperparameter (Perplexity) information
         \item Latent Chaos not quantified
-        \item Layer not stated (``decoder-pre embeddings'')
+        \item Last layer (``decoder-pre embeddings'')
         % colour bars of Fig. 1 (Electricity, iTransformer): raw 4,000 / standard 20,000 / LatentTSF 4,000;
         % Fig. 7 (ETTh1): 4,000 / 1,500 / 4,000. t-SNE spread depends on the number of points.
         \item Time steps differ: 20,000 (standard) vs.\ 4,000 (\latenttsf)
@@ -117,9 +117,10 @@
 %   pre-training budget (Tab. 13): ETTh1, ETTh2, Electricity; DLinear | latent structure (Tab. 3/11): ETTh1, Electricity; backbone not stated
 %   robustness (Tab. 14): ETTh1; DLinear, PatchTST | latent dimension (Tab. 15): Traffic; PatchTST
 %   Latent Chaos (Fig. 1, 5-8): Electricity, ETTh1; iTransformer, TimeBase = 4 of the 36 settings
-% Two slides, heat plots from scripts/review_4_experiment_coverage.py, rows in the order the experiments are presented
-% (Latent Chaos first, outlined; then the results section; then the two slides now in the backup; then the
-% pre-training budget, which is not on a slide). Latent structure and latent dimension are left out.
+% Two slides, heat plots from scripts/review_4_experiment_coverage.py. Rows: the experiments of the results section
+% in slide order (main results, loss-space ablation, perceptual loss, structured dynamics, frozen AutoEncoder, input
+% corruption), then Latent Chaos last, outlined. Structured dynamics (Tab. 3) uses no backbone (AutoEncoder states):
+% one bar over the whole row, coloured "2 datasets". Not shown: pre-training budget (Tab. 13), latent dim. (Tab. 15).
 % First slide: cell = number of backbones run on that dataset; second: number of datasets that backbone was run on.
 % Said orally: only the main results use all 6 x 6; each ablation 1-5 datasets, mostly one backbone, so does it
 % generalise?; Latent Chaos: Electricity and ETTh1 x iTransformer and TimeBase = 4 of 36 settings.

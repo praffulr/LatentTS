@@ -34,7 +34,9 @@
   \bignumline{\textbf{TSMixer} (MLP): MLPs mixing time and channels}
   \bignumline{\textbf{TimeFilter} (graph): filters dependencies between patches}
   \vfill
-  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 3 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\},\; $\boldsymbol{T = 720}$\par}
+  % same two-line form as "Evaluation Setup: TSF Backbones" (04_results.tex); our runs use lookback 720 (sl720 in the log)
+  {\fontsize{12}{15}\selectfont\bfseries 6 benchmarks $\times$ 3 TSF backbones $\times$ \{Original, w/ \latenttsf\unskip\}\par
+    $\boldsymbol{L = 720}$,\; $\boldsymbol{T = 720}$\par}
   \vspace{0.3cm}
   % \source{SegRNN \citep{lin2023segrnn}; TSMixer \citep{chen2023tsmixer}; TimeFilter \citep{hu2025timefilter}.}  (dropped from the slide)
 \end{frame}

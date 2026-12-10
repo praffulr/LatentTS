@@ -19,9 +19,12 @@
       \bkitem{bk-lossw}{Loss-weight sensitivity (paper Fig.~3 and 4)}
       \bkitem{bk-horizon}{Per-horizon results on Electricity (MSE)}
       \bkitem{bk-latdim}{Latent dimension sweep (Tab.~15)}
+      \bkitem{bk-erank}{Effective rank: calculation and why it is needed}
+      \bkitem{bk-ckattc}{CKA and TTC: how they are computed}
     \column{0.48\textwidth}
       \bkgroup{From the main talk}
       \bkitem{bk-sysview-etth1}{System view (3 slides); t-SNE on ETTh1 (1)}
+      \bkitem{bk-fourier}{Fourier analysis: Electricity}
       \bkitem{bk-predalign}{Prediction $\times$ alignment; latent dimension (2)}
       \bkitem{bk-concern2}{Concerns 2 and 3: negatives, point bottleneck (2)}
       \bkitem{bk-foundation}{Add-on: foundation models (1); VAE (2)}
@@ -99,6 +102,32 @@
   \vspace{0.1cm}
   % \raggedright
   % {\fontsize{6.5}{8}\selectfont Fig.~7 of \citet{yang2026latenttsf}: t-SNE of the raw ETTh1 data and of iTransformer embeddings at 100\,\% training; panels cropped and relabelled by us.\par}
+\end{frame}
+
+% --------------------------------------------------------------------
+% Frequency spectra of the same three signals (paper Fig. 1, bottom row, 100 % training). Panels cut from the
+% images embedded on p. 2 of the paper (scripts/paper_extract/crop_spectrum_panels.py): y-axis labels of each
+% strip + its 100 % panel; the raw-data spectrum whole. The three panels have different y-scales.
+% Moved to the backup (was slide 11 of the Motivation section); macros \maebox, \nomaebox from 01_motivation.tex.
+\begin{frame}[label=bk-fourier]{Fourier Analysis: Electricity}
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries Raw data (Electricity)\par}\vspace{0.1cm}
+      \nomaebox\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_raw_hr.png}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.1cm}
+      \maebox{0.375}\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_standard_hr.png}
+    \column{0.32\textwidth}\centering
+      {\fontsize{9}{11}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.1cm}
+      \maebox{0.299}\par\vspace{0.12cm}
+      \includegraphics[height=3.0cm]{figures/paper/fig1_spec_latenttsf_hr.png}
+  \end{columns}
+  \vspace{0.2cm}
+  {\fontsize{7.5}{9.5}\selectfont amplitude over frequency (cycles per step)\par}
+  \vspace{0.1cm}
 \end{frame}
 
 % -------------------------------------------------------------------- Fig. 4
@@ -567,6 +596,71 @@
       \cardtext{\con{Same baseline, two values.} The observation-space baseline does not depend on $D$, yet it is reported as 0.982 and 1.297. The headline Tab.~1 result for this pair is 0.719, not 0.786.}
   \end{columns}
   \vfill
+\end{frame}
+
+% Effective rank: how it is computed and the two places the paper relies on it (metric in Tab. 3 / 11 and the
+% no-collapse argument for L_Align, Eq. 32, "effective rank greater than one ... verified empirically in App. G").
+% The paper gives no formula ("Effective Rank of the latent covariance spectrum"); the standard definition is
+% Roy & Vetterli (2007), there on the singular values of a matrix; on the covariance its eigenvalues play that role.
+\begin{frame}[label=bk-erank]{Effective rank: how it is computed, why it is needed}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{5.9cm}
+        \cardhead{Calculation}
+        {\fontsize{8}{11.5}\selectfont
+        1.\ Latent states $z_t \in \mathbb{R}^D$ of all time steps\\
+        \hspace*{0.3cm}$\rightarrow$ covariance $\Sigma \in \mathbb{R}^{D\times D}$\\[0.08cm]
+        2.\ Eigenvalues $\lambda_1 \ge \dots \ge \lambda_D \ge 0$, normalised: $\;p_i = \lambda_i \,/\, \textstyle\sum_j \lambda_j$\\[0.08cm]
+        3.\ Entropy of that distribution, exponentiated:\\[0.1cm]
+        \hspace*{0.3cm}$\operatorname{erank}(\Sigma) = \exp\!\big(-\textstyle\sum_{i} p_i \log p_i\big)$\\[0.05cm]
+        \hspace*{0.3cm}$1 \le \operatorname{erank} \le D$\par}
+        \vspace{0.15cm}
+        \cardtext{All variance in one direction: $\operatorname{erank} = 1$; spread evenly over $k$ directions: $\operatorname{erank} = k$. Unlike the ordinary rank, small (noise) eigenvalues count only a little.}
+      \end{infobox}
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{5.9cm}
+        \cardhead{Why the paper needs it}
+        \cardtext{\textbf{Metric for the latent space.} How many directions the states actually use. Observations $\rightarrow$ latents: ETTh1 2.86 $\rightarrow$ 3.36, Electricity 7.89 $\rightarrow$ 34.90 ($4.4\times$). Read as: the states are not a relabelled copy of the observations.}
+        \vspace{0.1cm}
+        \cardtext{\textbf{No collapse of $\Lalign$.} A constant prediction $\hat z_t \equiv c$ reaches the optimum $\Lalign = -1$ only if every encoder state lies on one ray, i.e.\ $\operatorname{erank} = 1$. The frozen AutoEncoder has $\operatorname{erank} > 1$, so a constant cannot be optimal.}
+        \vspace{0.1cm}
+        \cardtext{\con{Not defined in the paper:} no formula, and not which states or which split; observations ($C$ dims) and latents ($D$ dims) differ in size.}
+      \end{infobox}
+  \end{columns}
+  \vfill
+  \source{Effective rank: \citet{roy2007effrank}.}
+\end{frame}
+
+% CKA and TTC, the other two metrics of Tab. 3 / 11. The paper gives neither formula: CKA is named only
+% ("Centered Kernel Alignment between observation and latent representations"; kernel not stated, no citation),
+% TTC only in words ("cosine similarity between consecutive states"). Shown: linear CKA (Kornblith et al., 2019)
+% and the literal reading of the TTC sentence.
+\begin{frame}[label=bk-ckattc]{CKA and TTC: how they are computed}
+  \begin{columns}[T,onlytextwidth]
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{5.9cm}
+        \cardhead{CKA: similarity of two representations}
+        {\fontsize{8}{11.5}\selectfont
+        Rows $=$ the same $n$ time steps, columns centred:\\[0.05cm]
+        \hspace*{0.3cm}observations $X \in \mathbb{R}^{n\times C}$, latents $Z \in \mathbb{R}^{n\times D}$\\[0.1cm]
+        \hspace*{0.3cm}$\operatorname{CKA}(X,Z) = \dfrac{\lVert Z^\top X \rVert_F^2}{\lVert X^\top X \rVert_F \, \lVert Z^\top Z \rVert_F}\;\in [0,1]$\par}
+        \vspace{0.15cm}
+        \cardtext{1: $Z$ is $X$ up to rotation and scale (a relabelled copy). Values: 0.015 (ETTh1), 0.023 (Electricity).}
+        \cardtext{\con{Caveat:} linear CKA measures linear similarity only. The decoder recovers $x_t$ from $z_t$, so the information is all there; low CKA means ``reshaped'', not ``new''.}
+      \end{infobox}
+    \column{7.2cm}
+      \begin{infobox}{7.2cm}{5.9cm}
+        \cardhead{TTC: smoothness of the trajectory}
+        {\fontsize{8}{11.5}\selectfont
+        Mean cosine of consecutive states, $t = 1, \dots, n$:\\[0.1cm]
+        \hspace*{0.3cm}$\operatorname{TTC}(Z) = \dfrac{1}{n-1} \displaystyle\sum_{t=1}^{n-1} \dfrac{z_t^\top z_{t+1}}{\lVert z_t \rVert \, \lVert z_{t+1} \rVert}\;\in [-1,1]$\par}
+        \vspace{0.15cm}
+        \cardtext{Same formula on the observations ($x_t$ instead of $z_t$). 1: consecutive states point the same way. Values: 0.913 $\rightarrow$ 0.983 (ETTh1), 0.894 $\rightarrow$ 0.967 (Electricity).}
+        \cardtext{\con{Caveat:} without centring, a large common offset alone pushes the cosine towards 1; hourly data is smooth anyway.}
+      \end{infobox}
+  \end{columns}
+  \vfill
+  \source{CKA: \citet{kornblith2019cka}. TTC: the paper's own metric, defined only in words; neither formula is given in the paper.}
 \end{frame}
 
 % ===================================================================== review
