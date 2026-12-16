@@ -2,10 +2,12 @@
 % Recap (Omar: close clearly -> takeaways, then "happy to take questions").
 % Update point 4 once the add-on results are in.
 \UFRsectionframe{Takeaways}% separator (this part has no \section)
-\begin{frame}{Four things to remember}
-  \vspace{0.15cm}
-  \numline{1}{Low forecasting error does not guarantee a temporally coherent representation; ``latent chaos'' is a useful diagnostic.}
-  \numline{2}{\latenttsf forecasts the states of a frozen, pre-trained AutoEncoder with a prediction + alignment loss, and plugs into any backbone.}
-  \numline{3}{The reported gains are consistent but largest where baselines look under-tuned; seeds, tuned baselines and an encoder control are missing.}
-  \numline{4}{Our add-on tests whether latent chaos generalises, and whether probabilistic (VAE) or temporal (VRNN) states make the alignment loss unnecessary.}
+% Same list style as "Three claims" (\bignumberline, 01_motivation.tex): numbered, one statement per line, 13 pt.
+\begin{frame}{Three things to remember}
+  \vspace{0.5cm}
+  \bignumberline{1}{Low forecasting error $\nRightarrow$ temporally coherent representation}
+  \bignumberline{2}{A frozen, pre-trained AutoEncoder helps, with both losses:\\[0.15cm]
+    $\Lpred = \lVert \ZY - \ZYh \rVert_F^2$\quad and\quad $\Lalign = 1 - \cos(\ZY, \ZYh)$}
+  \bignumberline{3}{Latent Chaos requires further experimentation}
+  \vfill
 \end{frame}

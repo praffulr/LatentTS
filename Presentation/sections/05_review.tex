@@ -44,7 +44,7 @@
 % \end{frame}
 
 % ==================================================================== conceptual concerns
-% Order follows the talk: the evidence for latent chaos, then the method (loss, processing, training).
+% Order: Concern 1 = evidence of Latent Chaos, Concern 2 = experiments on subsets of data only.
 \newcommand{\revtext}{\fontsize{10}{13}\selectfont}
 \newcommand{\rstatk}[2]{{\fontsize{19}{21}\selectfont\bfseries #1\par}\vspace{0.08cm}{\fontsize{9.5}{12}\selectfont #2\par}}% black big number
 % numbered review point: big blue number, bold heading, one plain line; tops aligned
@@ -55,7 +55,7 @@
     {\fontsize{11.5}{14}\selectfont\bfseries #2\par}\vspace{0.06cm}{\revtext #3\par}\end{minipage}\par\vspace{0.5cm}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}% ragged table cells: no stretched word gaps
 
-% -------------------------------------------------------------------- Concern 1
+% -------------------------------------------------------------------- Concern 1 (main talk)
 % Everything about the t-SNE evidence for Latent Chaos (paper Fig. 1, 5-8). Image: the standard iTransformer
 % panel of Fig. 1 (same crop as on the motivation slides). "Probably" in the 5th point: our reading of the
 % released code (iTransformer keeps one 512-d token per variable; in LatentTSF the input of the frozen decoder,
@@ -65,22 +65,78 @@
 \newenvironment{cbullets}{\begin{itemize}\setlength{\itemsep}{0.45cm}\fontsize{12.5}{15.5}\selectfont}{\end{itemize}}
 % statement (black) and our comment beside it (blue, italic)
 \newcommand{\creply}[1]{\enspace{\color{UniBlue}\itshape$\rightarrow$ #1}}
-\begin{frame}{Concern 1: Latent Chaos rests on t-SNE plots we cannot check}
+% Slide 1 of 2: only the two Electricity t-SNE panels of Fig. 1 (standard vs. LatentTSF), no text.
+% DROPPED from the talk (<0>: not typeset, not counted); remove <0> to show it again.
+\begin{frame}<0>{Concern 1: Evidence of Latent Chaos}
+  \vfill
+  \centering
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{12}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
+      \tsnescale{4.2cm}{figures/paper/fig1_tsne_standard_scale.png}
+    \column{0.5\textwidth}\centering
+      {\fontsize{10}{12}\selectfont\bfseries iTransformer + \latenttsf, Electricity\par}\vspace{0.15cm}
+      \tsnescale{4.2cm}{figures/paper/fig1_tsne_latenttsf_scale.png}
+  \end{columns}
+  \vspace{0.5cm}
+  {\fontsize{24}{28}\selectfont\bfseries\color{UniBlue} Trust me Bro!\par}
+  \vfill
+\end{frame}
+
+% Slide 2 of 2: the points on the left, the same two panels stacked on the right (standard on top, LatentTSF below)
+\begin{frame}{Concern 1: Evidence of Latent Chaos}
   \begin{columns}[c,onlytextwidth]
-    \column{0.34\textwidth}\centering
-      {\fontsize{9}{11}\selectfont\bfseries iTransformer (standard), Electricity\par}\vspace{0.15cm}
-      \tsnescale{3.7cm}{figures/paper/fig1_tsne_standard_scale.png}
     \column{0.63\textwidth}
       \begin{cbullets}
-        \item No plotting code, no perplexity information
-        \item Layer not stated (``decoder-pre embeddings'')
-        \item Limited variance in the datasets: only Electricity and ETTh1
+        \item No plotting code, no hyperparameter (Perplexity) information
+        \item Latent Chaos not quantified
+        \item Last layer (``decoder-pre embeddings'')
+        % colour bars of Fig. 1 (Electricity, iTransformer): raw 4,000 / standard 20,000 / LatentTSF 4,000;
+        % Fig. 7 (ETTh1): 4,000 / 1,500 / 4,000. t-SNE spread depends on the number of points.
+        \item Time steps differ: 20,000 (standard) vs.\ 4,000 (\latenttsf)
+        \item Only 3/36 combinations
       \end{cbullets}
       % Dropped from the slide (say if asked): probably a hidden layer (standard) vs. the loss target Z_Y hat
       % (LatentTSF); t-SNE axes and global layout carry no meaning; distances compared across spaces,
       % "normalised" undefined; ETTh1 colour bars end near 1,900 vs. 5,700 time steps; 4 of 36 settings,
       % no link to the error; iTransformer has one token per variable, so what is a point?
+    \column{0.34\textwidth}\centering
+      {\fontsize{8.5}{10}\selectfont\bfseries iTransformer (standard)\par}\vspace{0.08cm}
+      \tsnescale{2.75cm}{figures/paper/fig1_tsne_standard_scale.png}\par\vspace{0.2cm}
+      {\fontsize{8.5}{10}\selectfont\bfseries iTransformer + \latenttsf\par}\vspace{0.08cm}
+      \tsnescale{2.75cm}{figures/paper/fig1_tsne_latenttsf_scale.png}
   \end{columns}
+  \vfill
+\end{frame}
+
+
+% -------------------------------------------------------------------- Concern 2 (main talk)
+% Which datasets / backbones each experiment covers (from notes/paper_results_full.md):
+%   main results (Tab. 1/7): 6 x 6 | loss weights + pred x align (Fig. 3, 4): ETTh1, ETTm1, Electricity; iTransformer, CMoS, DLinear
+%   frozen AE (Tab. 2, 8-10): ETTh1, Electricity; iTransformer, DLinear | loss-space ablation (Tab. 12): 5 datasets (no Traffic); DLinear
+%   pre-training budget (Tab. 13): ETTh1, ETTh2, Electricity; DLinear | latent structure (Tab. 3/11): ETTh1, Electricity; backbone not stated
+%   robustness (Tab. 14): ETTh1; DLinear, PatchTST | latent dimension (Tab. 15): Traffic; PatchTST
+%   Latent Chaos (Fig. 1, 5-8): Electricity, ETTh1; iTransformer, TimeBase = 4 of the 36 settings
+% Two slides, heat plots from scripts/review_4_experiment_coverage.py. Rows: the experiments of the results section
+% in slide order (main results, loss-space ablation, perceptual loss, structured dynamics, frozen AutoEncoder, input
+% corruption), then Latent Chaos last, outlined. Structured dynamics (Tab. 3) uses no backbone (AutoEncoder states):
+% one bar over the whole row, coloured "2 datasets". Not shown: pre-training budget (Tab. 13), latent dim. (Tab. 15).
+% First slide: cell = number of backbones run on that dataset; second: number of datasets that backbone was run on.
+% Said orally: only the main results use all 6 x 6; each ablation 1-5 datasets, mostly one backbone, so does it
+% generalise?; Latent Chaos: Electricity and ETTh1 x iTransformer and TimeBase = 4 of 36 settings.
+% DROPPED from the talk (<0>: not typeset, not counted); remove <0> to show it again. Only the backbone version is shown.
+\begin{frame}<0>{Concern 2: Experiments only on limited combinations}
+  \vfill
+  \centering
+  \includegraphics{figures/generated/review_4_experiment_coverage_datasets.pdf}\par
+  \vfill
+\end{frame}
+
+% -------------------------------------------------------------------- Concern 2, backbones
+\begin{frame}{Concern 2: Experiments only on limited combinations}
+  \vfill
+  \centering
+  \includegraphics{figures/generated/review_4_experiment_coverage_backbones.pdf}\par
   \vfill
 \end{frame}
 

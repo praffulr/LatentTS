@@ -194,12 +194,21 @@
       {\fontsize{15}{18}\selectfont\insertauthor};
   \end{tikzpicture}}
 
-\newcommand{\bluefinalframe}[1]{%
+% \bluefinalframe[optional image]{title}. With an image, the title moves up (2.4 cm from the top instead of 3.15 cm)
+% and the image sits below it on the left, in a white frame, clear of the wordmark (top left) and the seal (right).
+\newcommand{\bluefinalframe}[2][]{%
   \begin{frame}[plain,noframenumbering]
     \UFRbluebackdrop
     \begin{tikzpicture}[remember picture,overlay]
-      \node[anchor=west,inner sep=0,text=white,font=\fontsize{20}{24}\selectfont\bfseries]
-        at ($(current page.north west)+(0.58cm,-3.15cm)$) {#1};
+      \if\relax\detokenize{#1}\relax
+        \node[anchor=west,inner sep=0,text=white,font=\fontsize{20}{24}\selectfont\bfseries]
+          at ($(current page.north west)+(0.58cm,-3.15cm)$) {#2};
+      \else
+        \node[anchor=west,inner sep=0,text=white,font=\fontsize{20}{24}\selectfont\bfseries]
+          at ($(current page.north west)+(0.58cm,-2.4cm)$) {#2};
+        \node[anchor=north west,fill=white,inner sep=0.08cm] at ($(current page.north west)+(0.58cm,-3.0cm)$)
+          {\includegraphics[height=5.4cm]{#1}};
+      \fi
     \end{tikzpicture}
   \end{frame}}
 

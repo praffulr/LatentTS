@@ -4,20 +4,42 @@
 % two LatentTSF losses connect to it.
 \section{Theoretical Analysis}
 
+% --------------------------------------------------------------------
+% Vertical: goal 1 + goal 2 -> the Information Bottleneck principle (the previous three-point version follows).
+\begin{frame}{A good representation is compressed, yet predictive}
+  \vfill
+  \centering
+  \begin{tikzpicture}[
+      goal/.style={draw=UniBlue,fill=BoxFill,line width=0.8pt,rounded corners=1.5mm,minimum width=11.2cm,
+                   minimum height=1.05cm,align=center,font=\fontsize{13}{16}\selectfont},
+      ib/.style={fill=UniBlue,rounded corners=1.5mm,minimum width=11.2cm,minimum height=1.15cm,align=center,
+                 text=white,font=\fontsize{15}{18}\selectfont\bfseries}]
+    \node[goal] (a) at (0,0) {Maintain only the relevant aspects of the input};
+    \node[font=\fontsize{20}{20}\selectfont\bfseries,text=UniBlue] (plus) at (0,-1.05) {+};
+    \node[goal] (b) at (0,-2.1) {Encoding that is maximally informative about the target};
+    \draw[-{Stealth[length=3mm]},line width=1.5pt,UniBlue] (b.south) -- ++(0,-0.85);
+    \node[ib] (c) at (0,-4.0) {Information Bottleneck Principle};
+  \end{tikzpicture}\par
+  \vfill
+\end{frame}
+
 % -------------------------------------------------------------------- information bottleneck picture
 % Image source: Google Images thumbnail (738 x 414 px), retrieved 08.12.2026 from
 %   https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQw1xayDYqCxJK6KPHa48424ru22-l1gQosMN7GoJPOxA&s=10
 % The page that originally published the image is not identified; replace the source line once it is.
-% Saved as figures/web/information_bottleneck.jpg (unchanged).
-\begin{frame}{A good representation is compressed, yet predictive}
+% Saved as figures/web/information_bottleneck.jpg; the slide uses information_bottleneck_notitle.jpg
+% (title text cut off by scripts/paper_extract/crop_ib_image.py; the slide title carries it).
+% HIDDEN (<0>: not typeset, not counted); remove <0> to show it again.
+\begin{frame}<0>{The Information Bottleneck}
   \vfill
-  \fig[6.2cm]{figures/web/information_bottleneck.jpg}
+  \fig[6.2cm]{figures/web/information_bottleneck_notitle.jpg}
   \vfill
   \source{Image: Google Images; original source not identified.}
 \end{frame}
 
 % --------------------------------------------------------------------
-\begin{frame}{A good representation is compressed, yet predictive}
+% Previous version (three points). HIDDEN (<0>: not typeset, not counted); remove <0> to show it again.
+\begin{frame}<0>{A good representation is compressed, yet predictive}
   \vfill
   \point{1}{We require an encoding that only maintains the relevant aspects of the input.}
   \point{2}{At the same time, the encoding should be maximally informative about the target.}
@@ -95,27 +117,34 @@
 \newcommand{\connectrow}[2]{%
   \par\vspace*{0.45cm}{\centering
   \begin{tikzpicture}
-    \node[anchor=east, align=right, inner sep=0pt, font=\fontsize{13}{17}\selectfont] at (0,0) {#1};
-    \draw[->, >={Stealth[length=3mm]}, line width=1.3pt, color=UniBlue] (0.35,0) -- (1.55,0);
-    \node[anchor=west, align=left, inner sep=0pt, font=\fontsize{13}{17}\selectfont] at (1.9,0) {#2};
+    \node[anchor=east, align=right, inner sep=0pt, font=\fontsize{11.5}{15}\selectfont] at (0,0) {#1};
+    \draw[->, >={Stealth[length=2.6mm]}, line width=1.2pt, color=UniBlue] (0.25,0) -- (1.15,0);
+    \node[anchor=west, align=left, inner sep=0pt, font=\fontsize{11.5}{15}\selectfont] at (1.4,0) {#2};
   \end{tikzpicture}\par}}
 
 % --------------------------------------------------------------------
+% Right: Stage 2 of the paper's Fig. 2 (scripts/paper_extract/crop_fig2_stage2.py), as on the Method slides.
 \begin{frame}{How it connects to the paper: $\Lpred$}
-  \vfill
-  \bigmath{\Lpred = \lVert \ZY - \ZYh \rVert_F^2}
-  \vspace{0.5cm}
-  \connectrow{$\Lpred$ is based on $I(\ZY;\ZYh)$}{$\ZYh$ is the encoding\\$\ZY$ is the ``input''}
-  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{9.7cm}
+      \bigmath{\Lpred = \lVert \ZY - \ZYh \rVert_F^2}
+      \vspace{0.5cm}
+      \connectrow{$\Lpred$ is based on $I(\ZY;\ZYh)$}{$\ZYh$ is the encoding\\$\ZY$ is the ``input''}
+    \column{4.6cm}\centering
+      \includegraphics[width=4.6cm]{figures/paper/fig2_stage2.png}
+  \end{columns}
 \end{frame}
 
 % --------------------------------------------------------------------
 \begin{frame}{How it connects to the paper: $\Lalign$}
-  \vfill
-  \bigmath{\Lalign = 1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}
-  \vspace{0.5cm}
-  \connectrow{$\Lalign$ is based on $I(Y;\ZYh)$}{$\ZYh$ is the encoding\\$Y$ is the target}
-  \vfill
+  \begin{columns}[c,onlytextwidth]
+    \column{9.7cm}
+      \bigmath{\Lalign = 1 - \frac{\langle \ZY, \ZYh\rangle_F}{\lVert \ZY\rVert_F\,\lVert \ZYh\rVert_F}}
+      \vspace{0.5cm}
+      \connectrow{$\Lalign$ is based on $I(Y;\ZYh)$}{$\ZYh$ is the encoding\\$Y$ is the target}
+    \column{4.6cm}\centering
+      \includegraphics[width=4.6cm]{figures/paper/fig2_stage2.png}
+  \end{columns}
 \end{frame}
 
 % --------------------------------------------------------------------
