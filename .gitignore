@@ -20,9 +20,9 @@ Source/
 Presentation/build/
 Report/build/
 Presentation/LatentTSF_slides.pdf
-Presentation/main.pdf
+# Presentation/main.pdf
 Report/LatentTSF_addon_report.pdf
-Report/report.pdf
+# Report/report.pdf
 # Local snapshot copy of the slide folder, not a source
 Presentation_generated/
 # macOS-only page-crop helper (Swift source + arm64 binary), not used by any build
