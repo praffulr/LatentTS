@@ -55,6 +55,13 @@ Experiments/third_party/
 Experiments/data/
 Experiments/results/
 Experiments/runs/
+Experiments/addon_dilated_ae/
+Experiments/ADDON_PLAN.md
+Experiments/addon_vae_exp1/
+Experiments/addon_vae_exp2/
+# Experiments/analysis
+Experiments/DATASETS.md
+Experiments/README.md
 wandb/
 *.pth
 *.ckpt
