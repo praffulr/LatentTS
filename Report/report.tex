@@ -20,6 +20,8 @@
 % hyperref 2026 swallows natbib separators otherwise (see Presentation/main.tex)
 \makeatletter\AtBeginDocument{\def\hyper@natlinkbreak#1#2{#1}}\makeatother
 \usepackage{enumitem,needspace}
+\usepackage{caption}
+\captionsetup[table]{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,skip=2pt}
 \setlist{nosep,leftmargin=1.2em}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2pt}
@@ -42,6 +44,7 @@
   {\small Seminar on Foundation Models for Structured Data, University of Freiburg, WS 2026/27
     \textperiodcentered{} Supervisor: Omar Swelam}\par
   \vspace{2pt}
+  {\small GitHub Repository: \url{https://github.com/praffulr/LatentTS}}\par
   {\small Code: branch \texttt{addon\_benchmarks}, commit \texttt{d205e92},
     folder \texttt{Experiments/addon\_benchmarks}}
 \end{center}
@@ -51,7 +54,7 @@
 % ===================================================================== 1 question
 \sect{Motivation}
 The paper presents \latenttsf{} as backbone-agnostic. Its experiments, however, cover only Transformer backbones (PatchTST, iTransformer, TimeXer)
-and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
+and Linear/MLP backbones (DLinear, CMoS, TimeBase). We ask two questions:
 \begin{enumerate}[label=(\alph*)]
   \item Do the claims of the paper about the gains in the prediction accuracy also transfer to other backbone families?
   \item Do these additional backbones also demonstrate the paper's \emph{Latent Chaos}, i.e.\ temporally disordered embeddings under
@@ -59,10 +62,10 @@ and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
 \end{enumerate}
 
 % ===================================================================== 2 backbones
-\sect{The three additional backbones}
+\sect{Our Three Additional Backbone Experiments}
 \begin{itemize}
   \item \textbf{SegRNN} \citep{lin2023segrnn}, \emph{RNN-based}: A GRU that steps over segments of the series instead
-        of single time steps and decodes all output segments in parallel, channels are processed independently.
+        of single time steps and decodes all output segments in parallel. Channels are processed independently.
   \item \textbf{TSMixer} \citep{chen2023tsmixer}, \emph{all-MLP}: An all-MLP forecaster that alternates time-mixing and feature-mixing layers to capture temporal patterns and cross-variable dependencies.
   \item \textbf{TimeFilter} \citep{hu2025timefilter}, \emph{Graph-based}: A graph-based forecaster that treats patches across all variables as nodes and adaptively filters out irrelevant temporal, cross-variable and spatio-temporal dependencies separately for each patch.
 \end{itemize}
@@ -78,65 +81,63 @@ and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
 % ===================================================================== 3 implementation
 \sect{Implementation}
 \begin{itemize}
-  \item \textbf{Base code:} The official \latenttsf{} repository. Backbones are taken
+  \item \textbf{Base Code}: The official \latenttsf{} repository. Backbones are taken
         unchanged from its model registry. Stage-1 is not retrained: every run loads the paper's pre-trained, frozen
         AutoEncoder for its dataset.
   % (One code change in my_train.py, dropped from the report: the backbone gets its own copy of the arguments, because
   %  TimeFilter reads c_out/enc_in in its forward pass and upstream restores them to the observation values.)
-  \item \textbf{Run grid} (\texttt{run\_train\_all.sh}). 6 datasets $\times$ 3 backbones $\times$ \{Original,
+  \item \textbf{Run Grid} (\texttt{run\_train\_all.sh}): 6 datasets $\times$ 3 backbones $\times$ \{Original,
         \latenttsf\}, 36 runs, one seed each.
-  \item \textbf{Infrastructure.} SLURM GPU cluster using an NVIDIA RTX 2080 GPU.
-  \item \textbf{t-SNE} (\texttt{tsne\_embeddings.py}). Rebuilds each model from its checkpoint and records, with a forward
+  \item \textbf{Infrastructure}: SLURM GPU cluster using an NVIDIA RTX 2080 GPU.
+  \item \textbf{t-SNE} (\texttt{tsne\_embeddings.py}): Rebuilds each model from its checkpoint and records, with a forward
         hook, the ``decoder-pre'' embedding: the input of the backbone's last output layer, one point per input
         window. In \latenttsf{} runs, this layer lies before the frozen decoder. Points are colored by window start.
 
+  \item \textbf{Files Created or Changed for the Add-On} (folder \texttt{Experiments/addon\_benchmarks}, branch \texttt{addon\_benchmarks}):
+
         \vspace{2pt}
-        {\small\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{5pt}
-        \begin{tabular}{@{}l l l@{}}
+        {\centering\captionsetup[table]{justification=centering}
+        \captionof{table}{Files written or changed for the add-on.}
+        \small\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{5pt}
+        \begin{tabular}{@{}l l@{}}
           \toprule
-          \textit{Backbone} & \textit{Embedding used} & \textit{Input of layer} \\
+          \textit{File} & \textit{Content} \\
           \midrule
-          SegRNN       & GRU state of each output segment             & \texttt{predict} \\
-          TSMixer      & output of the last mixing block              & \texttt{projection} \\
-          TimeFilter   & flattened patch embeddings of the last filter layer & \texttt{head} \\
-          iTransformer & variable tokens of the last encoder layer    & \texttt{projection} \\
+          \texttt{my\_train.py}          & training script of the repository; the backbone gets its own copy of the arguments \\
+          \texttt{run\_train\_all.sh}    & runs the training grid with the per-dataset hyperparameters \\
+          \texttt{tsne\_embeddings.py}   & extracts the embeddings from the checkpoints and plots their t-SNE \\
+          \texttt{cuda\_test.py}         & checks that a GPU is visible on the cluster node \\
+          \texttt{slurm-scripts.zip}     & SLURM job scripts for the GPU check, the training grid and the t-SNE \\
+          \texttt{slurm-logs.zip}        & output and error logs of all SLURM jobs \\
+          \texttt{zipper.sh}             & packs the four t-SNE plots of one backbone into a zip archive \\
+          \texttt{<backbone>-tsne.zip}   & t-SNE plots of SegRNN, TSMixer, TimeFilter and iTransformer: raw data, AE latents, \\
+                                         & Original and \latenttsf{} embeddings (Electricity, test split) \\
           \bottomrule
         \end{tabular}\par}
-        \vspace{2pt}
-  \item \textbf{Hyperparameters.} As in the paper, except for the changes listed below.
+        \vspace{7pt}
+  \item \textbf{Hyperparameters}: As in the paper, except for the changes listed below. Please note that the effective batch size remains equal for different backbones in our experiments, by keeping the product between the batch size and the number of gradient accumulation steps (abbreviated to accum.) constant. 
 \end{itemize}
 
-\vspace{3pt}
 % Left: what differs from the paper (Tab. 5, 6) and the t-SNE settings. Right: settings of the three new backbones,
 % which the paper does not use. One value per cell.
 \newcommand{\hpgroup}[2]{\multicolumn{#1}{@{}l}{\textbf{#2}} \\ \midrule}
 \noindent
-\begin{minipage}[t]{0.53\textwidth}
+\begin{minipage}[t]{0.51\textwidth}
+\captionof{table}{Hyperparameters that differ from the paper.}
 {\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{4pt}
 \begin{tabular}[t]{@{}l l c c@{}}
   \toprule
   \hpgroup{4}{Changes from the paper}
   \textit{Parameter} & \textit{Datasets} & \textit{Paper} & \textit{Ours} \\
   Horizon $T$         & all                  & 96--720           & 720 \\
-  Batch size          & Electricity          & 32                & 8 \\
-  Batch size          & Traffic              & 32                & 4 \\
   Learning rate       & Traffic              & $10^{-3}$         & $5{\cdot}10^{-4}$ \\
   Patience            & Electricity, Traffic & 5                 & 10 \\
-  Window stride       & Electricity, Traffic & 60$^\dagger$      & 30 \\
-  \midrule
-  \hpgroup{4}{t-SNE}
-  Data                & \multicolumn{3}{l}{Electricity, test split} \\
-  Windows             & \multicolumn{3}{l}{2271, stride 2} \\
-  Random projection   & \multicolumn{3}{l}{1024 dimensions} \\
-  PCA                 & \multicolumn{3}{l}{50 dimensions} \\
-  Perplexity          & \multicolumn{3}{l}{30} \\
-  Seed                & \multicolumn{3}{l}{42} \\
+  Window stride       & Electricity, Traffic & 60                & 30 \\
   \bottomrule
 \end{tabular}\par}
-\vspace{1pt}
-{\footnotesize $^\dagger$ released training scripts, not stated in the paper.\par}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.42\textwidth}
+\begin{minipage}[t]{0.47\textwidth}
+\captionof{table}{Hyperparameters of the three new backbones.}
 {\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{4pt}
 \begin{tabular}[t]{@{}l l c@{}}
   \toprule
@@ -165,17 +166,18 @@ and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
 
 % ===================================================================== 4 results
 \sect{Results}
-{\centering\footnotesize
-\setlength{\tabcolsep}{2.4pt}
+{\centering\captionsetup[table]{justification=centering}
+\captionof{table}[Results]{Test MSE and MAE of the three new backbones, Original vs.\ \latenttsf{}.}
+\footnotesize\setlength{\tabcolsep}{2.4pt}
 \input{generated/results_table.tex}\par}
 
 
 \vspace{3pt}
 {\centering \latenttsf{} lowers the MSE in \textbf{12 of 18} combinations, compared with \textbf{35 of 36} for the
-paper's six backbones (MSE averaged over its four horizons).\par}
+paper's six backbones.\par}
 
 % ===================================================================== 5 t-SNE
-\sect{t-SNE of the learned embeddings (Electricity)}
+\sect{t-SNE of the Learned Embeddings (Electricity)}
 {\centering
 \setlength{\tabcolsep}{1pt}\renewcommand{\arraystretch}{0.9}
 \begin{tabular}[c]{@{}c@{}}
@@ -194,14 +196,15 @@ paper's six backbones (MSE averaged over its four horizons).\par}
     & \tsne{SegRNN_latenttsf} & \tsne{TSMixer_latenttsf} & \tsne{TimeFilter_latenttsf}
     & \tsne{iTransformer_latenttsf} \\
 \end{tabular}\par}
-\vspace{1pt}
-{\small Colour: time step of the window start. iTransformer, one of the paper's backbones, allows a comparison with its Fig.~1.\par}
+{\captionsetup[figure]{font=small,labelfont=bf,justification=centering,skip=2pt}
+\captionof{figure}{Color: time step of the window start. iTransformer, one of the paper's backbones, allows a comparison with its Fig.~1.}\par}
 
+\vspace{8pt}
 \begin{itemize}
   \item The raw observations form scattered, loosely time-ordered clusters. Every learned embedding is far more
-        ordered: compact clusters, each made of smooth strands along which the colour changes gradually.
-  \item This structure appears \emph{with and without} \latenttsf{}, for all four backbones. The differences
-        between the two rows are small and only qualitative, so for question (b) we do not observe Latent Chaos
+        ordered: compact clusters, each made of smooth strands along which the color changes gradually.
+  \item This structure appears with and without \latenttsf{}, for all four backbones. The differences
+        between the two rows are small and only qualitative, so for our question (b), we do not observe Latent Chaos
         under standard training.
   \item This includes iTransformer, for which the paper's Fig.~1 shows a disordered standard embedding. Our two
         iTransformer models have similar error on the plotted windows (MSE 0.2234 standard, 0.2175 \latenttsf),
@@ -225,7 +228,7 @@ paper's six backbones (MSE averaged over its four horizons).\par}
 %         t-SNE settings, so the comparison with its Fig.~1 is visual only.
 % \end{itemize}
 
-\vspace{2pt}
+\vspace{12pt}
 {\scriptsize
 \bibliographystyle{plainnat}
 \renewcommand{\section}[2]{}
