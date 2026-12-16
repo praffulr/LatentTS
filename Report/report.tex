@@ -44,9 +44,7 @@
   {\small Seminar on Foundation Models for Structured Data, University of Freiburg, WS 2026/27
     \textperiodcentered{} Supervisor: Omar Swelam}\par
   \vspace{2pt}
-  {\small GitHub Repository: \url{https://github.com/praffulr/LatentTS}}\par
-  {\small Code: branch \texttt{addon\_benchmarks}, commit \texttt{d205e92},
-    folder \texttt{Experiments/addon\_benchmarks}}
+  {\small Code: \url{https://github.com/praffulr/LatentTS}, Branch: \texttt{addon\_benchmarks}, Folder: \texttt{Experiments/addon\_benchmarks}}
 \end{center}
 \vspace{-4pt}
 \hrule
@@ -93,7 +91,7 @@ and Linear/MLP backbones (DLinear, CMoS, TimeBase). We ask two questions:
         hook, the ``decoder-pre'' embedding: the input of the backbone's last output layer, one point per input
         window. In \latenttsf{} runs, this layer lies before the frozen decoder. Points are colored by window start.
 
-  \item \textbf{Files Created or Changed for the Add-On} (folder \texttt{Experiments/addon\_benchmarks}, branch \texttt{addon\_benchmarks}):
+  \item \textbf{Files Created or Changed for the Add-On}:
 
         \vspace{2pt}
         {\centering\captionsetup[table]{justification=centering}
@@ -103,11 +101,11 @@ and Linear/MLP backbones (DLinear, CMoS, TimeBase). We ask two questions:
           \toprule
           \textit{File} & \textit{Content} \\
           \midrule
-          \texttt{my\_train.py}          & training script of the repository; the backbone gets its own copy of the arguments \\
+          \texttt{my\_train.py}          & training script of the repository: it should replace the default \texttt{my\_train.py} script of LatentTSF \\
           \texttt{run\_train\_all.sh}    & runs the training grid with the per-dataset hyperparameters \\
-          \texttt{tsne\_embeddings.py}   & extracts the embeddings from the checkpoints and plots their t-SNE \\
+          \texttt{tsne\_embeddings.py}   & extracts the embeddings from the checkpoints and plots their t-SNE visualizations \\
           \texttt{cuda\_test.py}         & checks that a GPU is visible on the cluster node \\
-          \texttt{slurm-scripts.zip}     & SLURM job scripts for the GPU check, the training grid and the t-SNE \\
+          \texttt{slurm-scripts.zip}     & SLURM job scripts for the GPU check, the training grid and the t-SNE visualizations \\
           \texttt{slurm-logs.zip}        & output and error logs of all SLURM jobs \\
           \texttt{zipper.sh}             & packs the four t-SNE plots of one backbone into a zip archive \\
           \texttt{<backbone>-tsne.zip}   & t-SNE plots of SegRNN, TSMixer, TimeFilter and iTransformer: raw data, AE latents, \\
@@ -115,7 +113,7 @@ and Linear/MLP backbones (DLinear, CMoS, TimeBase). We ask two questions:
           \bottomrule
         \end{tabular}\par}
         \vspace{7pt}
-  \item \textbf{Hyperparameters}: As in the paper, except for the changes listed below. Please note that the effective batch size remains equal for different backbones in our experiments, by keeping the product between the batch size and the number of gradient accumulation steps (abbreviated to accum.) constant. 
+  \item \textbf{Hyperparameters}: As in the paper, except for the changes listed below. Please note that the effective batch size remains equal for different backbones in our experiments, by keeping the product between the batch size and the number of gradient accumulation steps constant. Hence, it is not listed as a change. 
 \end{itemize}
 
 % Left: what differs from the paper (Tab. 5, 6) and the t-SNE settings. Right: settings of the three new backbones,
