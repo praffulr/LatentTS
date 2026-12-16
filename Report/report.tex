@@ -102,7 +102,7 @@ and Linear/MLP backbones (DLinear, CMoS, TimeBase). We ask two questions:
           \textit{File} & \textit{Content} \\
           \midrule
           \texttt{my\_train.py}          & training script of the repository: it should replace the default \texttt{my\_train.py} script of LatentTSF \\
-          \texttt{run\_train\_all.sh}    & runs the training grid with the per-dataset hyperparameters \\
+          \texttt{run\_train\_all.sh}    & configures and runs the training script: it should replace the default \texttt{run\_train\_all.sh} script\\
           \texttt{tsne\_embeddings.py}   & extracts the embeddings from the checkpoints and plots their t-SNE visualizations \\
           \texttt{cuda\_test.py}         & checks that a GPU is visible on the cluster node \\
           \texttt{slurm-scripts.zip}     & SLURM job scripts for the GPU check, the training grid and the t-SNE visualizations \\
