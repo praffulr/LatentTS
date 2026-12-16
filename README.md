@@ -6,7 +6,7 @@ Prafful Ravuri, Ali Jafari. Supervisor: Omar Swelam.
 ## Add-On: LatentTSF on 3 New Backbones
 
 - **Report (PDF):** [Report/report.pdf](https://github.com/praffulr/LatentTS/blob/addon_benchmarks/Report/report.pdf), source [Report/report.tex](Report/report.tex)
-- **Code:** <https://github.com/praffulr/LatentTS>, branch **`addon_benchmarks`** (the add-on we worked on), folder [`Experiments/addon_benchmarks`](https://github.com/praffulr/LatentTS/tree/addon_benchmarks/Experiments/addon_benchmarks)
+- **Code:** branch **`addon_benchmarks`** (the add-on we worked on), folder [`Experiments/addon_benchmarks`](https://github.com/praffulr/LatentTS/tree/addon_benchmarks/Experiments/addon_benchmarks)
 - **Base code:** the official LatentTSF repository, <https://github.com/Muyiiiii/LatentTSF> (not included in this repository). The backbones are taken unchanged from its model registry, and every run loads the paper's pre-trained, frozen AutoEncoder.
 - **Infrastructure:** SLURM GPU cluster with an NVIDIA RTX 2080 GPU.
 
