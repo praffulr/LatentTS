@@ -25,7 +25,7 @@ All files are in [`Experiments/addon_benchmarks`](https://github.com/praffulr/La
 | File | Content |
 |---|---|
 | [`my_train.py`](Experiments/addon_benchmarks/my_train.py) | training script of the repository: it should replace the default `my_train.py` script of LatentTSF |
-| [`run_train_all.sh`](Experiments/addon_benchmarks/run_train_all.sh) | runs the training grid with the per-dataset hyperparameters |
+| [`run_train_all.sh`](Experiments/addon_benchmarks/run_train_all.sh) | configures and runs the training script: it should replace the default \texttt{run\_train\_all.sh} script |
 | [`tsne_embeddings.py`](Experiments/addon_benchmarks/tsne_embeddings.py) | extracts the embeddings from the checkpoints and plots their t-SNE visualizations |
 | [`cuda_test.py`](Experiments/addon_benchmarks/cuda_test.py) | checks that a GPU is visible on the cluster node |
 | [`slurm-scripts.zip`](Experiments/addon_benchmarks/slurm-scripts.zip) | SLURM job scripts for the GPU check, the training grid and the t-SNE visualizations |
