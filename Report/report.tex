@@ -42,8 +42,7 @@
   {\small Seminar on Foundation Models for Structured Data, University of Freiburg, WS 2026/27
     \textperiodcentered{} Supervisor: Omar Swelam}\par
   \vspace{2pt}
-  {\small Paper: \citet{yang2026latenttsf}
-    \textperiodcentered{} Code: branch \texttt{addon\_benchmarks}, commit \texttt{d205e92},
+  {\small Code: branch \texttt{addon\_benchmarks}, commit \texttt{d205e92},
     folder \texttt{Experiments/addon\_benchmarks}}
 \end{center}
 \vspace{-4pt}
@@ -60,14 +59,12 @@ and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
 \end{enumerate}
 
 % ===================================================================== 2 backbones
-\sect{The three new backbones}
+\sect{The three additional backbones}
 \begin{itemize}
-  \item \textbf{SegRNN} \citep{lin2023segrnn}, \emph{RNN-based}: a GRU that steps over segments of the series instead
+  \item \textbf{SegRNN} \citep{lin2023segrnn}, \emph{RNN-based}: A GRU that steps over segments of the series instead
         of single time steps and decodes all output segments in parallel, channels are processed independently.
-  \item \textbf{TSMixer} \citep{chen2023tsmixer}, \emph{all-MLP}: stacked MLPs that alternately mix along the time
-        axis and along the channel axis, with no attention and no recurrence.
-  \item \textbf{TimeFilter} \citep{hu2025timefilter}, \emph{Graph-based}: builds a graph over patches of all channels and
-        filters its edges, keeping only the patch dependencies that help the forecast.
+  \item \textbf{TSMixer} \citep{chen2023tsmixer}, \emph{all-MLP}: An all-MLP forecaster that alternates time-mixing and feature-mixing layers to capture temporal patterns and cross-variable dependencies.
+  \item \textbf{TimeFilter} \citep{hu2025timefilter}, \emph{Graph-based}: A graph-based forecaster that treats patches across all variables as nodes and adaptively filters out irrelevant temporal, cross-variable and spatio-temporal dependencies separately for each patch.
 \end{itemize}
 % \textbf{Why these three.}
 % (i) Each comes from a family the paper names but does not test, so together with the paper's six backbones the
@@ -88,10 +85,10 @@ and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
   %  TimeFilter reads c_out/enc_in in its forward pass and upstream restores them to the observation values.)
   \item \textbf{Run grid} (\texttt{run\_train\_all.sh}). 6 datasets $\times$ 3 backbones $\times$ \{Original,
         \latenttsf\}, 36 runs, one seed each.
-  \item \textbf{Infrastructure.} SLURM GPU cluster with NVIDIA RTX 2080 GPUs.
+  \item \textbf{Infrastructure.} SLURM GPU cluster using an NVIDIA RTX 2080 GPU.
   \item \textbf{t-SNE} (\texttt{tsne\_embeddings.py}). Rebuilds each model from its checkpoint and records, with a forward
         hook, the ``decoder-pre'' embedding: the input of the backbone's last output layer, one point per input
-        window. In \latenttsf{} runs this layer lies before the frozen decoder. Points are coloured by window start.
+        window. In \latenttsf{} runs, this layer lies before the frozen decoder. Points are colored by window start.
 
         \vspace{2pt}
         {\small\renewcommand{\arraystretch}{1.05}\setlength{\tabcolsep}{5pt}
