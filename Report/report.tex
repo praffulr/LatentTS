@@ -1,143 +1,188 @@
-% One-page add-on report: LatentTSF seminar (Uni Freiburg, WS 2026/27).
-% Build: make   (pdflatex + bibtex via latexmk; Linux, macOS, Overleaf)
-% Numbers: Experiments/results/{results,repro_vs_paper,naive_baselines}.csv,
-%          Experiments/runs/checkpoints/VAE_ETTh1_*/stage1_metrics.json
+% Add-on report: LatentTSF seminar (Uni Freiburg, WS 2026/27).
+% Add-on as presented in the slides (Presentation/sections/06_addon.tex): LatentTSF on three backbone families the
+% paper did not test (SegRNN, TSMixer, TimeFilter), 6 datasets, lookback 720, horizon 720, one seed.
+% Code:    branch addon_benchmarks (commit d205e92), Experiments/addon_benchmarks:
+%            my_train.py (Stage 2 training; one change vs. the official repo @ 7c8ae94, see section 3),
+%            run_train_all.sh (run grid and per-dataset recipe), tsne_embeddings.py (t-SNE plots)
+% Numbers: Presentation/data/addon1_new_backbones_T720.txt (run log), turned into generated/results_table.tex by
+%          scripts/make_results_table.py (run it before `make` whenever the log changes).
+%          Paper comparison (34 / 36 at T = 720): Presentation/notes/paper_results_full.md, Tab. 7.
+% Figures: ../Presentation/figures/addon/tsne_*.png (from tsne_embeddings.py, titles cropped).
+% Build:   make   (pdflatex + bibtex via latexmk; Linux, macOS, Overleaf). Plain black-and-white document.
 \documentclass[10pt]{article}
-\usepackage[a4paper,margin=1.4cm,top=1.1cm,bottom=1.2cm]{geometry}
+\usepackage[a4paper,margin=1.5cm,top=1.3cm,bottom=1.4cm]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage[scaled=0.95]{helvet}
-\renewcommand{\familydefault}{\sfdefault}
-\usepackage{booktabs,array,xcolor,multirow}
+\usepackage{lmodern}
+\usepackage{amsmath,booktabs,array,graphicx}
+\graphicspath{{../Presentation/figures/addon/}}
 \usepackage[authoryear,round]{natbib}
 \usepackage[hidelinks]{hyperref}
 % hyperref 2026 swallows natbib separators otherwise (see Presentation/main.tex)
 \makeatletter\AtBeginDocument{\def\hyper@natlinkbreak#1#2{#1}}\makeatother
 \usepackage{enumitem}
-\setlist{nosep,leftmargin=1.1em}
+\setlist{nosep,leftmargin=1.2em}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{2pt}
-\setlength{\tabcolsep}{4pt}
-\definecolor{UniBlue}{HTML}{334A9B}
-\definecolor{Flag}{HTML}{B5173A}
-\newcommand{\sect}[1]{\vspace{3pt}{\color{UniBlue}\bfseries #1}\par\vspace{1pt}}
-\newcommand{\bad}[1]{\textcolor{Flag}{\textbf{#1}}}
-\newcommand{\pend}{\textcolor{gray}{pending}}
-\renewcommand{\arraystretch}{1.0}
+\setlength{\parskip}{3pt}
+% numbered section heading: \sect{title}
+\newcounter{sect}
+\newcommand{\sect}[1]{\par\vspace{5pt}\refstepcounter{sect}{\large\bfseries\thesect\quad #1}\par\vspace{2pt}}
+\newcommand{\latenttsf}{LatentTSF}
+% one t-SNE panel
+\newcommand{\tsne}[1]{\includegraphics[height=2.55cm]{tsne_#1.png}}
 
 \begin{document}
 \pagestyle{empty}
-{\large\bfseries Add-on report: reproducing LatentTSF and replacing its frozen AE with a VAE}\par
-{\footnotesize Prafful Ravuri, Ali Jafari \textperiodcentered{} Seminar on Foundation Models for Structured Data \textperiodcentered{} Supervisor: Omar Swelam \textperiodcentered{} Paper: \citet{yang2026latenttsf} \textperiodcentered{} Code: official repo @ 7c8ae94, Apple M4}
 
-\noindent
-\begin{minipage}[t]{0.47\textwidth}
-\sect{1 \quad The released code reproduces the paper}
-{\footnotesize ETTh1, seed 42, MSE avg.\ over $T\in\{96,\dots,720\}$. 48 runs; median deviation from Tab.~7: \textbf{0.2\,\%}.}\\[2pt]
-{\footnotesize
-\begin{tabular}{l cc cc}
-\toprule
- & \multicolumn{2}{c}{Original} & \multicolumn{2}{c}{LatentTSF (AE)} \\
- & ours & paper & ours & paper \\
-\midrule
-DLinear      & 0.428 & 0.428 & 0.409 & 0.410 \\
-PatchTST     & 0.437 & 0.436 & 0.409 & 0.409 \\
-CMoS         & 0.423 & 0.433 & 0.416 & 0.421 \\
-TimeBase     & 0.420 & 0.420 & 0.409 & 0.410 \\
-iTransformer & 0.485 & 0.485 & 0.446 & 0.441 \\
-TimeXer      & 0.496 & 0.485 & 0.437 & 0.432 \\
-\bottomrule
-\end{tabular}}\\[1pt]
-{\footnotesize LatentTSF beats Original in 22/24 cells (not CMoS $T{=}96,336$).}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.50\textwidth}
-\sect{2 \quad The largest gains come from weak baselines}
-{\footnotesize MSE avg.\ over $T$ (paper Tab.~1). \bad{Red}: worse than a training-free \emph{weekly-naive} forecast (same split and scaling).}\\[2pt]
-{\footnotesize
-\begin{tabular}{l cc cc}
-\toprule
- & \multicolumn{2}{c}{Electricity (321 ch.)} & \multicolumn{2}{c}{Traffic (862 ch.)} \\
- & Orig. & Latent & Orig. & Latent \\
-\midrule
-Weekly-naive & \multicolumn{2}{c}{0.231} & \multicolumn{2}{c}{0.634} \\
-DLinear      & 0.201 & 0.182 & 0.525 & 0.552 \\
-CMoS         & \bad{0.239} & 0.187 & 0.559 & 0.510 \\
-TimeBase     & \bad{0.235} & 0.203 & 0.591 & 0.539 \\
-TimeXer      & \bad{0.242} & 0.203 & \bad{1.270} & \bad{0.636} \\
-iTransformer & \bad{0.268} & 0.194 & \bad{0.798} & \bad{0.672} \\
-PatchTST     & \bad{0.389} & 0.207 & \bad{0.982} & \bad{0.719} \\
-\bottomrule
-\end{tabular}}
-\end{minipage}
+% ===================================================================== header
+\begin{center}
+  {\Large\bfseries Add-on: \latenttsf{} on three backbone families not tested in the paper}\par
+  \vspace{4pt}
+  Prafful Ravuri, Ali Jafari\par
+  \vspace{2pt}
+  {\small Seminar on Foundation Models for Structured Data, University of Freiburg, WS 2026/27
+    \textperiodcentered{} Supervisor: Omar Swelam}\par
+  \vspace{2pt}
+  {\small Paper: \citet{yang2026latenttsf}
+    \textperiodcentered{} Code: branch \texttt{addon\_benchmarks}, commit \texttt{d205e92},
+    folder \texttt{Experiments/addon\_benchmarks}}
+\end{center}
+\vspace{-4pt}
+\hrule
+
+% ===================================================================== 1 question
+\sect{Core question}
+The paper presents \latenttsf{} as backbone-agnostic: the latent forecaster is ``intentionally left unstructured to
+keep \latenttsf{} backbone-agnostic'', and the introduction lists RNNs, CNNs, MLPs and Transformers as the families
+of current forecasters. Its experiments, however, cover only Transformer backbones (PatchTST, iTransformer, TimeXer)
+and linear ones (DLinear, CMoS, TimeBase). We ask two questions:
+\begin{enumerate}[label=(\alph*)]
+  \item Does forecasting in the frozen latent space also lower the error of backbones from other families?
+  \item Do these backbones show the paper's \emph{Latent Chaos}, i.e.\ temporally disordered embeddings under
+        standard training that become ordered with \latenttsf{}?
+\end{enumerate}
+
+% ===================================================================== 2 backbones
+\sect{The three new backbones}
+\begin{itemize}
+  \item \textbf{SegRNN} \citep{lin2023segrnn}, \emph{recurrent}: a GRU that steps over segments of the series instead
+        of single time steps and decodes all output segments in parallel; channels are processed independently.
+  \item \textbf{TSMixer} \citep{chen2023tsmixer}, \emph{all-MLP}: stacked MLPs that alternately mix along the time
+        axis and along the channel axis, with no attention and no recurrence.
+  \item \textbf{TimeFilter} \citep{hu2025timefilter}, \emph{graph}: builds a graph over patches of all channels and
+        filters its edges, keeping only the patch dependencies that help the forecast.
+\end{itemize}
+\textbf{Why these three.}
+(i) Each comes from a family the paper names but does not test, so together with the paper's six backbones the
+evaluation spans linear, Transformer, recurrent, MLP-mixer and graph models.
+(ii) They treat the latent channels differently: SegRNN never mixes them, TSMixer mixes them densely, and TimeFilter
+learns which of them interact. This probes whether the gain depends on how a backbone uses the $D$ latent channels
+that replace the $C$ observed ones.
+(iii) All three are already in the model registry of the paper's released code, so they run through the same
+training, loss and evaluation code as the paper's backbones, without new model code.
+
+% ===================================================================== 3 implementation
+\sect{Implementation}
+\begin{itemize}
+  \item \textbf{Base code.} The official \latenttsf{} repository (commit \texttt{7c8ae94}); backbones are taken
+        unchanged from its model registry. Stage~1 is not retrained: every run loads the paper's pre-trained, frozen
+        AutoEncoder for its dataset (MLP, MAE reconstruction loss, 24-step windows).
+  \item \textbf{One code change} (\texttt{my\_train.py}). In latent mode the backbone is built with
+        $\texttt{enc\_in} = \texttt{dec\_in} = \texttt{c\_out} = D$. Upstream overwrites these fields in the shared
+        argument object and restores the observation values after building the model. TimeFilter keeps a reference
+        to that object and reads \texttt{c\_out}/\texttt{enc\_in} in its forward pass, so it would see $C$ instead of
+        $D$. We pass the backbone its own copy of the arguments instead.
+  \item \textbf{Run grid} (\texttt{run\_train\_all.sh}). 6 datasets $\times$ 3 backbones $\times$ \{Original,
+        \latenttsf\}, 36 runs; the two modes differ only in the \texttt{--use\_latent} flag. Paper recipe: lookback
+        $L = 720$, horizon $T = 720$, $\alpha = 10$, $\beta = 15$, perceptual and reconstruction weights 0, cosine
+        learning-rate schedule, $D = 32$ (ETTh1, ETTm1), 64 (ETTh2, ETTm2), 512 (Electricity, Traffic).
+  \item \textbf{Our settings.} Segment length 48 (SegRNN); patch length 120, 240 on Traffic (TimeFilter);
+        early-stopping patience 5 on ETT and 10 on Electricity and Traffic; training-window stride 30 on Electricity
+        and Traffic (released scripts: 60); smaller batches with gradient accumulation where GPU memory required it.
+  \item \textbf{Infrastructure.} SLURM GPU cluster; job scripts and logs are archived in the same folder.
+  \item \textbf{t-SNE} (\texttt{tsne\_embeddings.py}). Rebuilds each model from its checkpoint and records the
+        input of the backbone's final output layer with a forward hook (one point per input window). Electricity test
+        split, 2271 windows at stride 2; embeddings are randomly projected to 1024 dimensions, reduced to 50 with PCA,
+        then embedded with t-SNE (perplexity 30, PCA initialisation, seed 42); points are coloured by window start.
+\end{itemize}
+
+% ===================================================================== 4 results
+\sect{Results}
+{\centering\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\input{generated/results_table.tex}\par}
+
+\vspace{2pt}
+{\small
+Test-set error after z-scoring, $L = T = 720$, one seed per run. $\Delta$\,\% is the MSE reduction
+$(\text{Orig.} - \text{Latent}) / \text{Orig.}$; positive means \latenttsf{} is better. The lower value of each
+Orig./Latent pair is in bold.\par}
+
+\begin{itemize}
+  \item \latenttsf{} lowers the MSE in \textbf{12 of 18} settings, against 34 of 36 for the paper's six backbones at
+        the same horizon (Tab.~7 of the paper). The answer to question (a) is therefore ``often, but not reliably''.
+  \item \textbf{SegRNN} benefits most consistently (5/6, up to $+14.9$\,\% on ETTh1); it loses only on Electricity.
+  \item \textbf{TimeFilter} improves on 4/6 datasets but loses $10.1$\,\% on Traffic, where its MAE nevertheless
+        improves ($0.410 \to 0.364$).
+  \item \textbf{TSMixer} is split (3/6). Its large gain on ETTh2 ($+56.3$\,\%) comes from an Original run that is far
+        worse than the other two backbones (MSE 1.609), and it loses about a quarter of its accuracy on ETTh1 and
+        Traffic.
+  \item MSE and MAE disagree on the winner in 4 of 18 settings, so several differences are small relative to the
+        choice of metric.
+\end{itemize}
+
+% ===================================================================== 5 t-SNE
+\sect{t-SNE of the learned embeddings (Electricity)}
+\begin{center}
+\setlength{\tabcolsep}{1pt}\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{@{}c c c c c c@{}}
+  & \small Raw data & \small SegRNN & \small TSMixer & \small TimeFilter & \small iTransformer \\
+  \rotatebox{90}{\makebox[2.55cm]{\small Standard}}
+    & \tsne{raw} & \tsne{SegRNN_standard} & \tsne{TSMixer_standard} & \tsne{TimeFilter_standard}
+    & \tsne{iTransformer_standard} \\
+  \rotatebox{90}{\makebox[2.55cm]{\small \latenttsf}}
+    & & \tsne{SegRNN_latenttsf} & \tsne{TSMixer_latenttsf} & \tsne{TimeFilter_latenttsf}
+    & \tsne{iTransformer_latenttsf} \\
+\end{tabular}
+\end{center}
+\vspace{-6pt}
+{\small Colour: time step of the window start (raw data: of the observation). iTransformer, one of the paper's
+backbones, is included to compare with the paper's Fig.~1.\par}
+
+\begin{itemize}
+  \item The raw observations form scattered, loosely time-ordered clusters. Every learned embedding is far more
+        ordered: about twelve clusters, each made of smooth strands along which the colour changes gradually.
+        Twelve matches the number of daily phases a window can start at when hourly data are sampled at stride 2,
+        so the clusters most likely encode the time of day and the strands the slow drift over the test period.
+  \item This structure appears \emph{with and without} \latenttsf{}, for all four backbones. The differences
+        between the two rows are small and only qualitative, so for question (b) we do not observe Latent Chaos
+        under standard training.
+  \item This includes iTransformer, for which the paper's Fig.~1 shows a disordered standard embedding. Our two
+        iTransformer models have similar error on the plotted windows (MSE 0.2234 standard, 0.2175 \latenttsf),
+        whereas the paper reports 0.365 and 0.250; our standard model is much stronger than the paper's.
+\end{itemize}
+
+% ===================================================================== 6 limitations
+\sect{Limitations}
+\begin{itemize}
+  \item \textbf{One seed, one horizon.} Each cell is a single run at $T = 720$; there are no error bars, and
+        differences of a few percent may lie within seed variation.
+  \item \textbf{No per-backbone tuning.} The paper's recipe and our segment and patch lengths are used as they are;
+        the Original TSMixer runs on ETTh2 and ETTm2 (MSE 1.609 and 0.962) look under-trained, which distorts its
+        comparison in both directions.
+  \item \textbf{Unequal batch sizes.} Three TimeFilter + \latenttsf{} runs used a smaller batch than their Original
+        runs: ETTh2 and ETTm2 (64 vs.\ 256) and Electricity (2 vs.\ 8). The committed script pairs these batches
+        with gradient accumulation, but the log does not record whether the effective batch matched.
+  \item \textbf{Different window stride.} Electricity and Traffic use training-window stride 30 instead of the
+        released 60. This affects both modes equally but makes our absolute numbers incomparable with the paper's.
+  \item \textbf{t-SNE is qualitative.} One dataset, one split and one t-SNE setting; the paper does not state its
+        t-SNE settings, so the comparison with its Fig.~1 is visual only.
+\end{itemize}
 
 \vspace{2pt}
 {\footnotesize
-\begin{itemize}
-  \item Our PatchTST rerun on Electricity ($T{=}96$) gives \textbf{0.184}, not the paper's 0.330. Released scripts use stride 60 there: 294 training windows (stride 1: 17{,}597) for models with up to 4.9M parameters.
-  \item 4 of 6 backbones are channel-independent, so the frozen AE is their only cross-channel input; gains are largest where channels correlate most (0.55 vs.\ 0.31 on ETT).
-\end{itemize}}
-
-\sect{3 \quad Add-on: frozen AE vs.\ retrained VAE (drop-in, ETTh1)}
-{\footnotesize Only the encoder changes. A VAE \citep{kingma2014vae} with the AE's widths is trained, frozen, and Stage 2 uses its posterior mean $\mu$ as the latent target; losses, test loop and MSE/MAE are the paper's. VAE seed $s$ is paired with Stage-2 seed $s$.}\\[2pt]
-\noindent
-\begin{minipage}[t]{0.52\textwidth}
-{\footnotesize
-\begin{tabular}[t]{@{}l >{\raggedright\arraybackslash}p{6.4cm}@{}}
-\toprule
-\multicolumn{2}{@{}l}{\textbf{Data and hyperparameters}} \\
-\midrule
-Dataset & ETTh1: \textbf{7 channels}, hourly, train/val/test 8640/2880/2880 h, z-scored on train \\
-Encoder & per-step MLP $C{=}7 \to d_{ff}{=}64 \to D{=}32$, ReLU on $\mu$; decoder mirrors it \\
-Stage 1 & 24-step windows, L1 $+\,\beta_{KL}$KL (warm-up 20 ep.), Adam $5{\cdot}10^{-4}$, batch 32, ${\le}500$ ep., \textbf{patience 20} (stopped at 49--297) \\
-Stage 2 & $L{=}720$, $T\in\{96,192,336,720\}$, $\alpha{=}10$, $\beta{=}15$, Adam $3{\cdot}10^{-4}$ cosine, batch 256, ${\le}100$ ep., \textbf{patience 5} (stopped at 9--97), $d_{model}{=}32$, 2 layers, 4 heads, dropout 0.1 \\
-Seeds & 42, 43, 44 \\
-\bottomrule
-\end{tabular}}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.45\textwidth}
-{\footnotesize
-\begin{tabular}[t]{@{}l c c c c@{}}
-\toprule
-\multicolumn{5}{@{}l}{\textbf{Stage 1 encoders} (mean over 3 seeds)} \\
-\midrule
-Encoder & recon L1 & KL & active $D$ & epochs \\
-\midrule
-AE (shipped, frozen) & 0.004 & -- & 29/32 & -- \\
-VAE $\beta_{KL}{=}0$     & 0.010 & 9.00 & 30--31 & 141--202 \\
-VAE $\beta_{KL}{=}0.001$ & 0.010 & 5.63 & 30--31 & 143--297 \\
-VAE $\beta_{KL}{=}0.01$  & 0.012 & 2.58 & 20--22 & 102--237 \\
-VAE $\beta_{KL}{=}0.1$   & 0.030 & 0.87 & 7--11 & 49--205 \\
-\bottomrule
-\end{tabular}}\\[1pt]
-{\footnotesize Active $D$: latent dims with $\mathrm{Var}(\mu){>}0.01$ on val. A larger KL weight collapses the latent.}
-\end{minipage}
-
-\vspace{4pt}
-\noindent
-{\footnotesize
-\begin{tabular}{@{}c ccc ccc@{}}
-\toprule
- & \multicolumn{3}{c}{DLinear (MSE)} & \multicolumn{3}{c}{PatchTST (MSE)} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-$T$ & Original & Frozen AE & VAE $\beta_{KL}{=}0.01$ & Original & Frozen AE & VAE $\beta_{KL}{=}0.01$ \\
-\midrule
-96  & 0.375 & 0.364 & 0.367 $\pm$ 0.000 (3) & 0.372 & 0.369 & 0.369 $\pm$ 0.003 (3) \\
-192 & 0.412 & 0.403 & 0.406 $\pm$ 0.001 (3) & 0.435 & 0.401 & 0.405 $\pm$ 0.002 (3) \\
-336 & 0.440 & 0.433 & 0.434 $\pm$ 0.002 (3) & 0.456 & 0.420 & 0.427 \quad\, (1) \\
-720 & 0.483 & 0.437 & 0.435 $\pm$ 0.000 (2) & 0.483 & 0.445 & \pend \\
-\bottomrule
-\end{tabular}}\\[1pt]
-{\footnotesize Original and frozen AE: seed 42. VAE: mean $\pm$ std over the finished seeds (count in brackets).}
-
-{\footnotesize
-\begin{itemize}
-  \item The VAE keeps LatentTSF's gain over Original in every finished cell, and matches the frozen AE within $-$0.4 to $+$1.6\,\%; its seed spread is small (std ${\le}$0.003).
-  \item Not yet conclusive: the AE has one seed so far, and our $\beta_{KL}{=}0$ VAE has a 3.5$\times$ larger latent scale than the shipped AE, which reweights $\mathcal{L}_{Pred}$ against the scale-free $\mathcal{L}_{Align}$.
-  \item Pending: AE seeds 43/44, the $\beta_{KL}{=}0$ bridge, the other 4 backbones, and a plain AE retrained with our trainer (isolates ``VAE'' from ``retrained'').
-\end{itemize}}
-
-{\scriptsize
 \bibliographystyle{plainnat}
 \renewcommand{\section}[2]{}
 \setlength{\bibsep}{0pt}
+\textbf{References}
 \bibliography{references}}
 \end{document}
